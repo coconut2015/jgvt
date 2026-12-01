@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  ~ Copyright (c) 2019 Heng Yuan
+  ~ Copyright (c) 2019-2026 Heng Yuan
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -51,11 +51,6 @@
 			<version>5.4.0.201906121030-r</version>
 		</dependency>
 		<dependency>
-			<groupId>com.github.vlsi.mxgraph</groupId>
-			<artifactId>jgraphx</artifactId>
-			<version>4.0.0</version>
-		</dependency>
-		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>slf4j-nop</artifactId>
 			<version>1.7.25</version>
@@ -92,6 +87,21 @@
 				<configuration>
 					<source>1.8</source>
 					<target>1.8</target>
+				</configuration>
+			</plugin>
+			<!--
+			  TestMain is a convenience launcher disguised as a test, which
+			  opens the GUI.  Exclude it from the regular test runs.  It can
+			  still be run explicitly with -Dtest=TestMain.
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.5.4</version>
+				<configuration>
+					<excludes>
+						<exclude>**/TestMain.java</exclude>
+					</excludes>
 				</configuration>
 			</plugin>
 			<plugin>

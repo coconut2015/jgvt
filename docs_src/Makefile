@@ -19,5 +19,6 @@ help:
 %: Makefile
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
+# Rebuild the documentation from scratch.  The output is in build/html.  It is
+# published to the gh-pages branch by .github/workflows/docs.yml.
 docs:   clean html
-	(cd ..; rm -rf docs; cp -r docs_src/build/html docs)

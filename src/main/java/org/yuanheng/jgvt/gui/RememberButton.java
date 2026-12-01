@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,7 @@ import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JToolTip;
 
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
@@ -58,6 +59,12 @@ class RememberButton extends JButton
 				}
 			}
 		});
+	}
+
+	@Override
+	public JToolTip createToolTip ()
+	{
+		return new WrappingToolTip (this);
 	}
 
 	public void setNode (RelationNode node)

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,97 +15,23 @@
  */
 package org.yuanheng.jgvt.gui.graph;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.awt.font.LineMetrics;
+import java.awt.geom.Dimension2D;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+
+import javax.swing.SwingUtilities;
 
 import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.relation.LayoutInfo;
 import org.yuanheng.jgvt.relation.RelationNode;
 import org.yuanheng.jgvt.relation.RelationTree;
 
-import com.mxgraph.canvas.mxGraphics2DCanvas;
-import com.mxgraph.model.mxGraphModel;
-import com.mxgraph.util.mxConstants;
-import com.mxgraph.util.mxPoint;
-import com.mxgraph.util.mxRectangle;
-import com.mxgraph.util.mxUtils;
-import com.mxgraph.view.mxPerimeter;
-import com.mxgraph.view.mxStyleRegistry;
-import com.mxgraph.view.mxStylesheet;
-
 /**
  * @author Heng Yuan
  */
 public class GVTGraphFactory
 {
-	public final static String MERGE_EDGE_STYLE = "mergeEdgeStyle";
-	public final static String MERGE_EDGE_SHAPE = "mergeEdgeShape";
-	public final static String STYLE_VERTEX_SHAPE = "GVTVertex";
-
-	public final static String COMMIT_STYLE = "commitEdge";
-	public final static String BRANCH_STYLE = "branchEdge";
-	public final static String MERGE_STYLE = "mergeEdge";
-
-	public final static String STYLE_TAG_FONTCOLOR = "tagFontColor";
-	public final static String STYLE_REGULAR_FILLCOLOR = "regularFillColor";
-	public final static String STYLE_SELECTED_FILLCOLOR = "selectedFillColor";
-
-	public final static mxStylesheet GRAPH_STYLE;
-
-	static
-	{
-		mxConstants.RECTANGLE_ROUNDING_FACTOR = 0.5;
-
-		mxGraphics2DCanvas.putShape (STYLE_VERTEX_SHAPE, new GVTVertexShape ());
-		mxGraphics2DCanvas.putShape (MERGE_EDGE_SHAPE, new GVTMergeEdgeShape ());
-		mxStyleRegistry.putValue (MERGE_EDGE_STYLE, new GVTMergeEdgeStyle ());
-
-		GRAPH_STYLE = new mxStylesheet ();
-
-		Map<String, Object> commitEdge = new HashMap<String, Object> ();
-		commitEdge.put (mxConstants.STYLE_ROUNDED, false);
-		commitEdge.put (mxConstants.STYLE_ORTHOGONAL, false);
-		commitEdge.put (mxConstants.STYLE_EDGE, mxConstants.ELBOW_VERTICAL);
-		commitEdge.put (mxConstants.STYLE_SHAPE, mxConstants.SHAPE_CONNECTOR);
-		commitEdge.put (mxConstants.STYLE_ENDARROW, mxConstants.NONE);
-		commitEdge.put (mxConstants.STYLE_STROKECOLOR, "#000000");
-
-		Map<String, Object> branchEdge = new HashMap<String, Object> ();
-		branchEdge.put (mxConstants.STYLE_ROUNDED, false);
-		branchEdge.put (mxConstants.STYLE_ORTHOGONAL, false);
-		branchEdge.put (mxConstants.STYLE_EDGE, mxConstants.ELBOW_VERTICAL);
-		branchEdge.put (mxConstants.STYLE_SHAPE, mxConstants.SHAPE_CONNECTOR);
-		branchEdge.put (mxConstants.STYLE_ENDARROW, mxConstants.ARROW_CLASSIC);
-		branchEdge.put (mxConstants.STYLE_STROKECOLOR, "#007f00");
-
-		Map<String, Object> mergeEdge = new HashMap<String, Object> ();
-		mergeEdge.put (mxConstants.STYLE_ROUNDED, true);
-		mergeEdge.put (mxConstants.STYLE_ORTHOGONAL, false);
-		mergeEdge.put (mxConstants.STYLE_EDGE, MERGE_EDGE_STYLE);
-		mergeEdge.put (mxConstants.STYLE_SHAPE, MERGE_EDGE_SHAPE);
-		mergeEdge.put (mxConstants.STYLE_ENDARROW, mxConstants.ARROW_CLASSIC);
-		mergeEdge.put (mxConstants.STYLE_STROKECOLOR, "#ff0000");
-
-		GRAPH_STYLE.setDefaultEdgeStyle (commitEdge);
-		GRAPH_STYLE.putCellStyle (GVTGraphFactory.COMMIT_STYLE, commitEdge);
-		GRAPH_STYLE.putCellStyle (GVTGraphFactory.BRANCH_STYLE, branchEdge);
-		GRAPH_STYLE.putCellStyle (GVTGraphFactory.MERGE_STYLE, mergeEdge);
-
-		Map<String, Object> vertexStyle = new HashMap<String, Object> ();
-		vertexStyle.put (mxConstants.STYLE_AUTOSIZE, 0);
-		vertexStyle.put (mxConstants.STYLE_ROUNDED, true);
-		vertexStyle.put (mxConstants.STYLE_SHAPE, STYLE_VERTEX_SHAPE);
-		vertexStyle.put (mxConstants.STYLE_FONTFAMILY, "Verdana");
-		vertexStyle.put (mxConstants.STYLE_FONTCOLOR, "#000000");
-		vertexStyle.put (mxConstants.STYLE_PERIMETER, mxPerimeter.RectanglePerimeter);
-		vertexStyle.put (mxConstants.STYLE_FILLCOLOR, "#a0c8f0");
-		vertexStyle.put (STYLE_REGULAR_FILLCOLOR, "#a0c8f0");
-		vertexStyle.put (STYLE_SELECTED_FILLCOLOR, "#c80000");
-		vertexStyle.put (STYLE_TAG_FONTCOLOR, "#7f0000");
-
-		GRAPH_STYLE.setDefaultVertexStyle (vertexStyle);
-	}
-
 	private final GVTGraph m_graph;
 
 	public GVTGraphFactory (GVTGraph graph)
@@ -113,69 +39,146 @@ public class GVTGraphFactory
 		m_graph = graph;
 	}
 
-	public static mxRectangle computeBounds (int charLen)
+	/**
+	 * Computes the size of a vertex that can hold the specified number of
+	 * characters.
+	 */
+	public static Dimension2D computeBounds (int charLen)
 	{
 		char[] chars = new char[charLen];
-		for (int i = 0; i < charLen; ++i)
-			chars[i] = 'M';
+		Arrays.fill (chars, 'M');
 		String str = new String (chars);
-		return mxUtils.getLabelPaintBounds (str, GRAPH_STYLE.getDefaultVertexStyle (), false, new mxPoint (), null, 1.0, false);
+		double width = Math.ceil (GVTGraph.VERTEX_FONT.getStringBounds (str, GVTGraph.FRC).getWidth ());
+		LineMetrics lm = GVTGraph.VERTEX_FONT.getLineMetrics (str, GVTGraph.FRC);
+		double height = lm.getAscent () + lm.getDescent ();
+		final double w = width + 2 * GVTGraph.LABEL_INSET;
+		final double h = height + 2 * GVTGraph.LABEL_INSET;
+		return new Dimension2D ()
+		{
+			@Override
+			public double getWidth ()
+			{
+				return w;
+			}
+
+			@Override
+			public double getHeight ()
+			{
+				return h;
+			}
+
+			@Override
+			public void setSize (double width, double height)
+			{
+				throw new UnsupportedOperationException ();
+			}
+		};
 	}
 
 	public void updateGraphModel (RelationTree relTree, int toolTipFlag)
 	{
-		GVTTree tree = new GVTTree ();
-		m_graph.setTree (tree);
+		Dimension2D vertexBound = computeBounds (Main.pref.getAbbrevLength ());
+		double branchSpacing = Main.pref.getBranchSpacing ();
+		double childSpacing = Main.pref.getChildSpacing ();
+		double startX = Main.pref.getStartX ();
+		double startY = Main.pref.getStartY ();
 
-		mxRectangle vertexBound = computeBounds (Main.pref.getAbbrevLength ());
-
-		mxGraphModel model = (mxGraphModel) m_graph.getModel ();
-		model.beginUpdate ();
-		model.clear ();
-
-		Object parent = m_graph.getDefaultParent ();
+		int numNodes = relTree.size ();
+		final RelationNode[] nodes = new RelationNode[numNodes];
+		final double[] xs = new double[numNodes];
+		final double[] ys = new double[numNodes];
+		IdentityHashMap<RelationNode, Integer> indexMap = new IdentityHashMap<RelationNode, Integer> (numNodes * 2);
 
 		// 1st create all the vertices
+		int numEdges = 0;
+		int id = 0;
 		for (RelationNode node : relTree.getNodes ())
 		{
-			GVTVertex v = tree.createVertex (node, toolTipFlag);
+			if (id == nodes.length)
+				break;
 			LayoutInfo layoutInfo = node.getLayoutInfo ();
-			double x = layoutInfo.getX () * Main.pref.getBranchSpacing () + Main.pref.getStartX ();
-			double y = layoutInfo.getY () * Main.pref.getChildSpacing () + Main.pref.getStartY ();
-
-			Object vertex = m_graph.insertVertex (parent, null, v, x, y, vertexBound.getWidth (), vertexBound.getHeight ());
-			tree.link (v.getId (), vertex);
+			nodes[id] = node;
+			xs[id] = layoutInfo.getX () * branchSpacing + startX;
+			ys[id] = layoutInfo.getY () * childSpacing + startY;
+			indexMap.put (node, id);
+			numEdges += node.getParents ().length;
+			++id;
 		}
+		final int finalNumNodes = id;
 
 		// 2nd add edges
-		int numVertices = tree.size ();
-		for (int id = 0; id < numVertices; ++id)
+		int[] edgeSource = new int[numEdges];
+		int[] edgeTarget = new int[numEdges];
+		byte[] edgeType = new byte[numEdges];
+		int e = 0;
+		for (int i = 0; i < finalNumNodes; ++i)
 		{
-			RelationNode node = tree.getNode (id);
-			Object vertex = tree.getVertex (id);
-
+			RelationNode node = nodes[i];
 			for (RelationNode parentNode : node.getParents ())
 			{
-				int parentId = tree.getVertexId (parentNode);
-				Object parentVertex = tree.getVertex (parentId);
+				Integer parentId = indexMap.get (parentNode);
+				if (parentId == null)
+					continue;
 
-				String edgeStyle = COMMIT_STYLE;
+				byte type = GVTGraph.EDGE_COMMIT;
 				switch (node.getRelation (parentNode))
 				{
-					case CHILD:
-						edgeStyle = COMMIT_STYLE;
-						break;
 					case MERGE:
-						edgeStyle = MERGE_STYLE;
+						type = GVTGraph.EDGE_MERGE;
 						break;
 					case BRANCH:
-						edgeStyle = BRANCH_STYLE;
+						type = GVTGraph.EDGE_BRANCH;
+						break;
+					default:
+						type = GVTGraph.EDGE_COMMIT;
 						break;
 				}
-				m_graph.insertEdge (parent, null, null, parentVertex, vertex, edgeStyle);
+				edgeSource[e] = parentId;
+				edgeTarget[e] = i;
+				edgeType[e] = type;
+				++e;
 			}
 		}
 
-		model.endUpdate ();
+		final RelationNode[] finalNodes = finalNumNodes == nodes.length ? nodes : Arrays.copyOf (nodes, finalNumNodes);
+		final double[] finalXs = finalNumNodes == nodes.length ? xs : Arrays.copyOf (xs, finalNumNodes);
+		final double[] finalYs = finalNumNodes == nodes.length ? ys : Arrays.copyOf (ys, finalNumNodes);
+		final int[] finalSource = e == numEdges ? edgeSource : Arrays.copyOf (edgeSource, e);
+		final int[] finalTarget = e == numEdges ? edgeTarget : Arrays.copyOf (edgeTarget, e);
+		final byte[] finalType = e == numEdges ? edgeType : Arrays.copyOf (edgeType, e);
+		final double w = vertexBound.getWidth ();
+		final double h = vertexBound.getHeight ();
+
+		Runnable update = () ->
+		{
+			m_graph.setToolTipFlag (toolTipFlag);
+			m_graph.setGraph (finalNodes, finalXs, finalYs, w, h, finalSource, finalTarget, finalType);
+		};
+
+		// The graph is only accessed in the event dispatch thread.
+		if (SwingUtilities.isEventDispatchThread ())
+		{
+			update.run ();
+		}
+		else
+		{
+			try
+			{
+				SwingUtilities.invokeAndWait (update);
+			}
+			catch (InterruptedException ex)
+			{
+				Thread.currentThread ().interrupt ();
+			}
+			catch (java.lang.reflect.InvocationTargetException ex)
+			{
+				Throwable cause = ex.getCause ();
+				if (cause instanceof RuntimeException)
+					throw (RuntimeException)cause;
+				if (cause instanceof Error)
+					throw (Error)cause;
+				throw new RuntimeException (cause);
+			}
+		}
 	}
 }

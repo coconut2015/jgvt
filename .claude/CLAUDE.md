@@ -1,0 +1,57 @@
+# jgvt project notes for Claude
+
+Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
+
+## Sensitive information
+
+- Never put personal details or machine-specific information (local paths,
+  user names, emails other than the published developer info in `pom.xml`,
+  credentials) in tracked files.
+- Keep such information in `SENSITIVE.md` at the repository root.  It is
+  ignored by git and may not exist on every machine.  Read it for local
+  environment details (tool locations, WSL path mapping).
+- Personal Claude settings go in `.claude/settings.local.json` (git ignored),
+  not in `.claude/settings.json`.
+
+## Conventions
+
+- **Copyright headers:** when a file is modified, update its copyright to
+  include the current year.  An existing `Copyright (c) 2019 Heng Yuan`
+  becomes `Copyright (c) 2019-<year> Heng Yuan`; a new file gets
+  `Copyright (c) <year> Heng Yuan`.  This also applies to non-Java files with
+  a copyright line (`pom.xml`, `make.cmd`, `make.sh`, workflows,
+  `docs_src/license.rst`, `about.html`).  Files without a copyright line are
+  left alone.
+- **Line endings:** Java sources, `pom.xml`, `make.cmd` and most text files use
+  CRLF.  `make.sh` and `.github/workflows/*.yml` use LF.  Preserve the existing
+  line endings of a file when editing it.
+- **Code style:** tabs for indentation, a space before the parenthesis in
+  method declarations and calls (`foo (x)`), `m_` prefix for fields, braces on
+  their own lines.
+- **Third-party libraries:** any new dependency must have a license compatible
+  with Apache 2.0.
+
+## Build and test
+
+- `make.cmd` (Windows) / `./make.sh` (Linux): no argument shows help;
+  `package` builds and runs the unit tests; `docs` builds the Sphinx docs into
+  `docs_src/build/html`; `full` does both.
+- `TestMain` is a GUI launcher disguised as a test and is excluded from test
+  runs in `pom.xml`.  Do not run it in automated checks; it opens a window.
+- `TestGitRepo` and `TestMain` expect sibling repositories next to this
+  checkout (see `SENSITIVE.md`).
+
+## Documentation
+
+- Sources are in `docs_src` (Sphinx, `sphinx_rtd_theme`).  There is no `docs/`
+  directory on `master`.
+- `.github/workflows/docs.yml` builds the docs on pushes to `master` that touch
+  `docs_src` and commits the HTML to the `gh-pages` branch.
+
+## Graph rendering
+
+- The graph view (`org.yuanheng.jgvt.gui.graph`) is a custom Java2D renderer;
+  mxGraph / JGraphX was removed for performance.  `GVTGraph` stores nodes and
+  edges in flat arrays with a grid spatial index, and `GVTGraphCanvas` paints
+  only the visible region.  Keep painting and hit testing independent of the
+  total number of nodes.

@@ -6,7 +6,7 @@ to be very portable.
 
 See https://coconut2015.github.io/jgvt/ for documentation.
 
-![jgvt](docs/_images/jgvt.png)
+![jgvt](docs_src/_static/images/jgvt.png)
 
 # Other Similar Tools
 

@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn clean package)",
+      "Bash(mvn clean package *)",
+      "Bash(mvn package *)",
+      "Bash(mvn compile *)",
+      "Bash(mvn test *)",
+      "Bash(mvn -q -o compile*)",
+      "Bash(mvn -q -o test*)",
+      "Bash(./make.sh)",
+      "Bash(./make.sh *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(gh run list*)",
+      "Bash(gh run view*)"
+    ]
+  }
+}

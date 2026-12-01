@@ -1,0 +1,86 @@
+#
+# Copyright (c) 2026 Heng Yuan
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Builds the Sphinx documentation in docs_src when master is updated and
+# publishes the generated HTML to the gh-pages branch.
+#
+name: Documentation
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'docs_src/**'
+      - 'make.sh'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Never run two publishes at the same time.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Sphinx
+        run: pip install sphinx sphinx_rtd_theme
+
+      - name: Build documentation
+        run: ./make.sh docs
+
+      - name: Publish to gh-pages
+        env:
+          PUBLISH_DIR: docs_src/build/html
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Check out gh-pages in a separate work tree.  If the branch does
+          # not exist yet, start it with no history.
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            git fetch --depth=1 origin gh-pages
+            git worktree add --detach "$RUNNER_TEMP/gh-pages" FETCH_HEAD
+          else
+            git worktree add --orphan -b gh-pages-new "$RUNNER_TEMP/gh-pages"
+          fi
+
+          # Replace the content with the freshly built documentation.
+          cd "$RUNNER_TEMP/gh-pages"
+          git rm -rq --ignore-unmatch .
+          cp -r "$GITHUB_WORKSPACE/$PUBLISH_DIR/." .
+          # Serve files as-is (e.g. _static) without Jekyll processing.
+          touch .nojekyll
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "Documentation is unchanged."
+          else
+            git commit -q -m "Update documentation from $GITHUB_SHA"
+            git push origin HEAD:refs/heads/gh-pages
+          fi

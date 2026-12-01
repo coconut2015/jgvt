@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,16 +32,10 @@ import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.export.*;
 import org.yuanheng.jgvt.gui.graph.GVTGraph;
 import org.yuanheng.jgvt.gui.graph.GVTGraphComponent;
-import org.yuanheng.jgvt.gui.graph.GVTGraphFactory;
-import org.yuanheng.jgvt.gui.graph.GVTVertex;
+import org.yuanheng.jgvt.gui.graph.GVTSelectionListener;
 import org.yuanheng.jgvt.relation.RelationNode;
 
 import com.jgoodies.looks.plastic.Plastic3DLookAndFeel;
-import com.mxgraph.model.mxCell;
-import com.mxgraph.util.mxEvent;
-import com.mxgraph.util.mxEventObject;
-import com.mxgraph.util.mxEventSource.mxIEventListener;
-import com.mxgraph.view.mxGraphSelectionModel;
 
 /**
  * This class handle all GUI related property settings.
@@ -614,19 +608,12 @@ public class GUI
 		}
 	};
 
-	private mxIEventListener m_selectNodeListener = new mxIEventListener ()
+	private GVTSelectionListener m_selectNodeListener = new GVTSelectionListener ()
 	{
 		@Override
-		public void invoke (Object sender, mxEventObject evt)
+		public void nodeSelected (RelationNode node)
 		{
-			mxGraphSelectionModel sm = (mxGraphSelectionModel)sender;
-			mxCell cell = (mxCell) sm.getCell ();
-			if (cell != null && cell.isVertex ())
-			{
-				GVTVertex v = (GVTVertex) cell.getValue ();
-				RelationNode node = m_graph.getTree ().getNode (v);
-				m_controller.select (node, false);
-			}
+			m_controller.select (node, false);
 		}
 	};
 
@@ -794,11 +781,8 @@ public class GUI
 	private void createGraphComp (Controller controller)
 	{
 		m_graph = new GVTGraph ();
-		m_graph.setStylesheet (GVTGraphFactory.GRAPH_STYLE);
-		// a bit odd to use UNDO, but that's how JGraphX's selection works.
-		m_graph.getSelectionModel ().addListener (mxEvent.UNDO, m_selectNodeListener);
-
 		m_graphComp = new GVTGraphComponent (controller, m_graph);
+		m_graphComp.addSelectionListener (m_selectNodeListener);
 	}
 
 	private void createPropertyPane ()
@@ -911,6 +895,10 @@ public class GUI
 		if (center)
 		{
 			m_graphComp.center (node);
+		}
+		else
+		{
+			m_graphComp.setSelectedNode (node);
 		}
 		m_propertyPane.select (node);
 	}

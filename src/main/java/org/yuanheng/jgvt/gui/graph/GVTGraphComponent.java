@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,26 +15,37 @@
  */
 package org.yuanheng.jgvt.gui.graph;
 
-import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.*;
+import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+
+import javax.swing.JComponent;
+import javax.swing.JScrollPane;
+import javax.swing.JViewport;
 
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.relation.RelationNode;
 
-import com.mxgraph.model.mxCell;
-import com.mxgraph.swing.mxGraphComponent;
-import com.mxgraph.swing.handler.mxRubberband;
-
 /**
+ * The scrollable graph view.
+ *
  * @author	Heng Yuan
  */
-public class GVTGraphComponent extends mxGraphComponent
+public class GVTGraphComponent extends JScrollPane
 {
 	private static final long serialVersionUID = 1573837130692041836L;
 
+	public final static double ZOOM_FACTOR = 1.2;
+	public final static double MIN_SCALE = 0.01;
+	public final static double MAX_SCALE = 16;
+
+	private final GVTGraph m_graph;
+	private final GVTGraphCanvas m_canvas;
 	private final GVTPopupMenu m_popupMenu;
+	private final ArrayList<GVTSelectionListener> m_selectionListeners = new ArrayList<GVTSelectionListener> ();
 
 	private ComponentListener m_resizeListener = new ComponentAdapter ()
 	{
@@ -49,123 +60,254 @@ public class GVTGraphComponent extends mxGraphComponent
 		}
 	};
 
-	private MouseListener m_mouseListener = new MouseAdapter ()
+	private GVTGraphListener m_graphListener = new GVTGraphListener ()
 	{
-	    @Override
-		public void mouseClicked(MouseEvent e)
-	    {
-	    	if (e.getClickCount () == 1 &&
-	    		e.getModifiers () == MouseEvent.BUTTON3_MASK)
-	    	{
-	    		Object cell = getCellAt(e.getX (), e.getY ());
-                if (cell instanceof mxCell)
-                {
-                	if (graph.getModel ().isVertex (cell))
-                	{
-                		GVTVertex v = (GVTVertex) graph.getModel ().getValue (cell);
-        				RelationNode node = ((GVTGraph)graph).getTree ().getNode (v);
-        				m_popupMenu.show (node, e.getX (), e.getY ());
-                	}
-                }
-	    	}
-	    }
+		@Override
+		public void graphChanged (GVTGraph graph)
+		{
+			updateCanvasSize ();
+			m_canvas.repaint ();
+		}
+
+		@Override
+		public void regionChanged (GVTGraph graph, Rectangle2D region, boolean boundsChanged)
+		{
+			if (boundsChanged)
+				updateCanvasSize ();
+			m_canvas.repaint (m_canvas.toComponent (region));
+		}
+
+		@Override
+		public void selectionChanged (GVTGraph graph, int oldIndex, int newIndex)
+		{
+			m_canvas.repaintNode (oldIndex);
+			m_canvas.repaintNode (newIndex);
+		}
 	};
 
 	/**
+	 * @param	controller
+	 *			the controller
 	 * @param	graph
 	 * 			jgvt graph
 	 */
 	public GVTGraphComponent (Controller controller, GVTGraph graph)
 	{
-		super (graph);
+		m_graph = graph;
+		m_canvas = new GVTGraphCanvas (this, graph);
+		setViewportView (m_canvas);
 		addComponentListener (m_resizeListener);
 
-		setConnectable (false);
-		setAutoScroll (true);
-		getViewport ().setOpaque (true);
-		getViewport ().setBackground (Color.WHITE);
-		setToolTips (true);
-
-		getGraphControl ().addMouseListener (m_mouseListener);
+		JViewport viewport = getViewport ();
+		viewport.setOpaque (true);
+		viewport.setBackground (GVTGraph.COLOR_BACKGROUND);
+		// blitting is the fastest way to scroll.
+		viewport.setScrollMode (JViewport.BLIT_SCROLL_MODE);
 
 		m_popupMenu = new GVTPopupMenu (controller, this);
 
-		new mxRubberband (this)
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getModifiers () == (MouseEvent.CTRL_MASK | MouseEvent.BUTTON1_MASK))
-				{
-					super.mousePressed (e);
-				}
-			}
-
-			@Override
-			public void mouseReleased(MouseEvent e)
-            {
-				// have to get the bounds first.
-                Rectangle rect = bounds;
-
-				super.mouseReleased (e);
-
-				if (rect != null &&
-					rect.width > 0 &&
-					rect.height > 0)
-				{
-					double oldScale = graph.getView ().getScale ();
-
-					Dimension viewPortSize = getViewport ().getSize ();
-					double newScale = Math.min (viewPortSize.getWidth () / rect.width, viewPortSize.getHeight () / rect.height);
-					zoom (newScale);
-
-					// Get the actual scale used.
-					newScale = graph.getView ().getScale () / oldScale;
-
-					Rectangle newRect = new Rectangle ();
-
-					newRect.x = (int) (rect.x * newScale);
-					newRect.y = (int) (rect.y * newScale);
-					newRect.width = (int) (rect.width * newScale);
-					newRect.height = (int) (rect.height * newScale);
-
-					getGraphControl ().scrollRectToVisible (newRect);
-
-				}
-            }
-
-			@Override
-			public Object[] select(Rectangle rect, MouseEvent e)
-			{
-				return null;
-			}
-		};
+		graph.addListener (m_graphListener);
+		updateCanvasSize ();
 	}
 
+	public GVTGraph getGraph ()
+	{
+		return m_graph;
+	}
+
+	/**
+	 * @return	the component that the graph is painted on.
+	 */
+	public JComponent getGraphControl ()
+	{
+		return m_canvas;
+	}
+
+	public void addSelectionListener (GVTSelectionListener listener)
+	{
+		m_selectionListeners.add (listener);
+	}
+
+	public void removeSelectionListener (GVTSelectionListener listener)
+	{
+		m_selectionListeners.remove (listener);
+	}
+
+	/**
+	 * Called when the user clicks on a node (or on an empty space).
+	 */
+	void selectByUser (int index)
+	{
+		if (m_graph.setSelected (index) && index >= 0)
+		{
+			RelationNode node = m_graph.getNode (index);
+			for (GVTSelectionListener listener : m_selectionListeners.toArray (new GVTSelectionListener[m_selectionListeners.size ()]))
+				listener.nodeSelected (node);
+		}
+	}
+
+	void showPopup (RelationNode node, int x, int y)
+	{
+		m_popupMenu.show (node, x, y);
+	}
+
+	private void updateCanvasSize ()
+	{
+		Dimension d = m_canvas.computeSize ();
+		if (!d.equals (m_canvas.getPreferredSize ()) || !d.equals (m_canvas.getSize ()))
+		{
+			m_canvas.setPreferredSize (d);
+			// set the size immediately such that scrolling can be done
+			// right away without waiting for the layout.
+			getViewport ().setViewSize (d);
+			m_canvas.revalidate ();
+		}
+	}
+
+	//////////////////////////////////////////////////////////////////////
+	//
+	// Selection / scrolling
+	//
+	//////////////////////////////////////////////////////////////////////
+
+	/**
+	 * Selects the node without notifying the selection listeners.
+	 */
+	public void setSelectedNode (RelationNode node)
+	{
+		m_graph.setSelected (m_graph.indexOf (node));
+	}
+
+	/**
+	 * Scrolls the view such that the specified node is in the center, and
+	 * selects it.
+	 */
 	public void center (RelationNode node)
 	{
-		GVTGraph graph = (GVTGraph)this.graph;
-		Object cell = graph.getTree ().getVertex (node);
-		scrollCellToVisible (cell, true);
+		int index = m_graph.indexOf (node);
+		if (index < 0)
+			return;
+		updateCanvasSize ();
+		double scale = m_canvas.getScale ();
+		scrollCenterTo (m_graph.getCenterX (index) * scale, m_graph.getCenterY (index) * scale);
+		m_graph.setSelected (index);
+	}
 
-		// fake selection event
-		MouseEvent e = new MouseEvent (this, MouseEvent.MOUSE_CLICKED, 0, MouseEvent.BUTTON1_MASK, 0, 0, 1, false);
-		selectCellForEvent (cell, e);
+	/**
+	 * Scrolls the view such that the specified canvas location is at the
+	 * center of the view port.
+	 */
+	private void scrollCenterTo (double x, double y)
+	{
+		JViewport viewport = getViewport ();
+		Dimension extent = viewport.getExtentSize ();
+		Dimension size = m_canvas.getSize ();
+		int px = (int)Math.round (x - extent.width / 2.0);
+		int py = (int)Math.round (y - extent.height / 2.0);
+		px = Math.max (0, Math.min (px, size.width - extent.width));
+		py = Math.max (0, Math.min (py, size.height - extent.height));
+		viewport.setViewPosition (new Point (px, py));
+	}
+
+	//////////////////////////////////////////////////////////////////////
+	//
+	// Zooming
+	//
+	//////////////////////////////////////////////////////////////////////
+
+	public double getScale ()
+	{
+		return m_canvas.getScale ();
+	}
+
+	public void zoomIn ()
+	{
+		zoomTo (m_canvas.getScale () * ZOOM_FACTOR, true);
+	}
+
+	public void zoomOut ()
+	{
+		zoomTo (m_canvas.getScale () / ZOOM_FACTOR, true);
+	}
+
+	/**
+	 * Zooms to the specified scale.
+	 *
+	 * @param	newScale
+	 *			the new scale.
+	 * @param	center
+	 *			true to keep the center of the view at the same location of
+	 *			the graph.  false to keep the top left corner.
+	 */
+	public void zoomTo (double newScale, boolean center)
+	{
+		newScale = Math.max (MIN_SCALE, Math.min (MAX_SCALE, newScale));
+		double oldScale = m_canvas.getScale ();
+		if (newScale == oldScale)
+			return;
+
+		Rectangle view = getViewport ().getViewRect ();
+		double gx, gy;
+		if (center)
+		{
+			gx = (view.x + view.width / 2.0) / oldScale;
+			gy = (view.y + view.height / 2.0) / oldScale;
+		}
+		else
+		{
+			gx = view.x / oldScale;
+			gy = view.y / oldScale;
+		}
+
+		m_canvas.setScale (newScale);
+		updateCanvasSize ();
+
+		if (center)
+		{
+			scrollCenterTo (gx * newScale, gy * newScale);
+		}
+		else
+		{
+			scrollCenterTo (gx * newScale + view.width / 2.0, gy * newScale + view.height / 2.0);
+		}
+		m_canvas.repaint ();
+	}
+
+	/**
+	 * Zooms such that the specified region of the canvas fills the view.
+	 *
+	 * @param	rect
+	 *			the region in canvas coordinates (at the current scale).
+	 */
+	void zoomToRect (Rectangle rect)
+	{
+		double oldScale = m_canvas.getScale ();
+		Dimension extent = getViewport ().getExtentSize ();
+		double factor = Math.min (extent.getWidth () / rect.width, extent.getHeight () / rect.height);
+		double gx = rect.getCenterX () / oldScale;
+		double gy = rect.getCenterY () / oldScale;
+
+		double newScale = Math.max (MIN_SCALE, Math.min (MAX_SCALE, oldScale * factor));
+		m_canvas.setScale (newScale);
+		updateCanvasSize ();
+		scrollCenterTo (gx * newScale, gy * newScale);
+		m_canvas.repaint ();
 	}
 
 	@Override
 	protected void processMouseWheelEvent (MouseWheelEvent e)
 	{
-		if (e.getModifiers () == MouseEvent.CTRL_MASK)
+		if (e.isControlDown () && !e.isShiftDown () && !e.isAltDown ())
 		{
-			if (e.getWheelRotation() < 0)
+			if (e.getWheelRotation () < 0)
 			{
 				zoomIn ();
 			}
-			else
+			else if (e.getWheelRotation () > 0)
 			{
 				zoomOut ();
 			}
+			e.consume ();
 		}
 		else
 		{
