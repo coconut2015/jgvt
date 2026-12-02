@@ -43,6 +43,8 @@ public class RelationNode implements Comparable<RelationNode>
 
 	private final LayoutInfo m_layoutInfo = new LayoutInfo ();
 	private RelationBranch m_relationBranch;
+	/** The parent on the main line according to the merge message, or null. */
+	private RelationNode m_mainParent;
 	private final HashMap<RelationNode, RelationType> m_relationMap;
 
 	RelationNode (RevCommit commit)
@@ -221,6 +223,20 @@ public class RelationNode implements Comparable<RelationNode>
 	 * @return	true if the parent is now parent 0.  false if it is not a
 	 *			parent of this node.
 	 */
+	/**
+	 * @return	the parent that the merge message names as the main line,
+	 *			or null if the message gives no hint.  See {@link MergeHint}.
+	 */
+	public RelationNode getMainParent ()
+	{
+		return m_mainParent;
+	}
+
+	void setMainParent (RelationNode parent)
+	{
+		m_mainParent = parent;
+	}
+
 	public boolean moveParentToFront (RelationNode parent)
 	{
 		for (int i = 0; i < m_parents.length; ++i)

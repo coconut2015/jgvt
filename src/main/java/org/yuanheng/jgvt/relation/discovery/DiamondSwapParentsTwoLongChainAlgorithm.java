@@ -28,8 +28,8 @@ import org.yuanheng.jgvt.relation.RelationNode;
  *
  * Case: React-ec036e
  *
- * This algorithm intentionally ignores the left only preference: it
- * exists to join the right parent.
+ * The right parent is joined only when the merge message names it as the
+ * main line, or, without a hint, when "trust parent 0" is off.
  *
  * @author	Heng Yuan
  */
@@ -67,9 +67,12 @@ class DiamondSwapParentsTwoLongChainAlgorithm implements DiscoveryAlgorithm
 				leftParentFirst.getParents ()[0] != rightParentFirst.getParents ()[0])
 				continue;
 
+			if (!DiscoveryUtils.mayJoinRight (firstNode, rightParent))
+				continue;
+			boolean hint = firstNode.getMainParent () == rightParent;
 			if (branch.mergeParent (rightParentBranch))
 			{
-				log.log (firstNode, "DSPTLC", iteration);
+				log.log (firstNode, hint ? "DSPTLC hint" : "DSPTLC", iteration);
 				checkBranches.add (branch);
 			}
 		}

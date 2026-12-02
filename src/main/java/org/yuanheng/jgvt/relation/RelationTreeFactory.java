@@ -150,6 +150,20 @@ public class RelationTreeFactory
 		return Collections.max (tree.getNodes (), RelationNode.sortByDateComparator);
 	}
 
+	/**
+	 * @return	branch names of the main line used to read merge messages:
+	 *			"master", "main" and the remote's default branch.
+	 */
+	static List<String> getMainBranchNames (GitRepo gitRepo)
+	{
+		ArrayList<String> names = new ArrayList<String> ();
+		Collections.addAll (names, MergeHint.DEFAULT_MAIN_NAMES);
+		String remoteDefault = gitRepo.getRemoteDefaultBranch ();
+		if (remoteDefault != null && !names.contains (remoteDefault))
+			names.add (remoteDefault);
+		return names;
+	}
+
 	public RelationTree generateTree (Iterable<RevCommit> commitLogs, RelationEditList editList, BranchLog log) throws GitAPIException, IOException
 	{
 		return generateTree (commitLogs, editList, log, ProgressListener.NONE);
@@ -174,6 +188,9 @@ public class RelationTreeFactory
 		{
 			return tree;
 		}
+
+		// which parent of each merge is on the main line, from its message
+		new MergeHint (getMainBranchNames (m_gitRepo)).annotate (tree);
 
 		List<RelationNode> importantNodes = getImportantNodes (tree, getImportantBranchNames (m_importantBranchNames, m_gitRepo), m_gitRepo);
 		RelationNode startNode;

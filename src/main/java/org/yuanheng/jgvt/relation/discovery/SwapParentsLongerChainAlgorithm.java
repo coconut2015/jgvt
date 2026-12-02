@@ -25,7 +25,9 @@ import org.yuanheng.jgvt.relation.RelationNode;
  * For this case, branch A's first node is the 2nd to the last of branch B.
  * branch A's second node's second parent is the last node of the branch B.
  * In this case, branch A's second node's parents should be swapped such
- * that we get a much longer branch B.
+ * that we get a much longer branch B.  The parents are swapped only when
+ * the merge message names B as the main line, or, without a hint, when
+ * "trust parent 0" is off.
  *
  * Case: React-0db777
  *
@@ -54,13 +56,16 @@ class SwapParentsLongerChainAlgorithm implements DiscoveryAlgorithm
 				continue;
 			if (parentBranch.getLast () != secondNode.getParents ()[1])
 				continue;
+			boolean hint = secondNode.getMainParent () == secondNode.getParents ()[1];
+			if (!DiscoveryUtils.mayJoinRight (secondNode, secondNode.getParents ()[1]))
+				continue;
 
 			// the first node is in a branch by itself
 			new RelationBranch (firstNode);
 
 			if (branch.mergeParent (parentBranch))
 			{
-				log.log (firstNode, "SPLC", iteration);
+				log.log (firstNode, hint ? "SPLC hint" : "SPLC", iteration);
 				checkBranches.add (branch);
 			}
 		}

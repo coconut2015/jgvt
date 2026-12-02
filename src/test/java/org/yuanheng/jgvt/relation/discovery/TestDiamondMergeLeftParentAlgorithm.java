@@ -15,6 +15,7 @@
  */
 package org.yuanheng.jgvt.relation.discovery;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -25,6 +26,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.yuanheng.jgvt.relation.BranchLog;
+import org.yuanheng.jgvt.relation.MergeHint;
 import org.yuanheng.jgvt.relation.RelationBranch;
 import org.yuanheng.jgvt.relation.RelationNode;
 import org.yuanheng.jgvt.relation.RelationTree;
@@ -60,6 +62,15 @@ public class TestDiamondMergeLeftParentAlgorithm
 	 */
 	private RelationBranch run (boolean diamond) throws Exception
 	{
+		return run (diamond, "M");
+	}
+
+	/**
+	 * Same as {@link #run(boolean)}, with the given message for M, which is
+	 * read for a merge hint.
+	 */
+	private RelationBranch run (boolean diamond, String message) throws Exception
+	{
 		m_repo.commit ("A");
 		m_repo.branch ("left");
 		if (diamond)
@@ -72,14 +83,15 @@ public class TestDiamondMergeLeftParentAlgorithm
 		m_repo.checkout ("right");
 		m_repo.commit ("R1");
 		m_repo.checkout ("left");
-		m_repo.merge ("right", "M");
+		m_repo.merge ("right", message);
 
 		RelationTree tree = m_repo.buildNodesOnly ();
 		RelationNode a = m_repo.node (tree, "A");
 		RelationNode b = m_repo.node (tree, "B");
 		RelationNode l1 = m_repo.node (tree, "L1");
 		RelationNode r1 = m_repo.node (tree, "R1");
-		RelationNode m = m_repo.node (tree, "M");
+		RelationNode m = m_repo.node (tree, message);
+		new MergeHint (Arrays.asList (MergeHint.DEFAULT_MAIN_NAMES)).annotate (tree);
 		Assert.assertSame (l1, m.getParents ()[0]);
 		Assert.assertSame (r1, m.getParents ()[1]);
 
@@ -101,6 +113,25 @@ public class TestDiamondMergeLeftParentAlgorithm
 	public void testDiamond () throws Exception
 	{
 		RelationBranch branch = run (true);
+		Assert.assertEquals (2, branch.size ());
+		Assert.assertEquals ("L1", branch.getFirst ().getCommit ().getShortMessage ());
+	}
+
+	/** The message names the right side as the main line, so M joins R1. */
+	@Test
+	public void testDiamondHintRight () throws Exception
+	{
+		RelationBranch branch = run (true, "Merge branch 'main' into left");
+		Assert.assertEquals (2, branch.size ());
+		Assert.assertEquals ("R1", branch.getFirst ().getCommit ().getShortMessage ());
+		Assert.assertEquals ("R1", branch.getLast ().getParents ()[0].getCommit ().getShortMessage ());
+	}
+
+	/** The message names the left side as the main line. */
+	@Test
+	public void testDiamondHintLeft () throws Exception
+	{
+		RelationBranch branch = run (true, "Merge branch 'right'");
 		Assert.assertEquals (2, branch.size ());
 		Assert.assertEquals ("L1", branch.getFirst ().getCommit ().getShortMessage ());
 	}

@@ -24,7 +24,8 @@ import org.yuanheng.jgvt.relation.RelationNode;
 /**
  * For this case, branch A and branch B shares a common parent C
  * and common child D.  Thus forming a diamond shape.  In this
- * case, we would let child D merge with parent 0 branch (left)
+ * case, we would let child D merge with parent 0 branch (left), unless
+ * D's merge message names parent 1 as the main line.
  *
  * In this case, we merge A and B.
  *
@@ -58,9 +59,13 @@ class DiamondMergeLeftParentAlgorithm implements DiscoveryAlgorithm
 					continue;
 				if (leftFirst.getParents ()[0] == rightFirst.getParents ()[0])
 				{
-					if (branch.mergeParent (leftParent.getRelationBranch ()))
+					// the sides are symmetric: the merge message decides,
+					// otherwise parent 0
+					boolean right = firstNode.getMainParent () == rightParent;
+					RelationNode parent = right ? rightParent : leftParent;
+					if (branch.mergeParent (parent.getRelationBranch ()))
 					{
-						log.log (firstNode, "DMLP", iteration);
+						log.log (firstNode, right ? "DMLP hint" : "DMLP", iteration);
 						checkBranches.add (branch);
 					}
 				}

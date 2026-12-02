@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +15,8 @@
  */
 package org.yuanheng.jgvt.relation.discovery;
 
+import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.relation.MergeHint;
 import org.yuanheng.jgvt.relation.RelationBranch;
 import org.yuanheng.jgvt.relation.RelationNode;
 
@@ -55,6 +57,33 @@ public class DiscoveryUtils
 	 * 			child branch
 	 * @return	true if the child is a side branch of the parent.
 	 */
+	/**
+	 * Checks if a merge may continue through its left parent (parent 0):
+	 * unless its message names the right parent as the main line.
+	 *
+	 * @see	MergeHint
+	 */
+	public static boolean mayJoinLeft (RelationNode merge, RelationNode leftParent)
+	{
+		RelationNode main = merge.getMainParent ();
+		return main == null || main == leftParent;
+	}
+
+	/**
+	 * Checks if a merge may continue through its right parent, against
+	 * parent 0: when its message names the right parent as the main line.
+	 * Without a hint, only when "trust parent 0" is off.
+	 *
+	 * @see	MergeHint
+	 */
+	public static boolean mayJoinRight (RelationNode merge, RelationNode rightParent)
+	{
+		RelationNode main = merge.getMainParent ();
+		if (main != null)
+			return main == rightParent;
+		return !Main.pref.getLeftOnly ();
+	}
+
 	public static boolean isSideBranch (RelationBranch parent, RelationBranch child)
 	{
 		RelationNode firstNode = child.getFirst ();

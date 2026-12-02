@@ -17,7 +17,6 @@ package org.yuanheng.jgvt.relation.discovery;
 
 import java.util.Set;
 
-import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.relation.BranchLog;
 import org.yuanheng.jgvt.relation.RelationBranch;
 import org.yuanheng.jgvt.relation.RelationNode;
@@ -26,7 +25,8 @@ import org.yuanheng.jgvt.relation.RelationNode;
  * For this case, the first node of branch A has two parents B and C.
  * Branch C is a side branch of B, and B has only 1 child that is A.
  *
- * Then we merge A and B.
+ * Then we merge A and B.  The merge message of A's first node, when it
+ * names the main line, decides which case may apply.
  *
  * Case: React-6a0976 SBMC left
  * Case: React-8d3465 SBMC right
@@ -56,7 +56,8 @@ class SideBranchMergeChildAlgorithm implements DiscoveryAlgorithm
 					rightParent.getChildren ().length == 1 &&
 					DiscoveryUtils.isLastInBranch (rightParent))
 				{
-					if (DiscoveryUtils.isSideBranch (leftParentBranch, rightParentBranch))
+					if (DiscoveryUtils.mayJoinLeft (firstNode, leftParent) &&
+						DiscoveryUtils.isSideBranch (leftParentBranch, rightParentBranch))
 					{
 						if (DiscoveryUtils.isMiddleInBranch (rightParentBranch.getFirst ().getParents ()[0]))
 						{
@@ -67,7 +68,7 @@ class SideBranchMergeChildAlgorithm implements DiscoveryAlgorithm
 							}
 						}
 					}
-					else if (!Main.pref.getLeftOnly () &&
+					else if (DiscoveryUtils.mayJoinRight (firstNode, rightParent) &&
 							 DiscoveryUtils.isSideBranch (rightParentBranch, leftParentBranch))
 					{
 						if (DiscoveryUtils.isMiddleInBranch (leftParentBranch.getFirst ().getParents ()[0]))
