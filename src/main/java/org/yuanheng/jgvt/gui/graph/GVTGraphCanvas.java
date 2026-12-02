@@ -79,6 +79,8 @@ class GVTGraphCanvas extends JComponent
 		@Override
 		public void mousePressed (MouseEvent e)
 		{
+			if (!isActive (e))
+				return;
 			m_pressPoint = e.getPoint ();
 			m_dragNode = -1;
 			m_dragging = false;
@@ -106,6 +108,8 @@ class GVTGraphCanvas extends JComponent
 		@Override
 		public void mouseDragged (MouseEvent e)
 		{
+			if (!isActive (e))
+				return;
 			if (m_pressPoint == null)
 				return;
 
@@ -164,6 +168,8 @@ class GVTGraphCanvas extends JComponent
 		@Override
 		public void mouseClicked (MouseEvent e)
 		{
+			if (!isActive (e))
+				return;
 			if (e.getClickCount () == 1 &&
 				SwingUtilities.isRightMouseButton (e) &&
 				!e.isControlDown () && !e.isShiftDown () && !e.isAltDown ())
@@ -179,6 +185,8 @@ class GVTGraphCanvas extends JComponent
 		@Override
 		public void mouseMoved (MouseEvent e)
 		{
+			if (!isActive (e))
+				return;
 			boolean overNode = getNodeAt (e.getX (), e.getY ()) >= 0;
 			if (overNode != m_overNode)
 			{
@@ -197,6 +205,15 @@ class GVTGraphCanvas extends JComponent
 		addMouseListener (m_mouseHandler);
 		addMouseMotionListener (m_mouseHandler);
 		ToolTipManager.sharedInstance ().registerComponent (this);
+	}
+
+	/**
+	 * @return	false if the graph does not take input right now (e.g. while
+	 *			a repository is loading).
+	 */
+	private boolean isActive (MouseEvent e)
+	{
+		return m_graphComp.isEnabled () && !e.isConsumed ();
 	}
 
 	public double getScale ()
@@ -251,6 +268,8 @@ class GVTGraphCanvas extends JComponent
 	@Override
 	public String getToolTipText (MouseEvent e)
 	{
+		if (!m_graphComp.isEnabled ())
+			return null;
 		int index = getNodeAt (e.getX (), e.getY ());
 		if (index < 0)
 			return null;

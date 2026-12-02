@@ -21,6 +21,11 @@ import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.Collections;
 
 import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
@@ -71,6 +76,7 @@ public class Controller
 	private File m_file;
 	private RelationTree m_tree;
 	private RelationNode m_selectedNode;
+	private final AtomicBoolean m_fetching = new AtomicBoolean ();
 	private RelationNode m_rememberedNode;
 	private final ArrayList<String> m_importantBranchNames;
 	private BranchLog m_branchLog;
@@ -102,21 +108,45 @@ public class Controller
 		m_branchLog = new BranchLog ();
 	}
 
-	public void setRepo (GitRepo gitRepo, List<String> importantBranchNames) throws Exception
+	/**
+	 * Sets the repository and starts loading it in the background.  This
+	 * returns right away; the GUI can be created while the repository is
+	 * loading.
+	 */
+	public void setRepo (GitRepo gitRepo, List<String> importantBranchNames)
 	{
 		m_gitRepo = gitRepo;
 		m_dir = m_gitRepo.getRoot ();
 		m_file = null;
+		setImportantBranchNames (importantBranchNames);
+		m_fetchAfterLoad = Main.pref.getAutoFetch ();
 
+		SwingUtilities.invokeLater (() ->
+		{
+			updateTitle ();
+			startLoad (true);
+		});
+	}
+
+	private void updateTitle ()
+	{
+		if (m_gui == null || m_gitRepo == null)
+			return;
 		m_gui.setRoot (m_gitRepo.getRoot ().getAbsolutePath ());
 		m_gui.setBranch (m_gitRepo.getBranch ());
-		if (m_file == null)
-			m_gui.setFile ("");
-		else
-			m_gui.setFile (Utils.getRelativePath (m_file, m_gitRepo.getRoot ()).toString ());
-
-		setImportantBranchNames (importantBranchNames);
-		generateTree ();
+		String file = "";
+		if (m_file != null)
+		{
+			try
+			{
+				file = Utils.getRelativePath (m_file, m_gitRepo.getRoot ()).toString ();
+			}
+			catch (IOException ex)
+			{
+				file = m_file.getPath ();
+			}
+		}
+		m_gui.setFile (file);
 	}
 
 	public void setImportantBranchNames (List<String> importantBranchNames)
@@ -129,9 +159,26 @@ public class Controller
 		}
 	}
 
+	/**
+	 * Called by the GUI once it is constructed (on the event dispatch
+	 * thread).
+	 */
 	public void setGUI (GUI gui)
 	{
 		m_gui = gui;
+		updateTitle ();
+		if (m_loading)
+		{
+			m_gui.showLoadProgress (m_loadProgress, 0);
+		}
+		if (m_pendingResult != null)
+		{
+			// a load finished before the GUI existed.  Install it once the
+			// GUI is fully set up and shown.
+			Runnable result = m_pendingResult;
+			m_pendingResult = null;
+			SwingUtilities.invokeLater (result);
+		}
 	}
 
 	public GUI getGUI ()
@@ -149,57 +196,264 @@ public class Controller
 		return m_tree;
 	}
 
-	public void generateTree () throws GitAPIException, IOException
+	/**
+	 * The latest progress of a background load.  It is written by the
+	 * loading thread and polled by the GUI.
+	 */
+	public static class LoadProgress implements ProgressListener
 	{
-		RelationTreeFactory treeFactory = new RelationTreeFactory (m_gitRepo, m_importantBranchNames);
-		m_gitRepo.fetch (true);
-		m_branchLog.clear ();
-		m_tree = treeFactory.generateTree (m_gitRepo.getCommitLogs (m_file), Main.editList, m_branchLog);
-
-		GVTGraph graph = m_gui.getGraph ();
-		GVTGraphFactory factory = new GVTGraphFactory (graph);
-		factory.updateGraphModel (m_tree, graph.getToolTipFlag ());
- 	}
-
-	public void centerTree ()
-	{
-		ObjectId head = m_gitRepo.getHead ();
-		if (head != null)
+		/** An immutable snapshot of the progress. */
+		public static class State
 		{
-			final RelationNode node = m_tree.getNode (head);
-			SwingUtilities.invokeLater (() -> { select (node, true); });
-		}
- 	}
+			public final String task;
+			public final int done;
+			public final int total;
 
-	public void refresh ()
-	{
-		String id = null;
-		if (m_selectedNode != null)
-		{
-			id = m_selectedNode.getCommit ().getName ();
-		}
-		try
-		{
-			generateTree ();
-			RelationNode node = null;
-			if (id != null)
+			State (String task, int done, int total)
 			{
-				node = m_tree.getNode (ObjectId.fromString (id));
+				this.task = task;
+				this.done = done;
+				this.total = total;
+			}
+		}
+
+		private volatile State m_state = new State ("Loading", 0, 0);
+
+		@Override
+		public void progress (String task, int done, int total)
+		{
+			m_state = new State (task, done, total);
+		}
+
+		public State getState ()
+		{
+			return m_state;
+		}
+	}
+
+	/** Milliseconds before the progress overlay appears for a reload. */
+	private final static int PROGRESS_DELAY = 300;
+
+	/** Loads run one at a time on this thread. */
+	private final ExecutorService m_loader = Executors.newSingleThreadExecutor (r ->
+	{
+		Thread thread = new Thread (r, "jgvt-load");
+		thread.setDaemon (true);
+		return thread;
+	});
+	private final LoadProgress m_loadProgress = new LoadProgress ();
+	// The following are only accessed on the event dispatch thread.
+	private boolean m_loading;
+	private boolean m_loadPending;
+	private boolean m_fetchAfterLoad;
+	private Runnable m_pendingResult;
+
+	/**
+	 * @return	true while a repository load is in progress.
+	 */
+	public boolean isLoading ()
+	{
+		return m_loading;
+	}
+
+	public LoadProgress getLoadProgress ()
+	{
+		return m_loadProgress;
+	}
+
+	/**
+	 * Builds the tree from the local repository on the loading thread, and
+	 * installs it on the event dispatch thread when done.  If a load is
+	 * already running, another one is done after it.  No network access is
+	 * done here; see {@link #startFetch()}.
+	 *
+	 * @param	first
+	 *			true for the initial load of the repository.
+	 */
+	private void startLoad (final boolean first)
+	{
+		if (m_gitRepo == null)
+			return;
+		if (m_loading)
+		{
+			m_loadPending = true;
+			return;
+		}
+		m_loading = true;
+
+		// take snapshots of the state used by the loading thread
+		final GitRepo gitRepo = m_gitRepo;
+		final File file = m_file;
+		final List<String> importantBranchNames = new ArrayList<String> (m_importantBranchNames);
+		final RelationEditList editList = (RelationEditList) Main.editList.clone ();
+
+		m_loadProgress.progress ("Loading", 0, 0);
+		if (m_gui != null)
+		{
+			m_gui.showLoadProgress (m_loadProgress, first ? 0 : PROGRESS_DELAY);
+		}
+
+		m_loader.execute (() ->
+		{
+			try
+			{
+				// branches and tags may have changed since the last load
+				gitRepo.clearRefCaches ();
+				BranchLog log = new BranchLog ();
+				RelationTreeFactory treeFactory = new RelationTreeFactory (gitRepo, importantBranchNames);
+				RelationTree tree = treeFactory.generateTree (gitRepo.getCommitLogs (file), editList, log, m_loadProgress);
+				m_loadProgress.progress ("Building graph", 0, 0);
+				Consumer<GVTGraph> graph = GVTGraphFactory.prepareGraphModel (tree);
+				SwingUtilities.invokeLater (() -> loadFinished (gitRepo, tree, log, graph, first));
+			}
+			catch (Throwable t)
+			{
+				SwingUtilities.invokeLater (() -> loadFailed (t));
+			}
+		});
+	}
+
+	private void loadFinished (GitRepo gitRepo, RelationTree tree, BranchLog log, Consumer<GVTGraph> graph, boolean first)
+	{
+		if (m_gui == null)
+		{
+			m_pendingResult = () -> loadFinished (gitRepo, tree, log, graph, first);
+			return;
+		}
+		m_loading = false;
+
+		if (gitRepo == m_gitRepo)
+		{
+			String id = m_selectedNode == null ? null : m_selectedNode.getCommit ().getName ();
+			m_tree = tree;
+			// keep the same log object since the branch log dialog uses it
+			m_branchLog.clear ();
+			for (int i = 0; i < log.size (); ++i)
+			{
+				BranchLog.BranchLogEntry entry = log.get (i);
+				m_branchLog.log (entry.node, entry.algorithm, entry.iteration);
+			}
+			graph.accept (m_gui.getGraph ());
+
+			// keep the selection, or select HEAD
+			RelationNode node = id == null ? null : m_tree.getNode (ObjectId.fromString (id));
+			if (node == null)
+			{
+				ObjectId head = m_gitRepo.getHead ();
+				if (head != null)
+					node = m_tree.getNode (head);
 			}
 			if (node != null)
-			{
-				m_selectedNode = node;
-				select (m_selectedNode, true);
-			}
+				select (node, true);
 			else
-			{
 				m_selectedNode = null;
-				centerTree ();
-			}
 		}
-		catch (Throwable t)
+		m_gui.hideLoadProgress ();
+
+		if (first && m_fetchAfterLoad)
 		{
-			Debug.printStackTrace (t);
+			startFetch ();
+		}
+		startPendingLoad ();
+	}
+
+	private void loadFailed (Throwable t)
+	{
+		if (m_gui == null)
+		{
+			m_pendingResult = () -> loadFailed (t);
+			return;
+		}
+		m_loading = false;
+		m_gui.hideLoadProgress ();
+		Debug.printStackTrace (t);
+		m_gui.showError ("Unable to load the repository.", t);
+		startPendingLoad ();
+	}
+
+	private void startPendingLoad ()
+	{
+		if (m_loadPending)
+		{
+			m_loadPending = false;
+			startLoad (false);
+		}
+	}
+
+	/**
+	 * Rebuilds the tree from the local repository in the background, then
+	 * fetches from the remotes in the background if automatic fetching is
+	 * on.
+	 */
+	public void refresh ()
+	{
+		startLoad (false);
+		if (Main.pref.getAutoFetch ())
+		{
+			startFetch ();
+		}
+	}
+
+	/**
+	 * @return	true if a background fetch is in progress.
+	 */
+	public boolean isFetching ()
+	{
+		return m_fetching.get ();
+	}
+
+	/**
+	 * Fetches from all remotes on a background thread.  When the fetch
+	 * updated any ref, the tree is rebuilt, keeping the selected commit.
+	 * Only one fetch runs at a time.
+	 *
+	 * @return	true if a fetch was started.  false if one is already in
+	 *			progress.
+	 */
+	public boolean startFetch ()
+	{
+		final GitRepo gitRepo = m_gitRepo;
+		if (gitRepo == null || !m_fetching.compareAndSet (false, true))
+		{
+			return false;
+		}
+		SwingUtilities.invokeLater (() -> { m_gui.setFetchStatus (true, null); });
+
+		Thread thread = new Thread (() ->
+		{
+			GitRepo.FetchSummary summary;
+			try
+			{
+				summary = gitRepo.fetchAll (Defaults.FETCH_TIMEOUT);
+			}
+			catch (Throwable t)
+			{
+				summary = new GitRepo.FetchSummary (false, Collections.singletonList (String.valueOf (t)));
+			}
+			final GitRepo.FetchSummary result = summary;
+			SwingUtilities.invokeLater (() ->
+			{
+				m_fetching.set (false);
+				fetchFinished (gitRepo, result);
+			});
+		}, "jgvt-fetch");
+		// do not keep the application alive just for a fetch
+		thread.setDaemon (true);
+		thread.start ();
+		return true;
+	}
+
+	private void fetchFinished (GitRepo gitRepo, GitRepo.FetchSummary summary)
+	{
+		m_gui.setFetchStatus (false, summary.errors);
+		for (String error : summary.errors)
+		{
+			Debug.println ("Fetch failed: " + error);
+		}
+		// only rebuild if the fetch brought something new
+		if (gitRepo == m_gitRepo && summary.changed)
+		{
+			startLoad (false);
 		}
 	}
 
@@ -210,6 +464,11 @@ public class Controller
 		// swapped) order of node.getParents ().
 		int index = Math.max (0, node.getCommitParentIndex (parentNode));
 		Main.editList.add (node.getCommit (), index);
+		if (m_loading)
+		{
+			// the running load does not include this join
+			m_loadPending = true;
+		}
 
 		node.getRelationBranch ().mergeParent (parentNode.getRelationBranch ());
 		BranchDiscoveryAlgorithm.mergeBranches (m_tree, m_branchLog);

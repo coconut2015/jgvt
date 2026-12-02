@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -73,6 +73,16 @@ public class Defaults
 	 * only.
 	 */
 	public final static boolean LEFT_ONLY = true;
+
+	/**
+	 * Fetch from the remotes in the background when a repository is opened
+	 * or refreshed.
+	 */
+	public final static boolean AUTO_FETCH = true;
+	/**
+	 * Network timeout in seconds for fetching from a remote.
+	 */
+	public final static int FETCH_TIMEOUT = 30;
 
 	/**
 	 * Change tree's added font color

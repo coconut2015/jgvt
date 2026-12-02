@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -42,6 +42,7 @@ public class Preference
 	private final static String KEY_START_X = "startX";
 	private final static String KEY_START_Y = "startY";
 	private final static String KEY_LEFT_ONLY = "leftOnly";
+	private final static String KEY_AUTO_FETCH = "autoFetch";
 
 	private static boolean getBoolean (Properties properties, String key, boolean defaultValue)
 	{
@@ -112,6 +113,7 @@ public class Preference
 	private double m_startX = Defaults.START_X;
 	private double m_startY = Defaults.START_Y;
 	private boolean m_leftOnly = Defaults.LEFT_ONLY;
+	private boolean m_autoFetch = Defaults.AUTO_FETCH;
 
 	private Preference (GitRepo gitRepo)
 	{
@@ -190,6 +192,7 @@ public class Preference
 		m_startX = getDouble (m_settings, KEY_START_X, Defaults.MIN_START_X, Defaults.MAX_START_X, Defaults.START_X);
 		m_startY = getDouble (m_settings, KEY_START_Y, Defaults.MIN_START_Y, Defaults.MAX_START_Y, Defaults.START_Y);
 		m_leftOnly = getBoolean (m_settings, KEY_LEFT_ONLY, Defaults.LEFT_ONLY);
+		m_autoFetch = getBoolean (m_settings, KEY_AUTO_FETCH, Defaults.AUTO_FETCH);
 	}
 
 	public boolean save (SaveType saveType)
@@ -272,6 +275,7 @@ public class Preference
 		m_settings.setProperty (KEY_START_X, "" + m_startX);
 		m_settings.setProperty (KEY_START_Y, "" + m_startY);
 		m_settings.setProperty (KEY_LEFT_ONLY, "" + m_leftOnly);
+		m_settings.setProperty (KEY_AUTO_FETCH, "" + m_autoFetch);
 	}
 
 	public String getExportDirectory ()
@@ -353,6 +357,22 @@ public class Preference
 	{
 		boolean changed = (m_leftOnly != b);
 		m_leftOnly = b;
+		return changed;
+	}
+
+	/**
+	 * @return	true to fetch from the remotes in the background when the
+	 *			repository is opened or refreshed.
+	 */
+	public boolean getAutoFetch ()
+	{
+		return m_autoFetch;
+	}
+
+	public boolean setAutoFetch (boolean b)
+	{
+		boolean changed = (m_autoFetch != b);
+		m_autoFetch = b;
 		return changed;
 	}
 }

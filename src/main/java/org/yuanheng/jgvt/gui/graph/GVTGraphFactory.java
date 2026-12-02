@@ -19,6 +19,7 @@ import java.awt.font.LineMetrics;
 import java.awt.geom.Dimension2D;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
+import java.util.function.Consumer;
 
 import javax.swing.SwingUtilities;
 
@@ -75,7 +76,16 @@ public class GVTGraphFactory
 		};
 	}
 
-	public void updateGraphModel (RelationTree relTree, int toolTipFlag)
+	/**
+	 * Computes the graph content for a tree.  This is the expensive part and
+	 * can run on any thread.  The returned step installs the content into a
+	 * graph and must run on the event dispatch thread.
+	 *
+	 * @param	relTree
+	 *			the relation tree.
+	 * @return	the step that installs the content into a graph.
+	 */
+	public static Consumer<GVTGraph> prepareGraphModel (RelationTree relTree)
 	{
 		Dimension2D vertexBound = computeBounds (Main.pref.getAbbrevLength ());
 		double branchSpacing = Main.pref.getBranchSpacing ();
@@ -149,10 +159,16 @@ public class GVTGraphFactory
 		final double w = vertexBound.getWidth ();
 		final double h = vertexBound.getHeight ();
 
+		return graph -> graph.setGraph (finalNodes, finalXs, finalYs, w, h, finalSource, finalTarget, finalType);
+	}
+
+	public void updateGraphModel (RelationTree relTree, int toolTipFlag)
+	{
+		final Consumer<GVTGraph> apply = prepareGraphModel (relTree);
 		Runnable update = () ->
 		{
 			m_graph.setToolTipFlag (toolTipFlag);
-			m_graph.setGraph (finalNodes, finalXs, finalYs, w, h, finalSource, finalTarget, finalType);
+			apply.accept (m_graph);
 		};
 
 		// The graph is only accessed in the event dispatch thread.

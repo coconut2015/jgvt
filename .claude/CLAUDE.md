@@ -48,6 +48,25 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
 - `.github/workflows/docs.yml` builds the docs on pushes to `master` that touch
   `docs_src` and commits the HTML to the `gh-pages` branch.
 
+## Loading
+
+- Trees are built off the event dispatch thread: `Controller.startLoad` runs one
+  load at a time on the "jgvt-load" thread (a request during a load is queued)
+  and installs the result on the EDT.  Never build trees on the EDT.
+- At startup `Main` starts the load before building the window, so both run in
+  parallel.  The graph panel is covered by `LoadingLayerUI` (dimmed, input
+  blocked) which polls `Controller.LoadProgress`; tree building reports phases
+  through `relation.ProgressListener`.  Reloads show it after 300 ms only.
+
+## Fetching
+
+- Network access happens only in `GitRepo.fetchAll`, which fetches every
+  remote with a timeout.  Everything else (history, branches, tags) reads the
+  local repository only.  Do not add fetches to the load path.
+- `Controller.startFetch` runs the fetch on a background thread (one at a
+  time) and rebuilds the tree only when a ref changed.  The "Fetch
+  automatically" preference controls fetching at startup and on Refresh.
+
 ## Graph rendering
 
 - The graph view (`org.yuanheng.jgvt.gui.graph`) is a custom Java2D renderer;

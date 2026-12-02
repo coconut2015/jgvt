@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,6 +45,7 @@ class PreferenceDialog extends JDialog
 	private JSpinner m_startXInput;
 	private JSpinner m_startYInput;
 	private JCheckBox m_leftOnlyInput;
+	private JCheckBox m_autoFetchInput;
 	private JComboBox<String> m_saveToInput;
 
 	private Action m_restoreDefaultsAction = new AbstractAction ("Restore Defaults")
@@ -59,6 +60,8 @@ class PreferenceDialog extends JDialog
 			m_childSpacingInput.setValue (Defaults.CHILD_SPACING);
 			m_startXInput.setValue (Defaults.START_X);
 			m_startYInput.setValue (Defaults.START_Y);
+			m_leftOnlyInput.setSelected (Defaults.LEFT_ONLY);
+			m_autoFetchInput.setSelected (Defaults.AUTO_FETCH);
 		}
 	};
 
@@ -103,7 +106,7 @@ class PreferenceDialog extends JDialog
 
 		FormBuilder builder = FormBuilder.create ()
 				.columns("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
-				.rows("pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref");
+				.rows("pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref");
 
 		{
 			builder.add ("SHA1 Abbreviation Length:").xy (1, 1);
@@ -147,9 +150,16 @@ class PreferenceDialog extends JDialog
 		}
 
 		{
-			builder.add ("Save to:").xy (1, 9);
+			builder.add ("Fetch Automatically:").xy (1, 9);
+			m_autoFetchInput = new JCheckBox ((Icon)null, Defaults.AUTO_FETCH);
+			m_autoFetchInput.setToolTipText ("Fetch from the remotes in the background when the repository is opened or refreshed.");
+			builder.add (m_autoFetchInput).xy (3, 9);
+		}
+
+		{
+			builder.add ("Save to:").xy (1, 11);
 			m_saveToInput = new JComboBox<String> (SAVE_STRINGS);
-			builder.add (m_saveToInput).xy (3, 9);
+			builder.add (m_saveToInput).xy (3, 11);
 		}
 
 		contentPane.add (builder.getPanel (), BorderLayout.CENTER);
@@ -181,6 +191,7 @@ class PreferenceDialog extends JDialog
 		m_startXInput.setValue (Main.pref.getStartX ());
 		m_startYInput.setValue (Main.pref.getStartY ());
 		m_leftOnlyInput.setSelected (Main.pref.getLeftOnly ());
+		m_autoFetchInput.setSelected (Main.pref.getAutoFetch ());
 	}
 
 	private boolean save (Preference pref, int index)
@@ -214,6 +225,8 @@ class PreferenceDialog extends JDialog
 		changed |= Main.pref.setStartX (((Number)m_startXInput.getValue ()).doubleValue ());
 		changed |= Main.pref.setStartY (((Number)m_startYInput.getValue ()).doubleValue ());
 		changed |= Main.pref.setLeftOnly (m_leftOnlyInput.isSelected ());
+		// does not change the graph, so it does not count as a change
+		Main.pref.setAutoFetch (m_autoFetchInput.isSelected ());
 
 		boolean saved = save (Main.pref, m_saveToInput.getSelectedIndex ());
 		if (!saved)

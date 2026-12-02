@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -72,8 +72,28 @@ public class RelationTree
 	 */
 	public void addNodes (Iterable<RevCommit> commitLogs, GitRepo gitRepo) throws GitAPIException
 	{
+		addNodes (commitLogs, gitRepo, ProgressListener.NONE);
+	}
+
+	/**
+	 * Add nodes to the tree, reporting the number of commits read.
+	 *
+	 * @param	commitLogs
+	 *			a list of git commits
+	 * @param	gitRepo
+	 * 			the git repo
+	 * @param	listener
+	 *			the progress listener
+	 * @throws	GitAPIException
+	 * 			in case of git error
+	 */
+	public void addNodes (Iterable<RevCommit> commitLogs, GitRepo gitRepo, ProgressListener listener) throws GitAPIException
+	{
+		int count = 0;
 		for (RevCommit commit : commitLogs)
 		{
+			if ((++count & 0x3ff) == 0)
+				listener.progress ("Reading commits", count, 0);
 			RelationNode node = getNode (commit, gitRepo);
 
 			for (RevCommit parentCommit : commit.getParents ())

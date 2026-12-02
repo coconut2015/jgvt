@@ -19,9 +19,11 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.ListBranchCommand.ListMode;
@@ -40,6 +42,7 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevTree;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import org.eclipse.jgit.transport.FetchResult;
 import org.eclipse.jgit.util.io.NullOutputStream;
 
 /**
@@ -52,7 +55,6 @@ public class GitRepo implements AutoCloseable
 	private final Repository m_repo;
 	private final Git m_git;
 	private final File m_root;
-	private boolean m_fetched;
 	private WeakReference<Map<ObjectId, Ref>> m_tagMap = new WeakReference<Map<ObjectId, Ref>> (null);
 	private WeakReference<Map<ObjectId, Ref>> m_branchMap = new WeakReference<Map<ObjectId, Ref>> (null);
 
@@ -100,24 +102,62 @@ public class GitRepo implements AutoCloseable
 		return m_git;
 	}
 
-	public void fetch ()
+	/**
+	 * The outcome of {@link GitRepo#fetchAll(int)}.
+	 */
+	public static class FetchSummary
 	{
-		fetch (false);
+		/** true if any local ref (remote branch or tag) was updated. */
+		public final boolean changed;
+		/** error messages, one per remote that could not be fetched. */
+		public final List<String> errors;
+
+		public FetchSummary (boolean changed, List<String> errors)
+		{
+			this.changed = changed;
+			this.errors = Collections.unmodifiableList (errors);
+		}
 	}
 
-	public void fetch (boolean force)
+	/**
+	 * Fetches from every configured remote.  This is the only method that
+	 * accesses the network; all other methods only read the local
+	 * repository.  It may be slow, so call it from a background thread.
+	 *
+	 * @param	timeout
+	 *			network timeout in seconds for each remote.
+	 * @return	whether any ref changed, and the errors.
+	 */
+	public FetchSummary fetchAll (int timeout)
 	{
-		if (!m_fetched || force)
+		boolean changed = false;
+		ArrayList<String> errors = new ArrayList<String> ();
+		for (String remote : new TreeSet<String> (m_repo.getRemoteNames ()))
 		{
 			try
 			{
-				m_git.fetch ().call ();
-				m_fetched = true;
+				FetchResult result = m_git.fetch ().setRemote (remote).setTimeout (timeout).call ();
+				if (!result.getTrackingRefUpdates ().isEmpty ())
+				{
+					changed = true;
+				}
 			}
-			catch (GitAPIException ex)
+			catch (GitAPIException | RuntimeException ex)
 			{
+				errors.add (remote + ": " + ex.getMessage ());
 			}
 		}
+		return new FetchSummary (changed, errors);
+	}
+
+	/**
+	 * Discards the cached branch and tag lookups, e.g. after the refs were
+	 * updated by a fetch.
+	 */
+	public void clearRefCaches ()
+	{
+		m_tagMap = new WeakReference<Map<ObjectId, Ref>> (null);
+		m_branchMap = new WeakReference<Map<ObjectId, Ref>> (null);
 	}
 
 	public String getBranch ()
@@ -162,7 +202,6 @@ public class GitRepo implements AutoCloseable
 
 	public Iterable<RevCommit> getCommitLogs (File file) throws GitAPIException, IOException
 	{
-		fetch ();
 		LogCommand log = m_git.log ().setMaxCount (Integer.MAX_VALUE);
 		boolean hasStart = false;
 		try (RevWalk walk = new RevWalk (m_repo))
@@ -205,13 +244,11 @@ public class GitRepo implements AutoCloseable
 
 	public List<Ref> getAllBranches () throws GitAPIException
 	{
-		fetch ();
 		return m_git.branchList ().setListMode (ListMode.ALL).call ();
 	}
 
 	public List<Ref> getTags () throws GitAPIException
 	{
-		fetch ();
 		return m_git.tagList ().call ();
 	}
 

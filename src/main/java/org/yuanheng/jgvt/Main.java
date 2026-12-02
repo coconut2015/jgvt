@@ -171,20 +171,19 @@ public class Main
 		pref = Preference.getPreference (gitRepo);
 		editList = RelationEditList.read (gitRepo);
 
+		// Start loading the repository in the background, and build the
+		// window in the meantime.  The graph panel shows the loading progress
+		// until the repository is loaded.  Once loaded, HEAD is selected and
+		// (if enabled) the remotes are fetched in the background.
 		Controller controller = new Controller ();
-		GUI gui = new GUI (controller);
-		try
+		controller.setRepo (gitRepo, importantBranchNames);
+		final GUI[] guiHolder = new GUI[1];
+		SwingUtilities.invokeAndWait (() ->
 		{
-			controller.setRepo (gitRepo, importantBranchNames);
-		}
-		catch (Throwable t)
-		{
-			System.out.println (t.getMessage ());
-			Debug.printStackTrace (t);
-			System.exit (1);
-		}
-		gui.setVisible (true);
-		controller.centerTree ();
+			guiHolder[0] = new GUI (controller);
+			guiHolder[0].setVisible (true);
+		});
+		final GUI gui = guiHolder[0];
 		SwingUtilities.invokeLater (() -> { gui.getGraphComponent ().requestFocus (); });
 
 		gui.waitForClose ();

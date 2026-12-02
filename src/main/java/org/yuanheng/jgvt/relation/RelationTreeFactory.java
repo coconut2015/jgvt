@@ -113,6 +113,14 @@ public class RelationTreeFactory
 
 	public RelationTree generateTree (Iterable<RevCommit> commitLogs, RelationEditList editList, BranchLog log) throws GitAPIException, IOException
 	{
+		return generateTree (commitLogs, editList, log, ProgressListener.NONE);
+	}
+
+	/**
+	 * Builds the tree, reporting progress to the listener.
+	 */
+	public RelationTree generateTree (Iterable<RevCommit> commitLogs, RelationEditList editList, BranchLog log, ProgressListener listener) throws GitAPIException, IOException
+	{
 		RelationTree tree = new RelationTree ();
 		// number the branches of this tree from 0 so that the result does
 		// not depend on previously built trees.
@@ -120,7 +128,8 @@ public class RelationTreeFactory
 
 		// First pass to construct the node graph to construct basic node
 		// relationship.
-		tree.addNodes (commitLogs, m_gitRepo);
+		listener.progress ("Reading commits", 0, 0);
+		tree.addNodes (commitLogs, m_gitRepo, listener);
 
 		if (tree.getNodes ().size () == 0)
 		{
@@ -138,10 +147,10 @@ public class RelationTreeFactory
 			startNode = getDefaultStartNode (tree, m_gitRepo);
 		}
 		tree.setStartNode (startNode);
-		BranchDiscoveryAlgorithm.inferBranches (tree, editList, log);
+		BranchDiscoveryAlgorithm.inferBranches (tree, editList, log, listener);
 
 		// Third pass to layout the branches
-		BranchLayoutAlgorithm.layoutBranches (tree);
+		BranchLayoutAlgorithm.layoutBranches (tree, listener);
 
 		return tree;
 	}

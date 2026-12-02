@@ -48,8 +48,20 @@ public class BranchDiscoveryAlgorithm
 	 */
 	public static void inferBranches (RelationTree tree, RelationEditList editList, BranchLog log)
 	{
+		inferBranches (tree, editList, log, ProgressListener.NONE);
+	}
+
+	/**
+	 * Same as {@link #inferBranches(RelationTree, RelationEditList, BranchLog)}
+	 * but reports progress.
+	 */
+	public static void inferBranches (RelationTree tree, RelationEditList editList, BranchLog log, ProgressListener listener)
+	{
 		if (tree.size () == 0)
 			return;
+
+		final String task = "Discovering branches";
+		listener.progress (task, 0, 0);
 
 		// See if we can trace from the main branch and collect branches.
 		discoverInitialBranches (tree.getStartNode (), true, editList);
@@ -66,8 +78,11 @@ public class BranchDiscoveryAlgorithm
 			}
 		}
 		Collections.sort (multiParentNodes, RelationNode.sortByDateComparator);
+		int done = 0;
 		for (RelationNode node : multiParentNodes)
 		{
+			if ((++done & 0xff) == 0)
+				listener.progress (task, done, multiParentNodes.size ());
 			if (node.isVisited ())
 				continue;
 			discoverInitialBranches (node, false, editList);
@@ -76,14 +91,17 @@ public class BranchDiscoveryAlgorithm
 		// find any remaining branches starting from leaves.
 		List <RelationNode> leaves = tree.getLeaves ();
 		Collections.sort (leaves, RelationNode.sortByDateComparator);
+		done = 0;
 		for (RelationNode node : leaves)
 		{
+			if ((++done & 0xff) == 0)
+				listener.progress (task, done, leaves.size ());
 			if (node.isVisited ())
 				continue;
 			discoverInitialBranches (node, false, editList);
 		}
 
-		mergeBranches (tree, log);
+		mergeBranches (tree, log, listener);
 	}
 
 	/**
@@ -260,6 +278,15 @@ public class BranchDiscoveryAlgorithm
 
 	public static void mergeBranches (RelationTree tree, BranchLog log)
 	{
+		mergeBranches (tree, log, ProgressListener.NONE);
+	}
+
+	/**
+	 * Same as {@link #mergeBranches(RelationTree, BranchLog)} but reports
+	 * progress.
+	 */
+	public static void mergeBranches (RelationTree tree, BranchLog log, ProgressListener listener)
+	{
 		int iteration = 0;
 
 		@SuppressWarnings ("unchecked")
@@ -293,6 +320,7 @@ public class BranchDiscoveryAlgorithm
 				Debug.println ("Stopping branch merging after " + maxIterations + " iterations.");
 				break;
 			}
+			listener.progress ("Merging branches, pass " + (iteration + 1), 0, 0);
 			int nextIndex = 1 - index;
 			branchSets[nextIndex].clear ();
 			Debug.println ("index: " + index + ": " + branchSets[index].size ());
@@ -344,6 +372,7 @@ public class BranchDiscoveryAlgorithm
 				Debug.println ("Stopping branch merging after " + maxIterations + " iterations.");
 				break;
 			}
+			listener.progress ("Merging branches, pass " + (iteration + 1), 0, 0);
 			int nextIndex = 1 - index;
 			branchSets[nextIndex].clear ();
 			Debug.println ("index: " + index + ": " + branchSets[index].size ());

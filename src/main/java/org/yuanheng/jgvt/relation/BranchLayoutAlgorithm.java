@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,10 +26,19 @@ public class BranchLayoutAlgorithm
 {
 	public static void layoutBranches (RelationTree tree)
 	{
+		layoutBranches (tree, ProgressListener.NONE);
+	}
+
+	/**
+	 * Same as {@link #layoutBranches(RelationTree)} but reports progress.
+	 */
+	public static void layoutBranches (RelationTree tree, ProgressListener listener)
+	{
 		if (tree.size () == 0)
 		{
 			return;
 		}
+		final String task = "Laying out branches";
 
 		for (RelationNode node : tree.getNodes ())
 		{
@@ -37,6 +46,8 @@ public class BranchLayoutAlgorithm
 		}
 		RelationNode startNode = tree.getStartNode ();
 		Set<RelationBranch> branchSet = tree.getBranchSet ();
+		final int numBranches = branchSet.size ();
+		listener.progress (task, 0, numBranches);
 		for (RelationBranch branch : branchSet)
 		{
 			branch.resetLayout ();
@@ -106,6 +117,8 @@ public class BranchLayoutAlgorithm
 					}
 					branchSet.remove (childBranch);
 					childBranch.visit ();
+					if ((branchSet.size () & 0x3f) == 0)
+						listener.progress (task, numBranches - branchSet.size (), numBranches);
 					if (child.getParents ()[0] == node)
 					{
 						child.setRelation (node, RelationType.BRANCH);

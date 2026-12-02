@@ -16,12 +16,13 @@
 package org.yuanheng.jgvt.gui;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Container;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
 import javax.swing.plaf.BorderUIResource;
@@ -59,6 +60,9 @@ public class GUI
 	private boolean m_splitPaneSetup;
 	private JFileChooser m_exportFileChooser;
 	private RememberButton m_rememberButton;
+	private JLabel m_fetchLabel;
+	private LoadingLayerUI m_loadingUI;
+	private JLayer<JComponent> m_graphLayer;
 	private JDialog m_searchDialog;
 	private JDialog m_preferenceDialog;
 	private JDialog m_editListDialog;
@@ -158,6 +162,22 @@ public class GUI
 		public void actionPerformed (ActionEvent e)
 		{
 			m_exportListener.actionPerformed (e);
+		}
+	};
+
+	private Action m_fetchAction = new AbstractAction ("Fetch from remotes")
+	{
+		private static final long serialVersionUID = -2716390147312876143L;
+
+		{
+			putValue (Action.SHORT_DESCRIPTION, "Fetch from all remotes in the background, then refresh if anything changed");
+			putValue (Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke (KeyEvent.VK_F5, InputEvent.SHIFT_MASK));
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			m_controller.startFetch ();
 		}
 	};
 
@@ -634,12 +654,12 @@ public class GUI
 
 		m_frame = new JFrame ();
 		m_frame.setTitle (TITLE);
-		try
+		// ImageIcon instead of ImageIO: the first ImageIO call scans for image
+		// plugins, which adds about a third of a second to the startup.
+		java.net.URL iconUrl = ClassLoader.getSystemResource ("META-INF/jgvt/jgvt.png");
+		if (iconUrl != null)
 		{
-			m_frame.setIconImage (ImageIO.read (ClassLoader.getSystemResource ("META-INF/jgvt/jgvt.png")));
-		}
-		catch (IOException ex)
-		{
+			m_frame.setIconImage (new ImageIcon (iconUrl).getImage ());
 		}
 		m_frame.setSize (1024, 768);
 
@@ -661,7 +681,7 @@ public class GUI
 		// disable status bar for now
 //		contentPane.add (m_statusBar, BorderLayout.SOUTH);
 
-		m_splitPane = new JSplitPane (JSplitPane.VERTICAL_SPLIT, m_graphComp, m_propertyPane);
+		m_splitPane = new JSplitPane (JSplitPane.VERTICAL_SPLIT, m_graphLayer, m_propertyPane);
 		m_splitPane.setResizeWeight (1);
 		contentPane.add (m_splitPane, BorderLayout.CENTER);
 		contentPane.addComponentListener (new ComponentAdapter ()
@@ -723,6 +743,7 @@ public class GUI
 		menu = new JMenu ("Graph");
 		menu.setMnemonic ('G');
 		menu.add (new JMenuItem (m_refreshAction));
+		menu.add (new JMenuItem (m_fetchAction));
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_editListAction));
 		m_menuBar.add (menu);
@@ -776,6 +797,53 @@ public class GUI
 		m_toolBar.addSeparator ();
 		m_rememberButton = new RememberButton (m_controller);
 		m_toolBar.add (m_rememberButton);
+		m_toolBar.add (Box.createHorizontalStrut (12));
+		m_fetchLabel = new JLabel ();
+		m_fetchLabel.setVisible (false);
+		m_toolBar.add (m_fetchLabel);
+	}
+
+	/**
+	 * Shows the state of the background fetch in the tool bar.
+	 *
+	 * @param	running
+	 *			true while fetching.
+	 * @param	errors
+	 *			the errors of a finished fetch, or null.
+	 */
+	public void setFetchStatus (boolean running, List<String> errors)
+	{
+		m_fetchAction.setEnabled (!running);
+		if (running)
+		{
+			m_fetchLabel.setText ("Fetching\u2026");
+			m_fetchLabel.setForeground (UIManager.getColor ("Label.foreground"));
+			m_fetchLabel.setToolTipText ("Fetching from the remotes in the background");
+			m_fetchLabel.setVisible (true);
+		}
+		else if (errors != null && errors.size () > 0)
+		{
+			StringBuilder builder = new StringBuilder ("<html>");
+			for (String error : errors)
+			{
+				builder.append (escapeHtml (error)).append ("<br/>");
+			}
+			m_fetchLabel.setText ("Fetch failed");
+			m_fetchLabel.setForeground (Color.RED.darker ());
+			m_fetchLabel.setToolTipText (builder.toString ());
+			m_fetchLabel.setVisible (true);
+		}
+		else
+		{
+			m_fetchLabel.setVisible (false);
+		}
+	}
+
+	private static String escapeHtml (String s)
+	{
+		if (s == null)
+			return "";
+		return s.replace ("&", "&amp;").replace ("<", "&lt;").replace (">", "&gt;");
 	}
 
 	private void createGraphComp (Controller controller)
@@ -783,6 +851,9 @@ public class GUI
 		m_graph = new GVTGraph ();
 		m_graphComp = new GVTGraphComponent (controller, m_graph);
 		m_graphComp.addSelectionListener (m_selectNodeListener);
+		// covers the graph with the loading progress
+		m_loadingUI = new LoadingLayerUI ();
+		m_graphLayer = new JLayer<JComponent> (m_graphComp, m_loadingUI);
 	}
 
 	private void createPropertyPane ()
@@ -880,6 +951,45 @@ public class GUI
 	public GVTGraph getGraph ()
 	{
 		return m_graph;
+	}
+
+	/**
+	 * Disables the graph panel and shows the loading progress on it.
+	 *
+	 * @param	progress
+	 *			the progress to show.
+	 * @param	delay
+	 *			milliseconds before the progress is shown.
+	 */
+	public void showLoadProgress (Controller.LoadProgress progress, int delay)
+	{
+		String name = m_repo == null ? null : new File (m_repo).getName ();
+		String title = (name == null || name.length () == 0) ? "Loading repository\u2026" : "Loading " + name + "\u2026";
+		m_loadingUI.start (progress, title, delay);
+	}
+
+	/**
+	 * Removes the loading progress and enables the graph panel.
+	 */
+	public void hideLoadProgress ()
+	{
+		m_loadingUI.stop ();
+	}
+
+	/**
+	 * @return	true if the loading progress is shown.
+	 */
+	public boolean isLoadProgressShown ()
+	{
+		return m_loadingUI.isShown ();
+	}
+
+	public void showError (String message, Throwable t)
+	{
+		String detail = t == null ? null : t.getMessage ();
+		if (detail == null && t != null)
+			detail = t.toString ();
+		JOptionPane.showMessageDialog (m_frame, detail == null ? message : message + "\n" + detail, TITLE, JOptionPane.ERROR_MESSAGE);
 	}
 
 	public void setRemembered (RelationNode node)
