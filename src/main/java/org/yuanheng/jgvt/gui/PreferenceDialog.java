@@ -46,6 +46,7 @@ class PreferenceDialog extends JDialog
 	private JSpinner m_startYInput;
 	private JCheckBox m_leftOnlyInput;
 	private JCheckBox m_autoFetchInput;
+	private JCheckBox m_orderedRowsInput;
 	private JComboBox<String> m_saveToInput;
 
 	private Action m_restoreDefaultsAction = new AbstractAction ("Restore Defaults")
@@ -62,6 +63,7 @@ class PreferenceDialog extends JDialog
 			m_startYInput.setValue (Defaults.START_Y);
 			m_leftOnlyInput.setSelected (Defaults.LEFT_ONLY);
 			m_autoFetchInput.setSelected (Defaults.AUTO_FETCH);
+			m_orderedRowsInput.setSelected (Defaults.ORDERED_ROWS);
 		}
 	};
 
@@ -106,7 +108,7 @@ class PreferenceDialog extends JDialog
 
 		FormBuilder builder = FormBuilder.create ()
 				.columns("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
-				.rows("pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref");
+				.rows("pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref");
 
 		{
 			builder.add ("SHA1 Abbreviation Length:").xy (1, 1);
@@ -157,9 +159,17 @@ class PreferenceDialog extends JDialog
 		}
 
 		{
-			builder.add ("Save to:").xy (1, 11);
+			builder.add ("Ordered Rows:").xy (1, 11);
+			m_orderedRowsInput = new JCheckBox ((Icon)null, Defaults.ORDERED_ROWS);
+			m_orderedRowsInput.setToolTipText ("<html>Place each commit below all of its parents, so every arrow points downward.<br/>"
+											   + "The graph is taller.  When off, each branch takes consecutive rows (ClearCase style).</html>");
+			builder.add (m_orderedRowsInput).xy (3, 11);
+		}
+
+		{
+			builder.add ("Save to:").xy (1, 13);
 			m_saveToInput = new JComboBox<String> (SAVE_STRINGS);
-			builder.add (m_saveToInput).xy (3, 11);
+			builder.add (m_saveToInput).xy (3, 13);
 		}
 
 		contentPane.add (builder.getPanel (), BorderLayout.CENTER);
@@ -192,6 +202,7 @@ class PreferenceDialog extends JDialog
 		m_startYInput.setValue (Main.pref.getStartY ());
 		m_leftOnlyInput.setSelected (Main.pref.getLeftOnly ());
 		m_autoFetchInput.setSelected (Main.pref.getAutoFetch ());
+		m_orderedRowsInput.setSelected (Main.pref.getOrderedRows ());
 	}
 
 	private boolean save (Preference pref, int index)
@@ -225,6 +236,7 @@ class PreferenceDialog extends JDialog
 		changed |= Main.pref.setStartX (((Number)m_startXInput.getValue ()).doubleValue ());
 		changed |= Main.pref.setStartY (((Number)m_startYInput.getValue ()).doubleValue ());
 		changed |= Main.pref.setLeftOnly (m_leftOnlyInput.isSelected ());
+		changed |= Main.pref.setOrderedRows (m_orderedRowsInput.isSelected ());
 		// does not change the graph, so it does not count as a change
 		Main.pref.setAutoFetch (m_autoFetchInput.isSelected ());
 

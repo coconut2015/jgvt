@@ -74,3 +74,8 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
   edges in flat arrays with a grid spatial index, and `GVTGraphCanvas` paints
   only the visible region.  Keep painting and hit testing independent of the
   total number of nodes.
+- `BranchLayoutAlgorithm` puts each branch in one column (main branch in column
+  0), assigns columns by sweeping branches by first row (lowest free column),
+  and rows either ordered (default, every arrow points down) or compact
+  (ClearCase style).  Branch / tag labels (`GVTLabel`) use gitk colors and are
+  drawn below the nodes.

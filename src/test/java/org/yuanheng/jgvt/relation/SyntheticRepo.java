@@ -178,6 +178,19 @@ public class SyntheticRepo implements AutoCloseable
 		return m_git.stashCreate ().setIncludeUntracked (true).call ();
 	}
 
+	/**
+	 * @return	true if the tip of branch a is an ancestor of (or the same as)
+	 *			the tip of branch b.
+	 */
+	public boolean isAncestor (String a, String b) throws Exception
+	{
+		Repository repo = m_git.getRepository ();
+		try (RevWalk walk = new RevWalk (repo))
+		{
+			return walk.isMergedInto (walk.parseCommit (repo.resolve (a)), walk.parseCommit (repo.resolve (b)));
+		}
+	}
+
 	public void renameBranch (String oldName, String newName) throws Exception
 	{
 		m_git.branchRename ().setOldName (oldName).setNewName (newName).call ();

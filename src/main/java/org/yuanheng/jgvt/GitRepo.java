@@ -17,7 +17,6 @@ package org.yuanheng.jgvt;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -55,8 +54,10 @@ public class GitRepo implements AutoCloseable
 	private final Repository m_repo;
 	private final Git m_git;
 	private final File m_root;
-	private WeakReference<Map<ObjectId, Ref>> m_tagMap = new WeakReference<Map<ObjectId, Ref>> (null);
-	private WeakReference<Map<ObjectId, Ref>> m_branchMap = new WeakReference<Map<ObjectId, Ref>> (null);
+	/** commit id to tags, cached until {@link #clearRefCaches()}. */
+	private Map<ObjectId, List<Ref>> m_tagMap;
+	/** commit id to branches, cached until {@link #clearRefCaches()}. */
+	private Map<ObjectId, List<Ref>> m_branchMap;
 
 	public GitRepo () throws IOException
 	{
@@ -154,10 +155,10 @@ public class GitRepo implements AutoCloseable
 	 * Discards the cached branch and tag lookups, e.g. after the refs were
 	 * updated by a fetch.
 	 */
-	public void clearRefCaches ()
+	public synchronized void clearRefCaches ()
 	{
-		m_tagMap = new WeakReference<Map<ObjectId, Ref>> (null);
-		m_branchMap = new WeakReference<Map<ObjectId, Ref>> (null);
+		m_tagMap = null;
+		m_branchMap = null;
 	}
 
 	public String getBranch ()
@@ -252,34 +253,88 @@ public class GitRepo implements AutoCloseable
 		return m_git.tagList ().call ();
 	}
 
-	public Map<ObjectId, Ref> getTagMap () throws GitAPIException
+	/**
+	 * @return	the commit a ref points to.  An annotated tag is resolved to the
+	 *			commit it tags.
+	 */
+	private ObjectId getTargetId (Ref ref)
 	{
-		Map<ObjectId, Ref> map = m_tagMap.get ();
-		if (map == null)
+		try
 		{
-			List<Ref> refs = getTags ();
-			map = new HashMap<ObjectId, Ref> ();
-			for (Ref ref : refs)
-				map.put (ref.getObjectId (), ref);
-
-			m_tagMap = new WeakReference<Map<ObjectId, Ref>> (map);
+			Ref peeled = ref.isPeeled () ? ref : m_repo.getRefDatabase ().peel (ref);
+			ObjectId id = peeled.getPeeledObjectId ();
+			return id != null ? id : peeled.getObjectId ();
 		}
-		return map;
+		catch (IOException ex)
+		{
+			return ref.getObjectId ();
+		}
 	}
 
-	public Map<ObjectId, Ref> getBranchMap () throws GitAPIException
+	private static void add (Map<ObjectId, List<Ref>> map, ObjectId id, Ref ref)
 	{
-		Map<ObjectId, Ref> map = m_branchMap.get ();
-		if (map == null)
+		if (id == null)
+			return;
+		List<Ref> list = map.get (id);
+		if (list == null)
 		{
-			List<Ref> refs = getAllBranches ();
-			map = new HashMap<ObjectId, Ref> ();
-			for (Ref ref : refs)
-				map.put (ref.getObjectId (), ref);
-
-			m_branchMap = new WeakReference<Map<ObjectId, Ref>> (map);
+			list = new ArrayList<Ref> (1);
+			map.put (id, list);
 		}
-		return map;
+		list.add (ref);
+	}
+
+	/**
+	 * @return	the tags of each commit.  Annotated tags are listed under the
+	 *			commit they tag.
+	 */
+	public synchronized Map<ObjectId, List<Ref>> getTagMap () throws GitAPIException
+	{
+		if (m_tagMap == null)
+		{
+			HashMap<ObjectId, List<Ref>> map = new HashMap<ObjectId, List<Ref>> ();
+			for (Ref ref : getTags ())
+				add (map, getTargetId (ref), ref);
+			m_tagMap = map;
+		}
+		return m_tagMap;
+	}
+
+	/**
+	 * @return	the local and remote branches of each commit.  Symbolic refs
+	 *			such as origin/HEAD are not included.
+	 */
+	public synchronized Map<ObjectId, List<Ref>> getBranchMap () throws GitAPIException
+	{
+		if (m_branchMap == null)
+		{
+			HashMap<ObjectId, List<Ref>> map = new HashMap<ObjectId, List<Ref>> ();
+			for (Ref ref : getAllBranches ())
+			{
+				if (ref.isSymbolic ())
+					continue;
+				add (map, ref.getObjectId (), ref);
+			}
+			m_branchMap = map;
+		}
+		return m_branchMap;
+	}
+
+	/**
+	 * @return	the full name of the checked-out branch (e.g.
+	 *			"refs/heads/master"), or null if HEAD is detached.
+	 */
+	public String getCurrentBranch ()
+	{
+		try
+		{
+			String name = m_repo.getFullBranch ();
+			return name != null && name.startsWith (Constants.R_HEADS) ? name : null;
+		}
+		catch (IOException ex)
+		{
+			return null;
+		}
 	}
 
 	private List<ChangeInfo> getChanges (RevTree t1, RevTree t2)

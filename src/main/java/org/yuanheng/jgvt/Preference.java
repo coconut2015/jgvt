@@ -43,6 +43,7 @@ public class Preference
 	private final static String KEY_START_Y = "startY";
 	private final static String KEY_LEFT_ONLY = "leftOnly";
 	private final static String KEY_AUTO_FETCH = "autoFetch";
+	private final static String KEY_ORDERED_ROWS = "orderedRows";
 
 	private static boolean getBoolean (Properties properties, String key, boolean defaultValue)
 	{
@@ -114,6 +115,7 @@ public class Preference
 	private double m_startY = Defaults.START_Y;
 	private boolean m_leftOnly = Defaults.LEFT_ONLY;
 	private boolean m_autoFetch = Defaults.AUTO_FETCH;
+	private boolean m_orderedRows = Defaults.ORDERED_ROWS;
 
 	private Preference (GitRepo gitRepo)
 	{
@@ -193,6 +195,7 @@ public class Preference
 		m_startY = getDouble (m_settings, KEY_START_Y, Defaults.MIN_START_Y, Defaults.MAX_START_Y, Defaults.START_Y);
 		m_leftOnly = getBoolean (m_settings, KEY_LEFT_ONLY, Defaults.LEFT_ONLY);
 		m_autoFetch = getBoolean (m_settings, KEY_AUTO_FETCH, Defaults.AUTO_FETCH);
+		m_orderedRows = getBoolean (m_settings, KEY_ORDERED_ROWS, Defaults.ORDERED_ROWS);
 	}
 
 	public boolean save (SaveType saveType)
@@ -276,6 +279,7 @@ public class Preference
 		m_settings.setProperty (KEY_START_Y, "" + m_startY);
 		m_settings.setProperty (KEY_LEFT_ONLY, "" + m_leftOnly);
 		m_settings.setProperty (KEY_AUTO_FETCH, "" + m_autoFetch);
+		m_settings.setProperty (KEY_ORDERED_ROWS, "" + m_orderedRows);
 	}
 
 	public String getExportDirectory ()
@@ -373,6 +377,22 @@ public class Preference
 	{
 		boolean changed = (m_autoFetch != b);
 		m_autoFetch = b;
+		return changed;
+	}
+
+	/**
+	 * @return	true to place each commit below all of its parents (every
+	 *			arrow points downward).  false for compact rows.
+	 */
+	public boolean getOrderedRows ()
+	{
+		return m_orderedRows;
+	}
+
+	public boolean setOrderedRows (boolean b)
+	{
+		boolean changed = (m_orderedRows != b);
+		m_orderedRows = b;
 		return changed;
 	}
 }

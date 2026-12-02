@@ -85,6 +85,13 @@ public class Defaults
 	public final static int FETCH_TIMEOUT = 30;
 
 	/**
+	 * Row layout.  false: compact rows where each branch takes consecutive
+	 * rows (ClearCase style).  true: each commit is placed below all of its
+	 * parents so that every arrow points downward (taller graph).
+	 */
+	public final static boolean ORDERED_ROWS = true;
+
+	/**
 	 * Change tree's added font color
 	 */
 	public final static Color COLOR_ADDED = new Color (36, 159, 64);

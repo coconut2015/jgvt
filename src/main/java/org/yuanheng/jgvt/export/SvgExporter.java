@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import org.yuanheng.jgvt.gui.graph.GVTGraph;
+import org.yuanheng.jgvt.gui.graph.GVTLabel;
 
 /**
  * Exports the graph as an SVG file.
@@ -83,6 +84,43 @@ class SvgExporter
 		return builder.toString ();
 	}
 
+	private void writeLabel (Writer w, GVTLabel label, double x, double cy, String clipId) throws IOException
+	{
+		double top = cy - GVTLabel.HEIGHT / 2;
+		double h = GVTLabel.HEIGHT;
+		double width = label.getWidth ();
+		String outline = color (GVTLabel.COLOR_OUTLINE);
+		if (label.getKind () == GVTLabel.Kind.TAG)
+		{
+			w.write ("<polygon class=\"ref\" points=\"" + fmt (x) + "," + fmt (cy) + " " + fmt (x + h / 2) + "," + fmt (top) + " "
+					 + fmt (x + width) + "," + fmt (top) + " " + fmt (x + width) + "," + fmt (top + h) + " " + fmt (x + h / 2) + "," + fmt (top + h)
+					 + "\" fill=\"" + color (label.getColor ()) + "\" stroke=\"" + outline + "\"/>\n");
+		}
+		else
+		{
+			String box = "x=\"" + fmt (x) + "\" y=\"" + fmt (top) + "\" width=\"" + fmt (width) + "\" height=\"" + fmt (h)
+						 + "\" rx=\"" + fmt (GVTLabel.ARC / 2) + "\"";
+			w.write ("<rect class=\"ref\" " + box + " fill=\"" + color (label.getColor ()) + "\"/>\n");
+			if (label.getPrefixWidth () > 0)
+			{
+				w.write ("<clipPath id=\"" + clipId + "\"><rect class=\"ref\" " + box + "/></clipPath>\n");
+				w.write ("<rect class=\"ref\" x=\"" + fmt (x) + "\" y=\"" + fmt (top) + "\" width=\"" + fmt (label.getTextStart () + label.getPrefixWidth ())
+						 + "\" height=\"" + fmt (h) + "\" fill=\"" + color (GVTLabel.COLOR_REMOTE) + "\" clip-path=\"url(#" + clipId + ")\"/>\n");
+			}
+			w.write ("<rect class=\"ref\" " + box + " fill=\"none\" stroke=\"" + outline + "\"/>\n");
+		}
+
+		double textX = x + label.getTextStart ();
+		String fill = " fill=\"" + color (GVTLabel.COLOR_TEXT) + "\"";
+		if (label.getPrefixWidth () > 0)
+		{
+			w.write ("<text class=\"ref\" x=\"" + fmt (textX) + "\" y=\"" + fmt (cy) + "\"" + fill + ">" + escape (label.getPrefix ()) + "</text>\n");
+			textX += label.getPrefixWidth ();
+		}
+		w.write ("<text class=\"ref\" x=\"" + fmt (textX) + "\" y=\"" + fmt (cy) + "\"" + fill
+				 + (label.isCurrent () ? " font-weight=\"bold\"" : "") + ">" + escape (label.getName ()) + "</text>\n");
+	}
+
 	void write (Writer w) throws IOException
 	{
 		GVTGraph graph = m_graph;
@@ -129,7 +167,7 @@ class SvgExporter
 		w.write ("</defs>\n");
 
 		// edges
-		double[] pts = new double[6];
+		double[] pts = new double[8];
 		w.write ("<g fill=\"none\" stroke-width=\"1\">\n");
 		for (int e = 0; e < numEdges; ++e)
 		{
@@ -138,14 +176,34 @@ class SvgExporter
 			StringBuilder d = new StringBuilder ();
 			d.append ("M ").append (fmt (pts[0])).append (' ').append (fmt (pts[1]));
 			if (curve)
-				d.append (" Q ").append (fmt (pts[2])).append (' ').append (fmt (pts[3]));
+				d.append (" C ").append (fmt (pts[2])).append (' ').append (fmt (pts[3]))
+				 .append (' ').append (fmt (pts[4])).append (' ').append (fmt (pts[5]));
 			else
 				d.append (" L");
-			d.append (' ').append (fmt (pts[4])).append (' ').append (fmt (pts[5]));
+			d.append (' ').append (fmt (pts[6])).append (' ').append (fmt (pts[7]));
 			w.write ("<path d=\"" + d + "\" stroke=\"" + color (GVTGraph.EDGE_COLORS[type]) + "\"");
 			if (type != GVTGraph.EDGE_COMMIT)
 				w.write (" marker-end=\"url(#arrow" + type + ")\"");
 			w.write ("/>\n");
+		}
+		w.write ("</g>\n");
+
+		String fontAttrs = "font-family=\"" + GVTGraph.VERTEX_FONT.getFamily () + "\" font-size=\"" + fmt (fontSize) + "\" dominant-baseline=\"central\"";
+
+		// branch and tag labels (gitk style), below the nodes so that long
+		// labels do not hide the nodes to their right
+		w.write ("<g " + fontAttrs + " text-anchor=\"start\" stroke-width=\"1\">\n");
+		int clipId = 0;
+		for (int i = 0; i < numNodes; ++i)
+		{
+			double x = graph.getX (i) + nodeW;
+			double cy = graph.getCenterY (i);
+			for (GVTLabel label : graph.getRefLabels (i))
+			{
+				x += GVTLabel.GAP;
+				writeLabel (w, label, x, cy, "ref" + (clipId++));
+				x += label.getWidth ();
+			}
 		}
 		w.write ("</g>\n");
 
@@ -158,23 +216,11 @@ class SvgExporter
 		}
 		w.write ("</g>\n");
 
-		// labels
-		String fontAttrs = "font-family=\"" + GVTGraph.VERTEX_FONT.getFamily () + "\" font-size=\"" + fmt (fontSize) + "\" dominant-baseline=\"central\"";
+		// commit labels
 		w.write ("<g " + fontAttrs + " text-anchor=\"middle\" fill=\"" + color (GVTGraph.COLOR_VERTEX_FONT) + "\">\n");
 		for (int i = 0; i < numNodes; ++i)
 		{
 			w.write ("<text x=\"" + fmt (graph.getCenterX (i)) + "\" y=\"" + fmt (graph.getCenterY (i)) + "\">" + escape (graph.getLabel (i)) + "</text>\n");
-		}
-		w.write ("</g>\n");
-
-		// annotations
-		w.write ("<g " + fontAttrs + " text-anchor=\"start\" fill=\"" + color (GVTGraph.COLOR_TAG_FONT) + "\">\n");
-		for (int i = 0; i < numNodes; ++i)
-		{
-			String annot = graph.getAnnotation (i);
-			if (annot == null)
-				continue;
-			w.write ("<text x=\"" + fmt (graph.getX (i) + nodeW) + "\" y=\"" + fmt (graph.getCenterY (i)) + "\">" + escape (annot) + "</text>\n");
 		}
 		w.write ("</g>\n");
 

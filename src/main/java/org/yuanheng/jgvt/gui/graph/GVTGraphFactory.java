@@ -159,7 +159,8 @@ public class GVTGraphFactory
 		final double w = vertexBound.getWidth ();
 		final double h = vertexBound.getHeight ();
 
-		return graph -> graph.setGraph (finalNodes, finalXs, finalYs, w, h, finalSource, finalTarget, finalType);
+		final String currentBranch = relTree.getCurrentBranch ();
+		return graph -> graph.setGraph (finalNodes, finalXs, finalYs, w, h, finalSource, finalTarget, finalType, branchSpacing, currentBranch);
 	}
 
 	public void updateGraphModel (RelationTree relTree, int toolTipFlag)

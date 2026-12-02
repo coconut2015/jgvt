@@ -147,6 +147,7 @@ public class RelationTreeFactory
 			startNode = getDefaultStartNode (tree, m_gitRepo);
 		}
 		tree.setStartNode (startNode);
+		tree.setCurrentBranch (m_gitRepo.getCurrentBranch ());
 		BranchDiscoveryAlgorithm.inferBranches (tree, editList, log, listener);
 
 		// Third pass to layout the branches

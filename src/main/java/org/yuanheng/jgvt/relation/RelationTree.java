@@ -19,6 +19,7 @@ import java.util.*;
 
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.GitRepo;
 
@@ -27,6 +28,7 @@ import org.yuanheng.jgvt.GitRepo;
  */
 public class RelationTree
 {
+	private String m_currentBranch;
 	private final Map<ObjectId, RelationNode> m_nodeMap;
 	private RelationNode m_startNode;
 
@@ -54,8 +56,18 @@ public class RelationTree
 			node = new RelationNode (commit);
 			m_nodeMap.put (commit.getId (), node);
 
-			node.addTag (gitRepo.getTagMap ().get (commitId));
-			node.addBranch (gitRepo.getBranchMap ().get (commitId));
+			List<Ref> tags = gitRepo.getTagMap ().get (commitId);
+			if (tags != null)
+			{
+				for (Ref tag : tags)
+					node.addTag (tag);
+			}
+			List<Ref> branches = gitRepo.getBranchMap ().get (commitId);
+			if (branches != null)
+			{
+				for (Ref branch : branches)
+					node.addBranch (branch);
+			}
 		}
 		return node;
 	}
@@ -113,6 +125,19 @@ public class RelationTree
 				Arrays.sort (children, RelationNode.sortByDateComparator);
 			}
 		}
+	}
+
+	/**
+	 * @return	the full name of the checked-out branch, or null.
+	 */
+	public String getCurrentBranch ()
+	{
+		return m_currentBranch;
+	}
+
+	public void setCurrentBranch (String currentBranch)
+	{
+		m_currentBranch = currentBranch;
 	}
 
 	public RelationNode getNode (ObjectId id)

@@ -22,6 +22,7 @@ import java.util.Random;
 
 import org.junit.Assert;
 import org.junit.Test;
+import org.yuanheng.jgvt.Defaults;
 import org.yuanheng.jgvt.GitRepo;
 import org.yuanheng.jgvt.relation.RelationNode;
 import org.yuanheng.jgvt.relation.RelationTree;
@@ -225,17 +226,101 @@ public class TestGVTGraph
 	public void testEdgeGeometry () throws Exception
 	{
 		GVTGraph graph = createGraph (100, 6);
-		double[] pts = new double[6];
+		double[] pts = new double[8];
 		for (int e = 0; e < graph.getEdgeCount (); ++e)
 		{
 			boolean curve = graph.getEdgeGeometry (e, pts);
 			Assert.assertEquals (graph.getEdgeType (e) == GVTGraph.EDGE_MERGE, curve);
 			// end points are on the node boundaries
 			Assert.assertTrue (onBoundary (graph, graph.getEdgeSource (e), pts[0], pts[1]));
-			Assert.assertTrue (onBoundary (graph, graph.getEdgeTarget (e), pts[4], pts[5]));
+			Assert.assertTrue (onBoundary (graph, graph.getEdgeTarget (e), pts[6], pts[7]));
 			// the edge bounds must contain all the control points
-			for (int k = 0; k < 6; k += 2)
+			for (int k = 0; k < 8; k += 2)
 				Assert.assertTrue (graph.edgeIntersects (e, pts[k], pts[k + 1], pts[k], pts[k + 1]));
+		}
+	}
+
+	/**
+	 * Creates a graph of two nodes connected by a merge edge.
+	 */
+	private static GVTGraph createMerge (double x0, double y0, double x1, double y1) throws Exception
+	{
+		GVTGraph source = createGraph (2, 9);
+		RelationNode[] nodes = { source.getNode (0), source.getNode (1) };
+		GVTGraph graph = new GVTGraph ();
+		graph.setGraph (nodes, new double[] { x0, x1 }, new double[] { y0, y1 }, 60, 19.4,
+						new int[] { 0 }, new int[] { 1 }, new byte[] { GVTGraph.EDGE_MERGE }, 140);
+		return graph;
+	}
+
+	/** Evaluates a cubic Bezier curve given as 8 values. */
+	private static double[] eval (double[] p, double t)
+	{
+		double u = 1 - t;
+		double a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+		return new double[] { a * p[0] + b * p[2] + c * p[4] + d * p[6], a * p[1] + b * p[3] + c * p[5] + d * p[7] };
+	}
+
+	/** The distance of a point from the line through two points. */
+	private static double distance (double[] pt, double x1, double y1, double x2, double y2)
+	{
+		double dx = x2 - x1, dy = y2 - y1;
+		return Math.abs (dy * (pt[0] - x1) - dx * (pt[1] - y1)) / Math.sqrt (dx * dx + dy * dy);
+	}
+
+	/** A long merge arrow bends at most a third of the column spacing. */
+	@Test
+	public void testLongMergeBulgeIsCapped () throws Exception
+	{
+		GVTGraph graph = createMerge (100, 50, 240, 50 + 20000);
+		double[] pts = new double[8];
+		Assert.assertTrue (graph.getEdgeGeometry (0, pts));
+		Assert.assertEquals (140 / 3.0, graph.getMaxMergeBulge (), 1e-9);
+		double max = 0;
+		for (int i = 0; i <= 100; ++i)
+			max = Math.max (max, distance (eval (pts, i / 100.0), pts[0], pts[1], pts[6], pts[7]));
+		Assert.assertTrue ("bulge " + max, max <= graph.getMaxMergeBulge () + 1e-6);
+		Assert.assertTrue ("bulge " + max, max > graph.getMaxMergeBulge () * 0.9);
+	}
+
+	/** A short merge arrow keeps the original curve through the bend point. */
+	@Test
+	public void testShortMergeUnchanged () throws Exception
+	{
+		GVTGraph graph = createMerge (100, 50, 240, 150);
+		double[] pts = new double[8];
+		graph.getEdgeGeometry (0, pts);
+		double x1 = graph.getCenterX (0), y1 = graph.getCenterY (0);
+		double x2 = graph.getCenterX (1), y2 = graph.getCenterY (1);
+		double length = Math.hypot (x2 - x1, y2 - y1);
+		double expected = Math.tan (Defaults.DEFAULT_MERGE_ARROW_BEND_ANGLE) * length / 2;
+		Assert.assertTrue (expected < graph.getMaxMergeBulge ());
+		// the curve passes through the bend point at t = 0.5
+		double[] mid = eval (pts, 0.5);
+		Assert.assertEquals (expected, Math.hypot (mid[0] - (x1 + x2) / 2, mid[1] - (y1 + y2) / 2), 1e-6);
+	}
+
+	/**
+	 * A merge within one column runs on the left of the column, so it does
+	 * not cross the nodes in between, and stays within half of the gap to
+	 * the previous column.
+	 */
+	@Test
+	public void testSameColumnMergeAvoidsColumn () throws Exception
+	{
+		for (double dy : new double[] { 100, 5000 })
+		{
+			GVTGraph graph = createMerge (200, 50, 200, 50 + dy);
+			double[] pts = new double[8];
+			Assert.assertTrue (graph.getEdgeGeometry (0, pts));
+			for (int i = 0; i <= 100; ++i)
+			{
+				double[] pt = eval (pts, i / 100.0);
+				Assert.assertTrue ("x " + pt[0], pt[0] <= 200 + 1e-6);
+				Assert.assertTrue ("x " + pt[0], pt[0] >= 200 + 30 - 70 - 1e-6);
+			}
+			// clearly away from the column in the middle
+			Assert.assertTrue (eval (pts, 0.5)[0] < 200 - 10);
 		}
 	}
 

@@ -23,8 +23,11 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.Assert;
 import org.junit.Test;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 import org.yuanheng.jgvt.gui.graph.GVTGraph;
+import org.yuanheng.jgvt.gui.graph.GVTLabel;
 import org.yuanheng.jgvt.gui.graph.TestGVTGraph;
 
 /**
@@ -41,14 +44,29 @@ public class TestSvgExporter
 
 		Document doc = DocumentBuilderFactory.newInstance ().newDocumentBuilder ().parse (new InputSource (new StringReader (writer.toString ())));
 		Assert.assertEquals ("svg", doc.getDocumentElement ().getTagName ());
-		// one background rect + one rect per node
-		Assert.assertEquals (graph.getNodeCount () + 1, doc.getElementsByTagName ("rect").getLength ());
+		// one background rect + one rect per node (labels are class "ref")
+		Assert.assertEquals (graph.getNodeCount () + 1, count (doc, "rect", false));
 		// one path per edge + one per arrow marker
 		Assert.assertEquals (graph.getEdgeCount () + 2, doc.getElementsByTagName ("path").getLength ());
-		int numAnnotations = 0;
+		// one text per node, and one per label part
+		Assert.assertEquals (graph.getNodeCount (), count (doc, "text", false));
+		int labelTexts = 0;
 		for (int i = 0; i < graph.getNodeCount (); ++i)
-			if (graph.getAnnotation (i) != null)
-				++numAnnotations;
-		Assert.assertEquals (graph.getNodeCount () + numAnnotations, doc.getElementsByTagName ("text").getLength ());
+			for (GVTLabel label : graph.getRefLabels (i))
+				labelTexts += label.getPrefix ().length () > 0 ? 2 : 1;
+		Assert.assertEquals (labelTexts, count (doc, "text", true));
+	}
+
+	private static int count (Document doc, String tag, boolean ref)
+	{
+		NodeList list = doc.getElementsByTagName (tag);
+		int count = 0;
+		for (int i = 0; i < list.getLength (); ++i)
+		{
+			boolean isRef = "ref".equals (((Element) list.item (i)).getAttribute ("class"));
+			if (isRef == ref)
+				++count;
+		}
+		return count;
 	}
 }

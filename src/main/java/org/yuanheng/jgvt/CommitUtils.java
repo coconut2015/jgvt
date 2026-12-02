@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -116,52 +116,46 @@ public class CommitUtils
 		return builder.toString ();
 	}
 
+	/**
+	 * @return	the short name of a ref: the name of a local branch or tag, or
+	 *			"remote/branch" for a remote branch.
+	 */
+	public static String getShortRefName (String name)
+	{
+		if (name.startsWith (Constants.R_HEADS))
+			return name.substring (Constants.R_HEADS.length ());
+		if (name.startsWith (Constants.R_REMOTES))
+			return name.substring (Constants.R_REMOTES.length ());
+		if (name.startsWith (Constants.R_TAGS))
+			return name.substring (Constants.R_TAGS.length ());
+		return name;
+	}
+
+	/**
+	 * Gets the branches and tags as text, e.g. "(v1.0)[master, origin/master]".
+	 */
 	public static String getAnnotation (Ref[] tags, Ref[] branches)
 	{
 		StringBuilder builder = new StringBuilder ();
-		boolean first;
 		if (tags.length > 0)
 		{
 			builder.append ('(');
-			first = true;
-			for (Ref tag : tags)
+			for (int i = 0; i < tags.length; ++i)
 			{
-				if (first)
-				{
-					first = false;
-				}
-				else
-				{
-					builder.append (',');
-				}
-				builder.append (tag.getName ().substring (Constants.R_TAGS.length ()));
+				if (i > 0)
+					builder.append (", ");
+				builder.append (getShortRefName (tags[i].getName ()));
 			}
 			builder.append (')');
 		}
 		if (branches.length > 0)
 		{
 			builder.append ('[');
-			first = true;
-			for (Ref ref : branches)
+			for (int i = 0; i < branches.length; ++i)
 			{
-				if (first)
-				{
-					first = false;
-				}
-				else
-				{
-					builder.append (',');
-				}
-				String name = ref.getName ();
-				if (name.startsWith (Constants.R_HEADS))
-				{
-					name = name.substring (Constants.R_HEADS.length ());
-				}
-				else if (name.startsWith (Constants.R_REMOTES))
-				{
-					name = name.substring (name.lastIndexOf ('/') + 1) + "*";
-				}
-				builder.append (name);
+				if (i > 0)
+					builder.append (", ");
+				builder.append (getShortRefName (branches[i].getName ()));
 			}
 			builder.append (']');
 		}

@@ -58,9 +58,9 @@ class GVTGraphCanvas extends JComponent
 
 	// reusable objects for painting
 	private final IntList m_visibleNodes = new IntList ();
-	private final double[] m_pts = new double[6];
+	private final double[] m_pts = new double[8];
 	private final Line2D.Double m_line = new Line2D.Double ();
-	private final QuadCurve2D.Double m_curve = new QuadCurve2D.Double ();
+	private final CubicCurve2D.Double m_curve = new CubicCurve2D.Double ();
 	private final RoundRectangle2D.Double m_roundRect = new RoundRectangle2D.Double ();
 	private final Rectangle2D.Double m_rect = new Rectangle2D.Double ();
 	private final Path2D.Double m_arrow = new Path2D.Double ();
@@ -375,21 +375,22 @@ class GVTGraphCanvas extends JComponent
 			double dirX, dirY;
 			if (curve && detailed)
 			{
-				m_curve.setCurve (pts[0], pts[1], pts[2], pts[3], pts[4], pts[5]);
+				m_curve.setCurve (pts[0], pts[1], pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]);
 				g.draw (m_curve);
-				dirX = pts[4] - pts[2];
-				dirY = pts[5] - pts[3];
+				// the curve arrives along its last control segment
+				dirX = pts[6] - pts[4];
+				dirY = pts[7] - pts[5];
 			}
 			else
 			{
-				m_line.setLine (pts[0], pts[1], pts[4], pts[5]);
+				m_line.setLine (pts[0], pts[1], pts[6], pts[7]);
 				g.draw (m_line);
-				dirX = pts[4] - pts[0];
-				dirY = pts[5] - pts[1];
+				dirX = pts[6] - pts[0];
+				dirY = pts[7] - pts[1];
 			}
 			if (drawArrows && type != GVTGraph.EDGE_COMMIT)
 			{
-				paintArrow (g, pts[4], pts[5], dirX, dirY);
+				paintArrow (g, pts[6], pts[7], dirX, dirY);
 			}
 		}
 
@@ -401,6 +402,20 @@ class GVTGraphCanvas extends JComponent
 		int numVisible = visible.size ();
 		int[] nodes = visible.data ();
 		int selected = graph.getSelected ();
+
+		// Branch and tag labels go below the nodes: a long label may reach
+		// the nodes to its right, and the nodes must stay visible.  They are
+		// above the edges so that they remain readable.
+		if (drawText)
+		{
+			for (int k = 0; k < numVisible; ++k)
+			{
+				int i = nodes[k];
+				GVTLabel[] labels = graph.getRefLabels (i);
+				if (labels.length > 0)
+					GVTLabel.paint (g, labels, graph.getX (i) + nodeW, graph.getCenterY (i));
+			}
+		}
 
 		g.setColor (GVTGraph.COLOR_VERTEX_FILL);
 		for (int k = 0; k < numVisible; ++k)
@@ -444,18 +459,6 @@ class GVTGraphCanvas extends JComponent
 				float tx = (float)(graph.getX (i) + (nodeW - textW) / 2);
 				float ty = (float)(graph.getY (i) + (nodeH - textH) / 2 + ascent);
 				g.drawString (label, tx, ty);
-			}
-
-			g.setColor (GVTGraph.COLOR_TAG_FONT);
-			for (int k = 0; k < numVisible; ++k)
-			{
-				int i = nodes[k];
-				String annot = graph.getAnnotation (i);
-				if (annot == null)
-					continue;
-				float tx = (float)(graph.getX (i) + nodeW);
-				float ty = (float)(graph.getY (i) + (nodeH - textH) / 2 + ascent);
-				g.drawString (annot, tx, ty);
 			}
 		}
 

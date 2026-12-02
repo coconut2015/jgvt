@@ -61,7 +61,6 @@ public class GVTGraph
 	public final static Color COLOR_VERTEX_FILL = new Color (0xa0c8f0);
 	public final static Color COLOR_VERTEX_SELECTED_FILL = new Color (0xc80000);
 	public final static Color COLOR_VERTEX_FONT = Color.BLACK;
-	public final static Color COLOR_TAG_FONT = new Color (0x7f0000);
 	public final static Color COLOR_SELECTION_BORDER = new Color (0x00ff00);
 	public final static Color[] EDGE_COLORS = { Color.BLACK, new Color (0x007f00), new Color (0xff0000) };
 
@@ -82,11 +81,13 @@ public class GVTGraph
 	private double[] m_x = new double[0];
 	private double[] m_y = new double[0];
 	private String[] m_labels = new String[0];
-	private String[] m_annotations = new String[0];
+	private GVTLabel[][] m_refLabels = new GVTLabel[0][];
 	private double[] m_annotationWidths = new double[0];
 	private double m_nodeWidth;
 	private double m_nodeHeight;
 	private double m_maxAnnotationWidth;
+	/** the horizontal distance between two adjacent branch columns. */
+	private double m_columnSpacing = Defaults.BRANCH_SPACING;
 
 	// edge data
 	private int m_numEdges;
@@ -158,7 +159,36 @@ public class GVTGraph
 	public void setGraph (RelationNode[] nodes, double[] x, double[] y, double nodeWidth, double nodeHeight,
 						  int[] edgeSource, int[] edgeTarget, byte[] edgeType)
 	{
+		setGraph (nodes, x, y, nodeWidth, nodeHeight, edgeSource, edgeTarget, edgeType, Defaults.BRANCH_SPACING);
+	}
+
+	/**
+	 * Replaces the graph content.
+	 *
+	 * @param	columnSpacing
+	 *			the horizontal distance between two adjacent branch columns.
+	 *			It limits how far merge arrows bend sideways.
+	 */
+	public void setGraph (RelationNode[] nodes, double[] x, double[] y, double nodeWidth, double nodeHeight,
+						  int[] edgeSource, int[] edgeTarget, byte[] edgeType, double columnSpacing)
+	{
+		setGraph (nodes, x, y, nodeWidth, nodeHeight, edgeSource, edgeTarget, edgeType, columnSpacing, null);
+	}
+
+	/**
+	 * Replaces the graph content.
+	 *
+	 * @param	columnSpacing
+	 *			the horizontal distance between two adjacent branch columns.
+	 * @param	currentBranch
+	 *			the full name of the checked-out branch, shown in bold, or
+	 *			null.
+	 */
+	public void setGraph (RelationNode[] nodes, double[] x, double[] y, double nodeWidth, double nodeHeight,
+						  int[] edgeSource, int[] edgeTarget, byte[] edgeType, double columnSpacing, String currentBranch)
+	{
 		RelationNode selectedNode = getSelectedNode ();
+		m_columnSpacing = columnSpacing;
 
 		int n = nodes.length;
 		m_numNodes = n;
@@ -168,21 +198,18 @@ public class GVTGraph
 		m_nodeWidth = nodeWidth;
 		m_nodeHeight = nodeHeight;
 		m_labels = new String[n];
-		m_annotations = new String[n];
+		m_refLabels = new GVTLabel[n][];
 		m_annotationWidths = new double[n];
 		m_nodeIndex = new IdentityHashMap<RelationNode, Integer> (n * 2);
 		m_maxAnnotationWidth = 0;
 		for (int i = 0; i < n; ++i)
 		{
 			m_nodeIndex.put (nodes[i], i);
-			String annot = nodes[i].getAnnotation ();
-			if (annot != null)
-			{
-				m_annotations[i] = annot;
-				double w = VERTEX_FONT.getStringBounds (annot, FRC).getWidth ();
-				m_annotationWidths[i] = w;
-				m_maxAnnotationWidth = Math.max (m_maxAnnotationWidth, w);
-			}
+			GVTLabel[] labels = GVTLabel.create (nodes[i], currentBranch);
+			m_refLabels[i] = labels;
+			double w = GVTLabel.getTotalWidth (labels);
+			m_annotationWidths[i] = w;
+			m_maxAnnotationWidth = Math.max (m_maxAnnotationWidth, w);
 		}
 
 		int numEdges = edgeSource.length;
@@ -306,9 +333,12 @@ public class GVTGraph
 		return label;
 	}
 
-	public String getAnnotation (int index)
+	/**
+	 * @return	the branch and tag labels of the node, possibly empty.
+	 */
+	public GVTLabel[] getRefLabels (int index)
 	{
-		return m_annotations[index];
+		return m_refLabels[index];
 	}
 
 	public double getAnnotationWidth (int index)
@@ -398,19 +428,27 @@ public class GVTGraph
 	/**
 	 * Computes the geometry of an edge.
 	 * <p>
-	 * The result is stored in pts as follows:
+	 * The result is stored in pts as a cubic Bezier curve:
 	 * <ul>
 	 * <li>pts[0], pts[1] : the start point (on the source node boundary)</li>
-	 * <li>pts[2], pts[3] : the quadratic control point (merge edges only)</li>
-	 * <li>pts[4], pts[5] : the end point (on the target node boundary)</li>
+	 * <li>pts[2], pts[3] : the first control point</li>
+	 * <li>pts[4], pts[5] : the second control point</li>
+	 * <li>pts[6], pts[7] : the end point (on the target node boundary)</li>
 	 * </ul>
+	 * For straight edges, the control points lie on the line.
+	 * <p>
+	 * Merge arrows bend to the side so that they do not overlap the commit
+	 * and branch lines.  The bend grows with the length of the arrow, but is
+	 * capped at a third of the column spacing so that long arrows do not
+	 * sweep across other branches.  A merge between two nodes in the same
+	 * column leaves and enters the nodes from their left side and runs
+	 * beside the column, so that it does not cross the nodes in between.
 	 *
 	 * @param	e
 	 *			the edge index
 	 * @param	pts
-	 *			an array of at least 6 elements to store the results.
-	 * @return	true if the edge is a quadratic curve. false if it is a
-	 *			straight line.
+	 *			an array of at least 8 elements to store the results.
+	 * @return	true if the edge is a curve.  false if it is a straight line.
 	 */
 	public boolean getEdgeGeometry (int e, double[] pts)
 	{
@@ -426,50 +464,88 @@ public class GVTGraph
 		if (m_edgeType[e] != EDGE_MERGE)
 		{
 			perimeter (x1, y1, hw, hh, x2 - x1, y2 - y1, pts, 0);
-			perimeter (x2, y2, hw, hh, x1 - x2, y1 - y2, pts, 4);
-			pts[2] = (pts[0] + pts[4]) / 2;
-			pts[3] = (pts[1] + pts[5]) / 2;
+			perimeter (x2, y2, hw, hh, x1 - x2, y1 - y2, pts, 6);
+			setLineControls (pts);
 			return false;
 		}
 
+		double dx = x2 - x1;
+		double dy = y2 - y1;
+		double length = Math.sqrt (dx * dx + dy * dy);
+		double bulge = Math.tan (Defaults.DEFAULT_MERGE_ARROW_BEND_ANGLE) * length * 0.5;
+
+		if (Math.abs (dx) < m_nodeWidth)
+		{
+			// Same column: go around the nodes in between on the left side
+			// (tags and branch names are drawn on the right).  The curve
+			// reaches about 3/4 of the control offset; keep it within half
+			// of the gap to the previous column.
+			double minOffset = m_nodeHeight;
+			double maxOffset = Math.max (minOffset, (m_columnSpacing / 2 - hw) / 0.75);
+			double offset = Math.max (minOffset, Math.min (bulge, maxOffset));
+			pts[0] = x1 - hw;
+			pts[1] = y1;
+			pts[6] = x2 - hw;
+			pts[7] = y2;
+			pts[2] = pts[0] - offset;
+			pts[3] = y1;
+			pts[4] = pts[6] - offset;
+			pts[5] = y2;
+			return true;
+		}
+
+		bulge = Math.min (bulge, getMaxMergeBulge ());
+
 		// compute the bend point
 		double bx, by;
+		if (Math.abs (dy) < 0.001)
 		{
-			final double epsilon = 0.001;
-			double dx = x2 - x1;
-			double dy = y2 - y1;
-			double length = Math.sqrt (dx * dx + dy * dy);
-			double height = Math.tan (Defaults.DEFAULT_MERGE_ARROW_BEND_ANGLE) * length * 0.5;
-			if (Math.abs (dx) < epsilon)
+			bx = x1 + dx / 2;
+			by = y1 + bulge;
+		}
+		else
+		{
+			double angle = Math.atan (Math.abs (dy) / Math.abs (dx));
+			double newX = -Math.sin (angle) * bulge;
+			double newY = Math.cos (angle) * bulge;
+			if ((dx < 0 && dy > 0) || (dx > 0 && dy < 0))
 			{
-				bx = x1 + height;
-				by = y1 + dy / 2;
+				newX = -newX;
 			}
-			else if (Math.abs (dy) < epsilon)
-			{
-				bx = x1 + dx / 2;
-				by = y1 + height;
-			}
-			else
-			{
-				double angle = Math.atan (Math.abs (dy) / Math.abs (dx));
-				double newX = -Math.sin (angle) * height;
-				double newY = Math.cos (angle) * height;
-				if ((dx < 0 && dy > 0) || (dx > 0 && dy < 0))
-				{
-					newX = -newX;
-				}
-				bx = x1 + dx / 2 + newX;
-				by = y1 + dy / 2 + newY;
-			}
+			bx = x1 + dx / 2 + newX;
+			by = y1 + dy / 2 + newY;
 		}
 
 		perimeter (x1, y1, hw, hh, bx - x1, by - y1, pts, 0);
-		perimeter (x2, y2, hw, hh, bx - x2, by - y2, pts, 4);
-		// control point such that the curve passes through the bend point.
-		pts[2] = 2 * bx - (pts[0] + pts[4]) / 2;
-		pts[3] = 2 * by - (pts[1] + pts[5]) / 2;
+		perimeter (x2, y2, hw, hh, bx - x2, by - y2, pts, 6);
+		// The quadratic curve through the bend point, as a cubic curve.
+		double qx = 2 * bx - (pts[0] + pts[6]) / 2;
+		double qy = 2 * by - (pts[1] + pts[7]) / 2;
+		pts[2] = pts[0] + 2.0 / 3 * (qx - pts[0]);
+		pts[3] = pts[1] + 2.0 / 3 * (qy - pts[1]);
+		pts[4] = pts[6] + 2.0 / 3 * (qx - pts[6]);
+		pts[5] = pts[7] + 2.0 / 3 * (qy - pts[7]);
 		return true;
+	}
+
+	/**
+	 * @return	the maximum distance a merge arrow between two columns bends
+	 *			away from the straight line.
+	 */
+	public double getMaxMergeBulge ()
+	{
+		return m_columnSpacing / 3;
+	}
+
+	/**
+	 * Places the control points of a straight line at 1/3 and 2/3.
+	 */
+	private static void setLineControls (double[] pts)
+	{
+		pts[2] = pts[0] + (pts[6] - pts[0]) / 3;
+		pts[3] = pts[1] + (pts[7] - pts[1]) / 3;
+		pts[4] = pts[0] + (pts[6] - pts[0]) * 2 / 3;
+		pts[5] = pts[1] + (pts[7] - pts[1]) * 2 / 3;
 	}
 
 	/**
@@ -502,12 +578,15 @@ public class GVTGraph
 		if (m_edgeType[e] == EDGE_MERGE)
 		{
 			// The curve is within the convex hull of its control points.
-			double[] pts = new double[6];
+			double[] pts = new double[8];
 			getEdgeGeometry (e, pts);
-			minX = Math.min (minX, pts[2]);
-			minY = Math.min (minY, pts[3]);
-			maxX = Math.max (maxX, pts[2]);
-			maxY = Math.max (maxY, pts[3]);
+			for (int k = 0; k < 8; k += 2)
+			{
+				minX = Math.min (minX, pts[k]);
+				minY = Math.min (minY, pts[k + 1]);
+				maxX = Math.max (maxX, pts[k]);
+				maxY = Math.max (maxY, pts[k + 1]);
+			}
 		}
 		// leave room for arrow heads and line widths.
 		double margin = ARROW_SIZE + 2;
