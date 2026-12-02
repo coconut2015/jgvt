@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -59,20 +59,22 @@ class ParallelParentsAlgorithm implements DiscoveryAlgorithm
 					leftChild.getParents ()[1] == lastNode &&
 					DiscoveryUtils.isLastInBranch (leftChild.getParents ()[0]))
 				{
-					branch.mergeChild (rightChildBranch);
-
-					log.log (lastNode, "PP right", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeChild (rightChildBranch))
+					{
+						log.log (lastNode, "PP right", iteration);
+						checkBranches.add (branch);
+					}
 				}
 				else if (leftChild.getParents ().length == 1 &&
 						 rightChild.getParents ().length == 2 &&
 						 rightChild.getParents ()[1] == lastNode &&
 						 DiscoveryUtils.isLastInBranch (rightChild.getParents ()[0]))
 				{
-					branch.mergeChild (leftChildBranch);
-
-					log.log (lastNode, "PP left", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeChild (leftChildBranch))
+					{
+						log.log (lastNode, "PP left", iteration);
+						checkBranches.add (branch);
+					}
 				}
 			}
 		}

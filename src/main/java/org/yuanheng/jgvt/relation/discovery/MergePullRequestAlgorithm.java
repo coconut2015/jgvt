@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -55,17 +55,19 @@ class MergePullRequestAlgorithm implements DiscoveryAlgorithm
 					if (!Main.pref.getLeftOnly () &&
 						DiscoveryUtils.isSideBranch (rightParentBranch, leftParentBranch))
 					{
-						branch.mergeParent (rightParentBranch);
-
-						log.log (firstNode, "MPR right", iteration);
-						checkBranches.add (branch);
+						if (branch.mergeParent (rightParentBranch))
+						{
+							log.log (firstNode, "MPR right", iteration);
+							checkBranches.add (branch);
+						}
 					}
 					else if (DiscoveryUtils.isSideBranch(leftParentBranch, rightParentBranch))
 					{
-						branch.mergeParent (leftParentBranch);
-
-						log.log (firstNode, "MPR left", iteration);
-						checkBranches.add (branch);
+						if (branch.mergeParent (leftParentBranch))
+						{
+							log.log (firstNode, "MPR left", iteration);
+							checkBranches.add (branch);
+						}
 					}
 				}
 			}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -61,10 +61,11 @@ class TrustParent0Algorithm implements DiscoveryAlgorithm
 
 			if (foundChildNode != null)
 			{
-				branch.mergeChild (foundChildNode.getRelationBranch ());
-
-				log.log (lastNode, "TP0", iteration);
-				checkBranches.add (branch);
+				if (branch.mergeChild (foundChildNode.getRelationBranch ()))
+				{
+					log.log (lastNode, "TP0", iteration);
+					checkBranches.add (branch);
+				}
 			}
 		}
 	}

@@ -145,7 +145,10 @@ public class BranchDiscoveryAlgorithm
 					if (DiscoveryUtils.isLastInBranch (parentNode))
 					{
 						joinParent (node, parentNode);
-						mainBranch.mergeParent (parentBranch);
+						if (!mainBranch.mergeParent (parentBranch))
+						{
+							Debug.println ("Unable to apply edit list: " + CommitUtils.getName (node));
+						}
 					}
 					else
 					{
@@ -214,8 +217,11 @@ public class BranchDiscoveryAlgorithm
 						 DiscoveryUtils.isLastInBranch (parentNode))
 				{
 					joinParent (node, parentNode);
-					branch.mergeParent (parentBranch);
-					joined = true;
+					joined = branch.mergeParent (parentBranch);
+					if (!joined)
+					{
+						Debug.println ("Unable to apply edit list: " + CommitUtils.getName (node));
+					}
 				}
 				else
 				{

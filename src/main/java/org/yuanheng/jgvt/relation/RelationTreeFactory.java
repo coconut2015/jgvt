@@ -32,12 +32,51 @@ import org.yuanheng.jgvt.GitRepo;
  */
 public class RelationTreeFactory
 {
+	/**
+	 * @return	the default patterns of the important branches, in order of
+	 *			importance.  Each matches the local branch and the branch of
+	 *			any remote with that name, but not names such as
+	 *			"feature/master".
+	 */
 	public static List<String> getDefaultImportantBranchNames ()
 	{
 		ArrayList<String> branches = new ArrayList<String> ();
-		branches.add ("(.*/)?master");
-		branches.add ("(.*/)?main");
-		branches.add ("(.*/)?gh-pages");
+		branches.add (getBranchPattern ("master"));
+		branches.add (getBranchPattern ("main"));
+		branches.add (getBranchPattern ("gh-pages"));
+		return branches;
+	}
+
+	/**
+	 * @param	name
+	 *			a branch name without a remote, e.g. "main".
+	 * @return	a pattern matching the full name of the local branch and of
+	 *			the branch of any remote with that name.
+	 */
+	static String getBranchPattern (String name)
+	{
+		String quoted = Pattern.quote (name);
+		return "refs/heads/" + quoted + "|refs/remotes/[^/]+/" + quoted;
+	}
+
+	/**
+	 * Puts the remote's default branch (origin/HEAD) ahead of the default
+	 * patterns, so that a repository whose main branch is "main" is not
+	 * drawn around a stale "master".  Branches given by the user are used as
+	 * they are.
+	 *
+	 * @return	the important branch patterns to use for the repository.
+	 */
+	static List<String> getImportantBranchNames (List<String> importantBranches, GitRepo gitRepo)
+	{
+		if (!importantBranches.equals (getDefaultImportantBranchNames ()))
+			return importantBranches;
+		String remoteDefault = gitRepo.getRemoteDefaultBranch ();
+		if (remoteDefault == null)
+			return importantBranches;
+		ArrayList<String> branches = new ArrayList<String> ();
+		branches.add (getBranchPattern (remoteDefault));
+		branches.addAll (importantBranches);
 		return branches;
 	}
 
@@ -136,7 +175,7 @@ public class RelationTreeFactory
 			return tree;
 		}
 
-		List<RelationNode> importantNodes = getImportantNodes (tree, m_importantBranchNames, m_gitRepo);
+		List<RelationNode> importantNodes = getImportantNodes (tree, getImportantBranchNames (m_importantBranchNames, m_gitRepo), m_gitRepo);
 		RelationNode startNode;
 		if (importantNodes.size () > 0)
 		{

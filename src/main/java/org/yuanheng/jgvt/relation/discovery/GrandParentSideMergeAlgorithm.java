@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -62,10 +62,11 @@ class GrandParentSideMergeAlgorithm implements DiscoveryAlgorithm
 			if (leftParentFirst.getParents ().length > 1 &&
 				leftParentFirst.getParents ()[0] == rightParentFirst.getParents ()[0])
 			{
-				branch.mergeParent (leftParentBranch);
-
-				log.log (firstNode, "GPSM", iteration);
-				checkBranches.add (branch);
+				if (branch.mergeParent (leftParentBranch))
+				{
+					log.log (firstNode, "GPSM", iteration);
+					checkBranches.add (branch);
+				}
 			}
 		}
 	}

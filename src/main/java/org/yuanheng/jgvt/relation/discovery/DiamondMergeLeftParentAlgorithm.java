@@ -58,10 +58,11 @@ class DiamondMergeLeftParentAlgorithm implements DiscoveryAlgorithm
 					continue;
 				if (leftFirst.getParents ()[0] == rightFirst.getParents ()[0])
 				{
-					branch.mergeParent (leftParent.getRelationBranch ());
-
-					log.log (firstNode, "DMLP", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeParent (leftParent.getRelationBranch ()))
+					{
+						log.log (firstNode, "DMLP", iteration);
+						checkBranches.add (branch);
+					}
 				}
 			}
 		}

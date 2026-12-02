@@ -20,6 +20,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.yuanheng.jgvt.CommitUtils;
+import org.yuanheng.jgvt.Debug;
+
 /**
  * @author	Heng Yuan
  */
@@ -107,24 +110,53 @@ public class RelationBranch implements Comparable<RelationBranch>
 		m_orderedList = null;
 	}
 
-	public void mergeParent (RelationBranch parentBranch)
+	/**
+	 * Joins the parent branch to this branch: the last node of the parent
+	 * branch becomes parent 0 of the first node of this branch.
+	 *
+	 * @param	parentBranch
+	 *			the branch to join.
+	 * @return	true if the branches are joined.  false if the last node of
+	 *			the parent branch is not a parent of the first node of this
+	 *			branch, in which case nothing is changed.
+	 */
+	public boolean mergeParent (RelationBranch parentBranch)
 	{
-		RelationNode firstNode = getFirst ();
-		if (!firstNode.moveParentToFront (parentBranch.getLast ()))
-		{
-			throw new RuntimeException ("Incorrect merge");
-		}
-		merge (parentBranch);
+		return join (parentBranch, this);
 	}
 
-	public void mergeChild (RelationBranch childBranch)
+	/**
+	 * Joins the child branch to this branch: the last node of this branch
+	 * becomes parent 0 of the first node of the child branch.
+	 *
+	 * @param	childBranch
+	 *			the branch to join.
+	 * @return	true if the branches are joined.  false if the last node of
+	 *			this branch is not a parent of the first node of the child
+	 *			branch, in which case nothing is changed.
+	 */
+	public boolean mergeChild (RelationBranch childBranch)
 	{
-		RelationNode firstNode = childBranch.getFirst ();
-		if (!firstNode.moveParentToFront (getLast ()))
+		return join (this, childBranch);
+	}
+
+	/**
+	 * Joins two branches into this branch.  A heuristic whose assumptions do
+	 * not hold must not stop the tree from loading, so an impossible join is
+	 * logged and skipped.
+	 */
+	private boolean join (RelationBranch parentBranch, RelationBranch childBranch)
+	{
+		RelationNode parentLast = parentBranch.getLast ();
+		RelationNode childFirst = childBranch.getFirst ();
+		if (parentBranch == childBranch ||
+			!childFirst.moveParentToFront (parentLast))
 		{
-			throw new RuntimeException ("Incorrect merge");
+			Debug.println ("Incorrect merge skipped: " + CommitUtils.getName (parentLast) + " -> " + CommitUtils.getName (childFirst));
+			return false;
 		}
-		merge (childBranch);
+		merge (parentBranch == this ? childBranch : parentBranch);
+		return true;
 	}
 
 	/**

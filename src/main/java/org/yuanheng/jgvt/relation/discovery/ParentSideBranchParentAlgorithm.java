@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,7 +17,6 @@ package org.yuanheng.jgvt.relation.discovery;
 
 import java.util.Set;
 
-import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.relation.BranchLog;
 import org.yuanheng.jgvt.relation.RelationBranch;
 import org.yuanheng.jgvt.relation.RelationNode;
@@ -55,22 +54,26 @@ class ParentSideBranchParentAlgorithm implements DiscoveryAlgorithm
 				if (leftParent.getChildren ().length == 1 ||
 					DiscoveryUtils.hasSingleJoinChild (leftParent) == firstNode)
 				{
-					branch.mergeParent (leftParentBranch);
-
-					log.log (firstNode, "PSBP left", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeParent (leftParentBranch))
+					{
+						log.log (firstNode, "PSBP left", iteration);
+						checkBranches.add (branch);
+					}
 				}
 			}
-			else if (!Main.pref.getLeftOnly () &&
-					 !DiscoveryUtils.isLastInBranch (leftParent))
+			// The left parent's branch already continues past it, so the
+			// branch cannot continue through the left parent.  Joining the
+			// right parent does not go against "trust parent 0".
+			else if (!DiscoveryUtils.isLastInBranch (leftParent))
 			{
 				if (rightParent.getChildren ().length == 1 ||
 					DiscoveryUtils.hasSingleJoinChild (rightParent) == firstNode)
 				{
-					branch.mergeParent (rightParentBranch);
-
-					log.log (firstNode, "PSBP right", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeParent (rightParentBranch))
+					{
+						log.log (firstNode, "PSBP right", iteration);
+						checkBranches.add (branch);
+					}
 				}
 			}
 		}

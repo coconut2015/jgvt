@@ -337,6 +337,43 @@ public class GitRepo implements AutoCloseable
 		}
 	}
 
+	/**
+	 * Finds the default branch of the remote repository, which a clone
+	 * records as the symbolic ref refs/remotes/&lt;remote&gt;/HEAD.  "origin" is
+	 * checked first, then the other remotes in name order.
+	 *
+	 * @return	the branch name without the remote (e.g. "main"), or null if
+	 *			no remote records its default branch.
+	 */
+	public String getRemoteDefaultBranch ()
+	{
+		ArrayList<String> remotes = new ArrayList<String> (new TreeSet<String> (m_repo.getRemoteNames ()));
+		if (remotes.remove (Constants.DEFAULT_REMOTE_NAME))
+		{
+			remotes.add (0, Constants.DEFAULT_REMOTE_NAME);
+		}
+		for (String remote : remotes)
+		{
+			String prefix = Constants.R_REMOTES + remote + "/";
+			try
+			{
+				Ref ref = m_repo.exactRef (prefix + Constants.HEAD);
+				if (ref != null && ref.isSymbolic ())
+				{
+					String target = ref.getTarget ().getName ();
+					if (target.startsWith (prefix) && target.length () > prefix.length ())
+					{
+						return target.substring (prefix.length ());
+					}
+				}
+			}
+			catch (IOException ex)
+			{
+			}
+		}
+		return null;
+	}
+
 	private List<ChangeInfo> getChanges (RevTree t1, RevTree t2)
 	{
 		ArrayList<ChangeInfo> changes = new ArrayList<ChangeInfo> ();

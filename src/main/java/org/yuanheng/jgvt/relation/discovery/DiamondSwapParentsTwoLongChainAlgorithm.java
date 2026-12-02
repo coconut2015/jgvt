@@ -67,10 +67,11 @@ class DiamondSwapParentsTwoLongChainAlgorithm implements DiscoveryAlgorithm
 				leftParentFirst.getParents ()[0] != rightParentFirst.getParents ()[0])
 				continue;
 
-			branch.mergeParent (rightParentBranch);
-
-			log.log (firstNode, "DSPTLC", iteration);
-			checkBranches.add (branch);
+			if (branch.mergeParent (rightParentBranch))
+			{
+				log.log (firstNode, "DSPTLC", iteration);
+				checkBranches.add (branch);
+			}
 		}
 	}
 }

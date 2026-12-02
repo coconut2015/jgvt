@@ -65,10 +65,11 @@ class TwoChildrenAlgorithm implements DiscoveryAlgorithm
 				if (leftLast.getChildren ().length == 1 &&
 					leftLast.getChildren ()[0].getRelationBranch () == rightChildBranch)
 				{
-					branch.mergeChild (rightChildBranch);
-
-					log.log (lastNode, "2CM right", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeChild (rightChildBranch))
+					{
+						log.log (lastNode, "2CM right", iteration);
+						checkBranches.add (branch);
+					}
 					continue;
 				}
 
@@ -76,10 +77,11 @@ class TwoChildrenAlgorithm implements DiscoveryAlgorithm
 				if (rightLast.getChildren ().length == 1 &&
 					rightLast.getChildren ()[0].getRelationBranch () == leftChildBranch)
 				{
-					branch.mergeChild (leftChildBranch);
-
-					log.log (lastNode, "2CM left", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeChild (leftChildBranch))
+					{
+						log.log (lastNode, "2CM left", iteration);
+						checkBranches.add (branch);
+					}
 					continue;
 				}
 			}

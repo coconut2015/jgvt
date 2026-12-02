@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -60,10 +60,11 @@ class SideBranchMergeChildAlgorithm implements DiscoveryAlgorithm
 					{
 						if (DiscoveryUtils.isMiddleInBranch (rightParentBranch.getFirst ().getParents ()[0]))
 						{
-							branch.mergeParent (leftParentBranch);
-
-							log.log (firstNode, "SBMC left", iteration);
-							checkBranches.add (branch);
+							if (branch.mergeParent (leftParentBranch))
+							{
+								log.log (firstNode, "SBMC left", iteration);
+								checkBranches.add (branch);
+							}
 						}
 					}
 					else if (!Main.pref.getLeftOnly () &&
@@ -71,10 +72,11 @@ class SideBranchMergeChildAlgorithm implements DiscoveryAlgorithm
 					{
 						if (DiscoveryUtils.isMiddleInBranch (leftParentBranch.getFirst ().getParents ()[0]))
 						{
-							branch.mergeParent (rightParentBranch);
-
-							log.log (firstNode, "SBMC right", iteration);
-							checkBranches.add (branch);
+							if (branch.mergeParent (rightParentBranch))
+							{
+								log.log (firstNode, "SBMC right", iteration);
+								checkBranches.add (branch);
+							}
 						}
 					}
 				}

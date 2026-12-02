@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -47,10 +47,11 @@ class SingleChildAlgorithm implements DiscoveryAlgorithm
 					// this node is the only child of the parent node,
 					// and the parent is in a different branch.
 					// merge the two branches.
-					branch.mergeParent (parent.getRelationBranch ());
-
-					log.log (firstNode, "1CM", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeParent (parent.getRelationBranch ()))
+					{
+						log.log (firstNode, "1CM", iteration);
+						checkBranches.add (branch);
+					}
 				}
 			}
 		}

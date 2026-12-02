@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,16 +53,20 @@ class MergeParentAlgorithm implements DiscoveryAlgorithm
 				RelationNode rightParent = firstNode.getParents ()[1];
 				RelationBranch rightParentBranch = rightParent.getRelationBranch ();
 
+				// When the right parent ends its branch, the left case cannot
+				// match: the branch would have to merge into the right
+				// parent's branch after its last node.
 				if (!Main.pref.getLeftOnly () &&
 					DiscoveryUtils.isLastInBranch (rightParent))
 				{
 					if (DiscoveryUtils.isSideBranch (leftParentBranch, rightParentBranch) &&
 						DiscoveryUtils.isMergeTo (branch, leftParentBranch))
 					{
-						branch.mergeParent (rightParentBranch);
-
-						log.log (firstNode, "MP right", iteration);
-						checkBranches.add (branch);
+						if (branch.mergeParent (rightParentBranch))
+						{
+							log.log (firstNode, "MP right", iteration);
+							checkBranches.add (branch);
+						}
 					}
 				}
 				else if (DiscoveryUtils.isLastInBranch (leftParent))
@@ -70,10 +74,11 @@ class MergeParentAlgorithm implements DiscoveryAlgorithm
 					if (DiscoveryUtils.isSideBranch(rightParentBranch, leftParentBranch) &&
 						DiscoveryUtils.isMergeTo (branch, rightParentBranch))
 					{
-						branch.mergeParent (leftParentBranch);
-
-						log.log (firstNode, "MP left", iteration);
-						checkBranches.add (branch);
+						if (branch.mergeParent (leftParentBranch))
+						{
+							log.log (firstNode, "MP left", iteration);
+							checkBranches.add (branch);
+						}
 					}
 				}
 			}

@@ -51,19 +51,21 @@ class SideMergeSingleChildAlgorithm implements DiscoveryAlgorithm
 					DiscoveryUtils.isLastInBranch (leftParent) &&
 					!DiscoveryUtils.isLastInBranch (rightParent))
 				{
-					branch.mergeParent (leftParent.getRelationBranch ());
-
-					log.log (firstNode, "SM1C left", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeParent (leftParent.getRelationBranch ()))
+					{
+						log.log (firstNode, "SM1C left", iteration);
+						checkBranches.add (branch);
+					}
 				}
 				else if (rightParent.getChildren ().length == 1 &&
 						DiscoveryUtils.isLastInBranch (rightParent) &&
 						 !DiscoveryUtils.isLastInBranch (leftParent))
 				{
-					branch.mergeParent (rightParent.getRelationBranch ());
-
-					log.log (firstNode, "SM1C right", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeParent (rightParent.getRelationBranch ()))
+					{
+						log.log (firstNode, "SM1C right", iteration);
+						checkBranches.add (branch);
+					}
 				}
 			}
 		}

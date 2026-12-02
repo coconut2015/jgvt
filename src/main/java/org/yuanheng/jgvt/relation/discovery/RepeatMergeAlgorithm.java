@@ -68,10 +68,11 @@ class RepeatMergeAlgorithm implements DiscoveryAlgorithm
 					leftLast.getChildren ()[0].getRelationBranch () == rightChildBranch &&
 					!DiscoveryUtils.isFirstInBranch (rightNode))
 				{
-					branch.mergeChild (leftChildBranch);
-
-					log.log (lastNode, "RM left", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeChild (leftChildBranch))
+					{
+						log.log (lastNode, "RM left", iteration);
+						checkBranches.add (branch);
+					}
 					continue;
 				}
 
@@ -81,10 +82,11 @@ class RepeatMergeAlgorithm implements DiscoveryAlgorithm
 					rightLast.getChildren ()[0].getRelationBranch () == leftChildBranch &&
 					!DiscoveryUtils.isFirstInBranch (leftNode))
 				{
-					branch.mergeChild (rightChildBranch);
-
-					log.log (lastNode, "RM right", iteration);
-					checkBranches.add (branch);
+					if (branch.mergeChild (rightChildBranch))
+					{
+						log.log (lastNode, "RM right", iteration);
+						checkBranches.add (branch);
+					}
 					continue;
 				}
 			}

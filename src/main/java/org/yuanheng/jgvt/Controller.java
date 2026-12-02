@@ -470,7 +470,12 @@ public class Controller
 			m_loadPending = true;
 		}
 
-		node.getRelationBranch ().mergeParent (parentNode.getRelationBranch ());
+		if (!node.getRelationBranch ().mergeParent (parentNode.getRelationBranch ()))
+		{
+			// The edit list has the join; a full load applies it.
+			startLoad (false);
+			return;
+		}
 		BranchDiscoveryAlgorithm.mergeBranches (m_tree, m_branchLog);
 		BranchLayoutAlgorithm.layoutBranches (m_tree);
 

@@ -58,19 +58,21 @@ class TwoChildrenOneMergeParentAlgorithm implements DiscoveryAlgorithm
 				DiscoveryUtils.isFirstInBranch (leftChild) &&
 				!DiscoveryUtils.isFirstInBranch (rightChild))
 			{
-				branch.mergeChild (leftChildBranch);
-
-				log.log (lastNode, "TCOMP left", iteration);
-				checkBranches.add (branch);
+				if (branch.mergeChild (leftChildBranch))
+				{
+					log.log (lastNode, "TCOMP left", iteration);
+					checkBranches.add (branch);
+				}
 			}
 			else if (rightChild.getParents ().length == 1 &&
 					 DiscoveryUtils.isFirstInBranch (rightChild) &&
 					 !DiscoveryUtils.isFirstInBranch (leftChild))
 			{
-				branch.mergeChild (rightChildBranch);
-
-				log.log (lastNode, "TCOMP right", iteration);
-				checkBranches.add (branch);
+				if (branch.mergeChild (rightChildBranch))
+				{
+					log.log (lastNode, "TCOMP right", iteration);
+					checkBranches.add (branch);
+				}
 			}
 		}
 	}

@@ -23,10 +23,11 @@ import org.yuanheng.jgvt.relation.RelationBranch;
 import org.yuanheng.jgvt.relation.RelationNode;
 
 /**
- * When we have multiple children (greater than 2).  We check if 50%
- * (not counting the child branch to be merged) of child branches
- * merge to a particular branch.  That popular child branch is merged
- * with parent.
+ * When we have multiple children (greater than 2).  We check if more than
+ * half of the other child branches (not counting the child branch to be
+ * merged) merge to a particular branch.  That popular child branch is merged
+ * with parent.  The children are checked in their order, so that the result
+ * does not depend on hashing.
  *
  * This algorithm intentionally ignores the left only preference.  When the
  * merged child's link to this branch is its parent 1, the parents are
@@ -63,10 +64,12 @@ class MultipleChildrenAlgorithm implements DiscoveryAlgorithm
 					childBranchMap.clear ();
 					continue;
 				}
-				int halfCount = lastNode.getChildren ().length / 2;
+				// more than half of the other n - 1 child branches
+				int minCount = (lastNode.getChildren ().length + 1) / 2;
 DoneSearch:
-				for (RelationBranch childBranch : childBranchMap.keySet ())
+				for (RelationNode child : lastNode.getChildren ())
 				{
+					RelationBranch childBranch = child.getRelationBranch ();
 					RelationNode childLastNode = childBranch.getLast ();
 					if (childLastNode.getChildren ().length == 0)
 					{
@@ -81,13 +84,15 @@ DoneSearch:
 							continue;
 						}
 						int count = value + 1;
-						if (count >= halfCount)
+						if (count >= minCount)
 						{
 							// found it.
-							branch.mergeChild (toMergeChildBranch);
-							log.log (lastNode, "MC", iteration);
-							checkBranches.add (branch);
-							break DoneSearch;
+							if (branch.mergeChild (toMergeChildBranch))
+							{
+								log.log (lastNode, "MC", iteration);
+								checkBranches.add (branch);
+								break DoneSearch;
+							}
 						}
 						childBranchMap.put (toMergeChildBranch, count);
 					}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -58,10 +58,11 @@ class SwapParentsLongerChainAlgorithm implements DiscoveryAlgorithm
 			// the first node is in a branch by itself
 			new RelationBranch (firstNode);
 
-			branch.mergeParent (parentBranch);
-
-			log.log (firstNode, "SPLC", iteration);
-			checkBranches.add (branch);
+			if (branch.mergeParent (parentBranch))
+			{
+				log.log (firstNode, "SPLC", iteration);
+				checkBranches.add (branch);
+			}
 		}
 	}
 }
