@@ -641,13 +641,7 @@ public class GUI
 
 		m_frame = new JFrame ();
 		m_frame.setTitle (TITLE);
-		// ImageIcon instead of ImageIO: the first ImageIO call scans for image
-		// plugins, which adds about a third of a second to the startup.
-		java.net.URL iconUrl = ClassLoader.getSystemResource ("META-INF/jgvt/jgvt.png");
-		if (iconUrl != null)
-		{
-			m_frame.setIconImage (new ImageIcon (iconUrl).getImage ());
-		}
+		m_frame.setIconImages (AppIcon.getImages ());
 		m_frame.setSize (1024, 768);
 
 		setupActions ();
