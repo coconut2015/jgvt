@@ -18,6 +18,8 @@ package org.yuanheng.jgvt.relation;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -207,6 +209,55 @@ public class TestBranchDiscovery
 		Assert.assertNull (m_repo.node (tree, "T"));
 		assertAllNodesHaveBranches (tree);
 		Assert.assertSame (m_repo.node (tree, "A2"), tree.getStartNode ());
+	}
+
+	/**
+	 * Describes the result of branch discovery: for each commit, the first
+	 * commit of its branch and its parent 0.
+	 */
+	private static Map<String, String> describe (RelationTree tree)
+	{
+		TreeMap<String, String> map = new TreeMap<String, String> ();
+		for (RelationNode node : tree.getNodes ())
+		{
+			String parent0 = node.getParents ().length == 0 ? "-" : node.getParents ()[0].getCommit ().getShortMessage ();
+			map.put (node.getCommit ().getShortMessage (),
+					 node.getRelationBranch ().getFirst ().getCommit ().getShortMessage () + " / " + parent0);
+		}
+		return map;
+	}
+
+	/**
+	 * Building the same tree twice gives the same result, even when other
+	 * branches were created in between.  Branch ids determine the iteration
+	 * order of the discovery algorithms, so they are numbered per tree.
+	 */
+	@Test
+	public void testDeterministicAcrossBuilds () throws Exception
+	{
+		createSideMergeHistory ();
+		m_repo.checkout ("feature");
+		m_repo.commit ("F2");
+		m_repo.checkout ("side");
+		m_repo.commit ("S2");
+		m_repo.checkout ("master");
+		m_repo.merge ("side", "U");
+		m_repo.merge ("feature", "V");
+
+		RelationTree first = generate (new RelationEditList ());
+		int minId = Integer.MAX_VALUE;
+		for (RelationBranch branch : first.getBranchSet ())
+			minId = Math.min (minId, branch.getId ());
+		Assert.assertEquals (0, minId);
+
+		// shift the id counter as building other trees would
+		RelationNode scratch = m_repo.buildNodesOnly ().getNodes ().iterator ().next ();
+		for (int i = 0; i < 12345; ++i)
+			new RelationBranch (scratch);
+
+		RelationTree second = generate (new RelationEditList ());
+		Assert.assertEquals (describe (first), describe (second));
+		Assert.assertEquals (first.getBranchSet ().size (), second.getBranchSet ().size ());
 	}
 
 	@Test

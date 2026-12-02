@@ -15,6 +15,7 @@
  */
 package org.yuanheng.jgvt.relation;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 
@@ -89,13 +90,15 @@ public class RelationNode implements Comparable<RelationNode>
 		return m_toolTip;
 	}
 
+	/**
+	 * Adds a parent.  A commit usually has at most two parents, but an
+	 * octopus merge (or a commit created with plumbing commands) can have
+	 * more.  Parent 0 is the one that may continue this node's branch; the
+	 * other parents are drawn as merge arrows.
+	 */
 	public void addParent (RelationNode parent)
 	{
 		m_parents = Utils.arrayAdd (RelationNode.class, m_parents, parent);
-		if (m_parents.length > 2)
-		{
-			throw new RuntimeException ("Commit " + m_commit.getName () + " has too many parents");
-		}
 		parent.addChild (this);
 	}
 
@@ -209,6 +212,32 @@ public class RelationNode implements Comparable<RelationNode>
 		return -1;
 	}
 
+	/**
+	 * Makes the specified parent parent 0 by swapping it with the current
+	 * parent 0.  This works for any number of parents.
+	 *
+	 * @param	parent
+	 *			a parent node
+	 * @return	true if the parent is now parent 0.  false if it is not a
+	 *			parent of this node.
+	 */
+	public boolean moveParentToFront (RelationNode parent)
+	{
+		for (int i = 0; i < m_parents.length; ++i)
+		{
+			if (m_parents[i] == parent)
+			{
+				if (i > 0)
+				{
+					m_parents[i] = m_parents[0];
+					m_parents[0] = parent;
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public void swapParentOrder ()
 	{
 		if (m_parents.length == 2)
@@ -259,29 +288,18 @@ public class RelationNode implements Comparable<RelationNode>
 			return null;
 		}
 
-		RelationNode n1 = null;
-		RelationNode n2 = null;
-		int count = 0;
+		// any parent that ends its branch can be joined
+		ArrayList<RelationNode> nodes = new ArrayList<RelationNode> ();
 		for (RelationNode parent : getParents ())
 		{
 			if (parent == parent.getRelationBranch ().getLast ())
 			{
-				if (count == 0)
-					n1 = parent;
-				else
-					n2 = parent;
-				++count;
+				nodes.add (parent);
 			}
 		}
-		switch (count)
-		{
-			case 1:
-				return new RelationNode[] { n1 };
-			case 2:
-				return new RelationNode[] { n1, n2 };
-			default:
-				return null;
-		}
+		if (nodes.size () == 0)
+			return null;
+		return nodes.toArray (new RelationNode[nodes.size ()]);
 	}
 
 	@Override

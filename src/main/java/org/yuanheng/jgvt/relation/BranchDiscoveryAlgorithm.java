@@ -126,7 +126,7 @@ public class BranchDiscoveryAlgorithm
 				{
 					if (DiscoveryUtils.isLastInBranch (parentNode))
 					{
-						joinParent (node, joinParent, parentNode);
+						joinParent (node, parentNode);
 						mainBranch.mergeParent (parentBranch);
 					}
 					else
@@ -138,7 +138,7 @@ public class BranchDiscoveryAlgorithm
 
 				// The edit list takes precedence over the stop conditions
 				// below since the user explicitly asked for this join.
-				joinParent (node, joinParent, parentNode);
+				joinParent (node, parentNode);
 				node = parentNode;
 				mainBranch.add (node);
 				continue;
@@ -187,7 +187,7 @@ public class BranchDiscoveryAlgorithm
 				RelationBranch parentBranch = parentNode.getRelationBranch ();
 				if (parentBranch == null)
 				{
-					joinParent (node, joinParent, parentNode);
+					joinParent (node, parentNode);
 					branch.add (parentNode);
 					stack.add (parentNode);
 					joined = true;
@@ -195,7 +195,7 @@ public class BranchDiscoveryAlgorithm
 				else if (parentBranch != branch &&
 						 DiscoveryUtils.isLastInBranch (parentNode))
 				{
-					joinParent (node, joinParent, parentNode);
+					joinParent (node, parentNode);
 					branch.mergeParent (parentBranch);
 					joined = true;
 				}
@@ -232,17 +232,12 @@ public class BranchDiscoveryAlgorithm
 	 *
 	 * @param	node
 	 *			the child node
-	 * @param	joinParent
-	 *			the current index of parentNode in node's parents.
 	 * @param	parentNode
 	 *			the parent to join.
 	 */
-	private static void joinParent (RelationNode node, int joinParent, RelationNode parentNode)
+	private static void joinParent (RelationNode node, RelationNode parentNode)
 	{
-		if (joinParent == 1)
-		{
-			node.swapParentOrder ();
-		}
+		node.moveParentToFront (parentNode);
 		parentNode.setNthChild (node, 0);
 	}
 

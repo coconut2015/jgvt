@@ -114,6 +114,9 @@ public class RelationTreeFactory
 	public RelationTree generateTree (Iterable<RevCommit> commitLogs, RelationEditList editList, BranchLog log) throws GitAPIException, IOException
 	{
 		RelationTree tree = new RelationTree ();
+		// number the branches of this tree from 0 so that the result does
+		// not depend on previously built trees.
+		RelationBranch.resetIds ();
 
 		// First pass to construct the node graph to construct basic node
 		// relationship.

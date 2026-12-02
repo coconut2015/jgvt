@@ -25,8 +25,15 @@ import java.util.TimeZone;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.MergeCommand;
+import org.eclipse.jgit.lib.CommitBuilder;
+import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.ObjectInserter;
 import org.eclipse.jgit.lib.PersonIdent;
+import org.eclipse.jgit.lib.RefUpdate;
+import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
 import org.yuanheng.jgvt.GitRepo;
 
 /**
@@ -109,6 +116,68 @@ public class SyntheticRepo implements AutoCloseable
 		return commit;
 	}
 
+	/**
+	 * Creates an octopus merge on the current branch: parent 0 is the
+	 * current HEAD, followed by the tips of the specified branches in order.
+	 * The commit keeps HEAD's tree since only the history matters here.
+	 */
+	public RevCommit octopus (String name, String... branches) throws Exception
+	{
+		Repository repo = m_git.getRepository ();
+		ObjectId head = repo.resolve (Constants.HEAD);
+		ObjectId[] parents = new ObjectId[branches.length + 1];
+		parents[0] = head;
+		for (int i = 0; i < branches.length; ++i)
+			parents[i + 1] = repo.resolve (branches[i]);
+
+		RevCommit commit;
+		try (RevWalk walk = new RevWalk (repo);
+			 ObjectInserter inserter = repo.newObjectInserter ())
+		{
+			CommitBuilder builder = new CommitBuilder ();
+			builder.setTreeId (walk.parseCommit (head).getTree ());
+			builder.setParentIds (parents);
+			PersonIdent ident = nextIdent ();
+			builder.setAuthor (ident);
+			builder.setCommitter (ident);
+			builder.setMessage (name);
+			ObjectId id = inserter.insert (builder);
+			inserter.flush ();
+			commit = walk.parseCommit (id);
+		}
+		RefUpdate update = repo.updateRef (repo.getFullBranch ());
+		update.setNewObjectId (commit);
+		update.forceUpdate ();
+		m_commits.put (name, commit);
+		return commit;
+	}
+
+	/**
+	 * Modifies a tracked file, adds an untracked file, and stashes both
+	 * with git stash -u.  The stash commit has three parents.
+	 */
+	public RevCommit stashWithUntracked () throws Exception
+	{
+		File tracked = null;
+		for (File f : m_dir.listFiles ())
+		{
+			if (f.isFile ())
+			{
+				tracked = f;
+				break;
+			}
+		}
+		try (FileWriter writer = new FileWriter (tracked, true))
+		{
+			writer.write ("changed");
+		}
+		try (FileWriter writer = new FileWriter (new File (m_dir, "untracked.txt")))
+		{
+			writer.write ("untracked");
+		}
+		return m_git.stashCreate ().setIncludeUntracked (true).call ();
+	}
+
 	public void renameBranch (String oldName, String newName) throws Exception
 	{
 		m_git.branchRename ().setOldName (oldName).setNewName (newName).call ();
@@ -138,10 +207,9 @@ public class SyntheticRepo implements AutoCloseable
 		GitRepo gitRepo = openGitRepo ();
 		try
 		{
-			org.eclipse.jgit.api.LogCommand log = gitRepo.getGit ().log ().all ();
-			if (path != null)
-				log.addPath (path);
-			return new RelationTreeFactory (gitRepo, importantBranches).generateTree (log.call (), editList, new BranchLog ());
+			// use the same commit logs as the application
+			Iterable<RevCommit> logs = gitRepo.getCommitLogs (path == null ? null : new File (m_dir, path));
+			return new RelationTreeFactory (gitRepo, importantBranches).generateTree (logs, editList, new BranchLog ());
 		}
 		finally
 		{

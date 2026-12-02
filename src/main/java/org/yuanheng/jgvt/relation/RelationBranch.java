@@ -25,7 +25,23 @@ import java.util.Set;
  */
 public class RelationBranch implements Comparable<RelationBranch>
 {
+	/**
+	 * The next branch id.  Branch ids are the hash codes of branches, so
+	 * they determine the iteration order of the branch sets used by the
+	 * discovery algorithms, and with it the results.  The counter is reset
+	 * for each tree (see {@link #resetIds()}) so that building the same
+	 * tree always gives the same result, regardless of what was built
+	 * before in the same process.
+	 */
 	private static int s_id = 0;
+
+	/**
+	 * Restarts branch numbering from 0.  Called when a new tree is built.
+	 */
+	static void resetIds ()
+	{
+		s_id = 0;
+	}
 
 	private final int m_id;
 	private final Set<RelationNode> m_nodes = new HashSet<RelationNode> ();
@@ -94,18 +110,9 @@ public class RelationBranch implements Comparable<RelationBranch>
 	public void mergeParent (RelationBranch parentBranch)
 	{
 		RelationNode firstNode = getFirst ();
-		if (firstNode.getParents ().length == 2 &&
-			firstNode.getParents ()[1] == parentBranch.getLast ())
+		if (!firstNode.moveParentToFront (parentBranch.getLast ()))
 		{
-			firstNode.swapParentOrder ();
-		}
-		else
-		{
-			if (firstNode.getParents ().length == 0 ||
-				firstNode.getParents ()[0] != parentBranch.getLast ())
-			{
-				throw new RuntimeException ("Incorrect merge");
-			}
+			throw new RuntimeException ("Incorrect merge");
 		}
 		merge (parentBranch);
 	}
@@ -113,18 +120,9 @@ public class RelationBranch implements Comparable<RelationBranch>
 	public void mergeChild (RelationBranch childBranch)
 	{
 		RelationNode firstNode = childBranch.getFirst ();
-		if (firstNode.getParents ().length == 2 &&
-			firstNode.getParents ()[1] == getLast ())
+		if (!firstNode.moveParentToFront (getLast ()))
 		{
-			firstNode.swapParentOrder ();
-		}
-		else
-		{
-			if (firstNode.getParents ().length == 0 ||
-				firstNode.getParents ()[0] != getLast ())
-			{
-				throw new RuntimeException ("Incorrect merge");
-			}
+			throw new RuntimeException ("Incorrect merge");
 		}
 		merge (childBranch);
 	}
@@ -179,11 +177,7 @@ public class RelationBranch implements Comparable<RelationBranch>
 				if (next == null)
 					break;
 				node.setNthChild (next, 0);
-				if (next.getParents ().length == 2 &&
-					next.getParents ()[1] == node)
-				{
-					next.swapParentOrder ();
-				}
+				next.moveParentToFront (node);
 				node = next;
 			}
 			if (list.size () != m_nodes.size ())

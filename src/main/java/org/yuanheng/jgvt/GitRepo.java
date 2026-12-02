@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,6 +30,8 @@ import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.diff.Edit;
+import org.eclipse.jgit.errors.IncorrectObjectTypeException;
+import org.eclipse.jgit.errors.MissingObjectException;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
@@ -140,10 +142,59 @@ public class GitRepo implements AutoCloseable
 		return new RevWalk (m_repo);
 	}
 
+	/**
+	 * Checks if a ref is part of the history to show: HEAD, local and
+	 * remote branches, and tags.  Other refs such as refs/stash (whose
+	 * commits are internal to git stash and can have three parents) and
+	 * refs/notes are not part of the project history.
+	 *
+	 * @param	name
+	 *			the full ref name
+	 * @return	true if the ref should be shown.
+	 */
+	public static boolean isHistoryRef (String name)
+	{
+		return Constants.HEAD.equals (name) ||
+			   name.startsWith (Constants.R_HEADS) ||
+			   name.startsWith (Constants.R_REMOTES) ||
+			   name.startsWith (Constants.R_TAGS);
+	}
+
 	public Iterable<RevCommit> getCommitLogs (File file) throws GitAPIException, IOException
 	{
 		fetch ();
-		LogCommand log = m_git.log ().all ().setMaxCount (Integer.MAX_VALUE);
+		LogCommand log = m_git.log ().setMaxCount (Integer.MAX_VALUE);
+		boolean hasStart = false;
+		try (RevWalk walk = new RevWalk (m_repo))
+		{
+			for (Ref ref : m_repo.getRefDatabase ().getRefs ())
+			{
+				if (!isHistoryRef (ref.getName ()))
+					continue;
+				if (!ref.isPeeled ())
+					ref = m_repo.getRefDatabase ().peel (ref);
+				ObjectId id = ref.getPeeledObjectId ();
+				if (id == null)
+					id = ref.getObjectId ();
+				if (id == null)
+					continue;
+				try
+				{
+					// only refs that point to commits (a tag may point to a
+					// tree or a blob).
+					log.add (walk.parseCommit (id));
+					hasStart = true;
+				}
+				catch (MissingObjectException | IncorrectObjectTypeException ex)
+				{
+				}
+			}
+		}
+		if (!hasStart)
+		{
+			// e.g. an empty repository
+			return new ArrayList<RevCommit> ();
+		}
 		if (file != null)
 		{
 			log.addPath (Utils.getRelativePath (file, m_root).toString ());
