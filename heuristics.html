@@ -1,0 +1,471 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Branch Discovery Heuristics &mdash; Java Git Version Tree 1.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Build" href="build.html" />
+    <link rel="prev" title="Export Graph" href="export.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="TOC.html" class="icon icon-home">
+            Java Git Version Tree
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="index.html">Java Git Version Tree</a></li>
+<li class="toctree-l1"><a class="reference internal" href="command.html">Command Line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Commits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="compare.html">Compare Commits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="zoom.html">Zoom</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Export Graph</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Branch Discovery Heuristics</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#terms">Terms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#reading-the-diagrams">Reading the Diagrams</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#phase-1-main-branch-and-segments">Phase 1: Main Branch and Segments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#phase-2-joining-segments">Phase 2: Joining Segments</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#single-child-1cm">Single Child (1CM)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#side-merge-single-child-sm1c">Side Merge, Single Child (SM1C)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#parent-side-branch-parent-psbp">Parent Side Branch Parent (PSBP)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#two-children-2cm">Two Children (2CM)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#multiple-children-mc">Multiple Children (MC)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#repeat-merge-rm">Repeat Merge (RM)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#merge-parent-mp">Merge Parent (MP)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#merge-pull-request-mpr">Merge Pull Request (MPR)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#merge-out-merge-in-momi">Merge Out, Merge In (MOMI)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#grand-parent-side-merge-gpsm">Grand Parent Side Merge (GPSM)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#two-children-one-merge-parent-tcomp">Two Children, One Merge Parent (TCOMP)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#parallel-parents-pp">Parallel Parents (PP)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trust-parent-0-tp0">Trust Parent 0 (TP0)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#diamond-merge-left-parent-dmlp-unsafe">Diamond Merge Left Parent (DMLP, unsafe)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#side-branch-merge-child-sbmc-unsafe">Side Branch Merge Child (SBMC, unsafe)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#swap-parents-longer-chain-splc-unsafe">Swap Parents, Longer Chain (SPLC, unsafe)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#diamond-swap-parents-two-long-chains-dsptlc-unsafe">Diamond Swap Parents, Two Long Chains (DSPTLC, unsafe)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#general-issues">General Issues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#correcting-a-wrong-guess">Correcting a Wrong Guess</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="build.html">Build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/coconut2015/jgvt">GitHub Repo</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="TOC.html">Java Git Version Tree</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="TOC.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Branch Discovery Heuristics</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/heuristics.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="branch-discovery-heuristics">
+<h1>Branch Discovery Heuristics<a class="headerlink" href="#branch-discovery-heuristics" title="Link to this heading"></a></h1>
+<p>Git does not record which branch a commit was made on.  A branch is only a
+movable pointer to its newest commit, and once a branch is merged or deleted,
+all that is left is the commit graph.  To draw a ClearCase style version tree,
+jgvt has to guess which commits belong together as one branch.  This page
+describes the rules it uses, why each rule makes sense, and where it can
+guess wrong.</p>
+<p>When jgvt guesses wrong, you can correct it; see <a class="reference internal" href="#correcting-a-wrong-guess">Correcting a Wrong Guess</a>.</p>
+<section id="terms">
+<h2>Terms<a class="headerlink" href="#terms" title="Link to this heading"></a></h2>
+<dl class="simple">
+<dt>Segment</dt><dd><p>A chain of commits that jgvt has put into the same branch so far.  Its
+<em>first</em> commit is the oldest and its <em>last</em> commit the newest.  Each
+segment is drawn in its own column.</p>
+</dd>
+<dt>Parent 0 and parent 1</dt><dd><p>A merge commit has two (or more) parents.  Parent 0 is the commit that
+was checked out when the merge was made; parent 1 is the commit that was
+merged in.  For a pull request merged on GitHub, parent 0 is the target
+branch (for example <code class="docutils literal notranslate"><span class="pre">master</span></code>) and parent 1 is the pull request branch.</p>
+</dd>
+<dt>Trust Parent 0</dt><dd><p>A preference, on by default.  When it is on, jgvt prefers to continue a
+branch through parent 0.</p>
+</dd>
+</dl>
+</section>
+<section id="reading-the-diagrams">
+<h2>Reading the Diagrams<a class="headerlink" href="#reading-the-diagrams" title="Link to this heading"></a></h2>
+<p>Each diagram shows a small commit graph before and after a rule is applied.</p>
+<ul class="simple">
+<li><p>Time runs downward: the oldest commit is at the top, as in jgvt’s default
+“Ordered Rows” layout.</p></li>
+<li><p>Each commit is colored by its segment.  Commits with the same color belong
+to the same branch.</p></li>
+<li><p>A solid arrow is a parent 0 link.  A dashed red arrow is a parent 1
+(merged in) link.</p></li>
+<li><p>The commit that the rule looks at has a thick outline.  In “After”, the
+link the rule joins is drawn thick and black.</p></li>
+</ul>
+</section>
+<section id="phase-1-main-branch-and-segments">
+<h2>Phase 1: Main Branch and Segments<a class="headerlink" href="#phase-1-main-branch-and-segments" title="Link to this heading"></a></h2>
+<p><strong>Main branch.</strong>  jgvt first picks the newest commit of the main branch.  It
+looks for these branches, local or remote, in this order:</p>
+<ol class="arabic simple">
+<li><p>the remote’s default branch, which a clone records as <code class="docutils literal notranslate"><span class="pre">origin/HEAD</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">master</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">main</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gh-pages</span></code>.</p></li>
+</ol>
+<p>When the local branch and the remote branch differ, the one with the newer
+commit is used.  If none of the branches exists, jgvt uses <code class="docutils literal notranslate"><span class="pre">HEAD</span></code>, and
+failing that, the newest commit.  From there it follows parent 0 down to the
+first commit of the repository.  These commits form the main branch, drawn in
+the leftmost column.</p>
+<p><strong>Segments.</strong>  It then walks the remaining commits, starting from merge
+commits and from commits without children (oldest first).  It keeps adding
+commits to a segment as long as there is no doubt: a commit with one parent
+whose parent has one child.  It stops at every merge and at every fork, which
+leaves many short segments.</p>
+<img alt="_images/initial.svg" src="_images/initial.svg" />
+<p><em>Justification.</em>  Following parent 0 from <code class="docutils literal notranslate"><span class="pre">master</span></code> is the most common way
+to define a main line (<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">log</span> <span class="pre">--first-parent</span></code> does the same).  Stopping
+at every merge and fork leaves the hard decisions to the rules of phase 2.</p>
+<p><em>Issues.</em></p>
+<ul>
+<li><p>The main branch is fixed here and is never revisited.  A “foxtrot” merge
+puts the wrong commits on the main line: someone merges <code class="docutils literal notranslate"><span class="pre">master</span></code> into
+their feature branch (for example with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">pull</span></code>), then pushes, and
+<code class="docutils literal notranslate"><span class="pre">master</span></code> fast-forwards to that merge.  <code class="docutils literal notranslate"><span class="pre">master</span></code>’s parent 0 chain now
+runs through the feature branch (<code class="docutils literal notranslate"><span class="pre">F1</span></code>, <code class="docutils literal notranslate"><span class="pre">F2</span></code>), and the real main line
+commit <code class="docutils literal notranslate"><span class="pre">B</span></code> appears as a side branch.</p>
+<img alt="_images/foxtrot.svg" src="_images/foxtrot.svg" />
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">develop</span></code> (git-flow) is not recognized, so in a git-flow repository the
+quiet <code class="docutils literal notranslate"><span class="pre">master</span></code> is drawn as the main branch.</p></li>
+<li><p>Other branch names (for example <code class="docutils literal notranslate"><span class="pre">release/1.2</span></code>) are not used to build
+segments; their newest commits are treated like any other leaf.</p></li>
+</ul>
+</section>
+<section id="phase-2-joining-segments">
+<h2>Phase 2: Joining Segments<a class="headerlink" href="#phase-2-joining-segments" title="Link to this heading"></a></h2>
+<p>The rules below join a segment to a parent or child segment.  Each rule looks
+at the ends of segments (the first commit and its parents, or the last commit
+and its children) and joins two segments when it recognizes a pattern.</p>
+<p>The rules run in rounds, in the order listed.  First only the <em>safe</em> rules
+run, round after round, until nothing changes.  Then the safe and the
+<em>unsafe</em> rules run together until nothing changes.  The short code after
+each name is what jgvt prints for the rule in its debug output.</p>
+<section id="single-child-1cm">
+<h3>Single Child (1CM)<a class="headerlink" href="#single-child-1cm" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment whose first commit has one parent, and that parent
+has no other child.</p>
+<p><strong>Does</strong> join the segment to its parent’s segment.</p>
+<img alt="_images/single_child.svg" src="_images/single_child.svg" />
+<p><em>Justification.</em>  Nothing else can continue the parent, so the two segments
+must be one branch.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="side-merge-single-child-sm1c">
+<h3>Side Merge, Single Child (SM1C)<a class="headerlink" href="#side-merge-single-child-sm1c" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit, where one parent is
+the last commit of its segment and has no other child, and the other parent
+is in the middle of its segment.</p>
+<p><strong>Does</strong> join the segment to the parent that ends its segment.  This can be
+either parent: the diagram shows parent 0, and the mirror case joins through
+parent 1.</p>
+<img alt="_images/side_merge_single_child.svg" src="_images/side_merge_single_child.svg" />
+<p><em>Justification.</em>  The branch of <code class="docutils literal notranslate"><span class="pre">Y2</span></code> already continues (to <code class="docutils literal notranslate"><span class="pre">Y3</span></code>), and a
+branch is a single chain, so <code class="docutils literal notranslate"><span class="pre">M</span></code> cannot continue <code class="docutils literal notranslate"><span class="pre">Y2</span></code>’s branch.  The
+parent that ends its segment is the only possible continuation.  For the
+same reason, joining through parent 1 in the mirror case does not go against
+Trust Parent 0: parent 0’s branch is already taken.  (Which of <code class="docutils literal notranslate"><span class="pre">Y2</span></code>’s
+children continues <code class="docutils literal notranslate"><span class="pre">Y2</span></code>’s branch, here <code class="docutils literal notranslate"><span class="pre">Y3</span></code>, was decided earlier, by
+other rules.)</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="parent-side-branch-parent-psbp">
+<h3>Parent Side Branch Parent (PSBP)<a class="headerlink" href="#parent-side-branch-parent-psbp" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit whose parent 1 is in
+the middle of its segment, and whose parent 0 has no other child that starts
+a segment.  Other children of parent 0 may already be part of other
+segments, such as <code class="docutils literal notranslate"><span class="pre">W</span></code> below.</p>
+<p><strong>Does</strong> join the segment to parent 0’s segment.  The mirror case (parent 1
+ends its segment, parent 0 is in the middle of its segment) joins through
+parent 1.</p>
+<img alt="_images/parent_side_branch_parent.svg" src="_images/parent_side_branch_parent.svg" />
+<p><em>Justification.</em>  The same reasoning as Side Merge, Single Child, extended to
+a parent 0 that was also merged elsewhere (<code class="docutils literal notranslate"><span class="pre">X2</span></code> into <code class="docutils literal notranslate"><span class="pre">W</span></code>).  In the mirror
+case, parent 0’s branch is already taken, so joining through parent 1 does
+not go against Trust Parent 0.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="two-children-2cm">
+<h3>Two Children (2CM)<a class="headerlink" href="#two-children-2cm" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment whose last commit has two children, both starting
+segments, where one child’s segment ends by merging into the other child’s
+segment.</p>
+<p><strong>Does</strong> join the segment to the child whose segment receives the merge.</p>
+<img alt="_images/two_children.svg" src="_images/two_children.svg" />
+<p><em>Justification.</em>  This is a branch that forks off and is merged back: the
+short side (<code class="docutils literal notranslate"><span class="pre">S1</span></code>, <code class="docutils literal notranslate"><span class="pre">S2</span></code>) returns to the line it came from, so the other
+child (<code class="docutils literal notranslate"><span class="pre">C1</span></code>) continues that line.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="multiple-children-mc">
+<h3>Multiple Children (MC)<a class="headerlink" href="#multiple-children-mc" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment whose last commit has three or more children, all
+starting segments, where more than half of the other child segments end by
+merging into the same sibling segment (2 of 3 children, 2 of 4, 3 of 5, and
+so on).  The children are checked in their order, so ties are always
+resolved the same way.</p>
+<p><strong>Does</strong> join the segment to that sibling.</p>
+<img alt="_images/multiple_children.svg" src="_images/multiple_children.svg" />
+<p><em>Justification.</em>  The same as Two Children: the line that the side branches
+return to is the continuation.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="repeat-merge-rm">
+<h3>Repeat Merge (RM)<a class="headerlink" href="#repeat-merge-rm" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment whose last commit has two children: one is already
+in the middle of another segment (a merge into another line), and the other
+starts a segment that later merges into that same line.</p>
+<p><strong>Does</strong> join the segment to the child that starts a segment.</p>
+<img alt="_images/repeat_merge.svg" src="_images/repeat_merge.svg" />
+<p><em>Justification.</em>  A branch merged into the main line more than once: the
+branch is merged at <code class="docutils literal notranslate"><span class="pre">M1</span></code>, keeps going (<code class="docutils literal notranslate"><span class="pre">L1</span></code>, <code class="docutils literal notranslate"><span class="pre">L2</span></code>), and is merged
+again at <code class="docutils literal notranslate"><span class="pre">M3</span></code>.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="merge-parent-mp">
+<h3>Merge Parent (MP)<a class="headerlink" href="#merge-parent-mp" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit and whose last
+commit has a single child, where one parent’s segment forked off the other
+parent’s segment, and the segment later merges back into the segment it
+forked from.</p>
+<p><strong>Does</strong> join the segment to the parent on the side branch.</p>
+<img alt="_images/merge_parent.svg" src="_images/merge_parent.svg" />
+<p><em>Justification.</em>  A side branch takes in the latest main line (<code class="docutils literal notranslate"><span class="pre">R2</span></code> merged
+into <code class="docutils literal notranslate"><span class="pre">B</span></code>) before it is merged back.  The merge commit <code class="docutils literal notranslate"><span class="pre">B</span></code> belongs to the
+side branch, not to the main line.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="merge-pull-request-mpr">
+<h3>Merge Pull Request (MPR)<a class="headerlink" href="#merge-pull-request-mpr" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit where both parents
+end their segments, and one parent’s segment forked off the other’s.</p>
+<p><strong>Does</strong> join the segment to the parent that the other forked off.  With
+Trust Parent 0 on, this is only done through parent 0.</p>
+<img alt="_images/merge_pull_request.svg" src="_images/merge_pull_request.svg" />
+<p><em>Justification.</em>  The usual pull request: a branch (<code class="docutils literal notranslate"><span class="pre">R1</span></code>, <code class="docutils literal notranslate"><span class="pre">R2</span></code>) forks
+off the main line and is merged back into it, so the merge continues the
+main line.</p>
+<p><em>Issues.</em>  Despite the name, the rule does not look at the commit message;
+it matches any merge of this shape.</p>
+</section>
+<section id="merge-out-merge-in-momi">
+<h3>Merge Out, Merge In (MOMI)<a class="headerlink" href="#merge-out-merge-in-momi" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit whose parent 0 ends
+its segment, where parent 0 was also merged earlier into the segment of
+parent 1.</p>
+<p><strong>Does</strong> join the segment to parent 0’s segment.</p>
+<img alt="_images/merge_out_merge_in.svg" src="_images/merge_out_merge_in.svg" />
+<p><em>Justification.</em>  Two branches exchange changes: <code class="docutils literal notranslate"><span class="pre">L2</span></code> is merged into
+<code class="docutils literal notranslate"><span class="pre">R</span></code>, then <code class="docutils literal notranslate"><span class="pre">R</span></code> is merged back into <code class="docutils literal notranslate"><span class="pre">L</span></code>.  The second merge continues
+<code class="docutils literal notranslate"><span class="pre">L</span></code>.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="grand-parent-side-merge-gpsm">
+<h3>Grand Parent Side Merge (GPSM)<a class="headerlink" href="#grand-parent-side-merge-gpsm" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit whose two parents’
+segments both come from the same commit <code class="docutils literal notranslate"><span class="pre">G</span></code>.  Parent 1 has no other child
+and its segment starts with an ordinary commit; parent 0 ends its segment,
+and its segment starts with a merge commit whose parent 0 is <code class="docutils literal notranslate"><span class="pre">G</span></code>.</p>
+<p><strong>Does</strong> join the segment to parent 0’s segment.</p>
+<img alt="_images/grand_parent_side_merge.svg" src="_images/grand_parent_side_merge.svg" />
+<p><em>Justification.</em>  Both sides fork from <code class="docutils literal notranslate"><span class="pre">G</span></code>.  The side that continued <code class="docutils literal notranslate"><span class="pre">G</span></code>
+through parent 0 (<code class="docutils literal notranslate"><span class="pre">L1</span></code>) is the line; the other side is a short branch
+merged back into it.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="two-children-one-merge-parent-tcomp">
+<h3>Two Children, One Merge Parent (TCOMP)<a class="headerlink" href="#two-children-one-merge-parent-tcomp" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment whose last commit has two children: one starts a
+segment and has only this parent, and the other is already in the middle of
+another segment.</p>
+<p><strong>Does</strong> join the segment to the child that starts a segment.</p>
+<img alt="_images/two_children_one_merge_parent.svg" src="_images/two_children_one_merge_parent.svg" />
+<p><em>Justification.</em>  The other child (<code class="docutils literal notranslate"><span class="pre">Y</span></code>) belongs to another branch, which
+merged <code class="docutils literal notranslate"><span class="pre">X2</span></code> in.  The free child is the only possible continuation.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="parallel-parents-pp">
+<h3>Parallel Parents (PP)<a class="headerlink" href="#parallel-parents-pp" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment whose last commit has two children, both starting
+segments: one is a merge that has this commit as parent 1 (and its parent 0
+ends a segment), and the other has only this parent.</p>
+<p><strong>Does</strong> join the segment to the child with a single parent.</p>
+<img alt="_images/parallel_parents.svg" src="_images/parallel_parents.svg" />
+<p><em>Justification.</em>  The merge <code class="docutils literal notranslate"><span class="pre">C1</span></code> continues its parent 0 (<code class="docutils literal notranslate"><span class="pre">P</span></code>); <code class="docutils literal notranslate"><span class="pre">X2</span></code>
+was only merged into it.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="trust-parent-0-tp0">
+<h3>Trust Parent 0 (TP0)<a class="headerlink" href="#trust-parent-0-tp0" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment whose last commit has exactly one child that starts
+a segment and has this commit as parent 0.</p>
+<p><strong>Does</strong> join the segment to that child.</p>
+<img alt="_images/trust_parent_0.svg" src="_images/trust_parent_0.svg" />
+<p><em>Justification.</em>  Git makes the checked-out branch parent 0 of a merge, so
+the child that has this commit as parent 0 is usually the same branch.</p>
+<p><em>Issues.</em>  This is the strongest evidence in most repositories, yet it is the
+last safe rule, so other rules decide first.</p>
+</section>
+<section id="diamond-merge-left-parent-dmlp-unsafe">
+<h3>Diamond Merge Left Parent (DMLP, unsafe)<a class="headerlink" href="#diamond-merge-left-parent-dmlp-unsafe" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit whose two parents
+have no other children, and whose parents’ segments both fork from the same
+commit <code class="docutils literal notranslate"><span class="pre">G</span></code>.</p>
+<p><strong>Does</strong> join the segment to parent 0’s segment.</p>
+<img alt="_images/diamond_merge_left_parent.svg" src="_images/diamond_merge_left_parent.svg" />
+<p><em>Justification.</em>  The two sides are symmetric, so there is no other evidence;
+parent 0 is the tie breaker.</p>
+<p><em>Issues.</em>  It is a guess, which is why it is an unsafe rule.</p>
+</section>
+<section id="side-branch-merge-child-sbmc-unsafe">
+<h3>Side Branch Merge Child (SBMC, unsafe)<a class="headerlink" href="#side-branch-merge-child-sbmc-unsafe" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit whose two parents
+end their segments and have no other children, where one parent’s segment
+forked off the middle of the other parent’s segment.</p>
+<p><strong>Does</strong> join the segment to the parent whose segment the other forked from.
+With Trust Parent 0 on, this is only done through parent 0.</p>
+<img alt="_images/side_branch_merge_child.svg" src="_images/side_branch_merge_child.svg" />
+<p><em>Justification.</em>  A branch that forks from the middle of a line (<code class="docutils literal notranslate"><span class="pre">R1</span></code> from
+<code class="docutils literal notranslate"><span class="pre">L1</span></code>) is a side branch; the merge continues the line.</p>
+<p><em>Issues.</em>  None known.</p>
+</section>
+<section id="swap-parents-longer-chain-splc-unsafe">
+<h3>Swap Parents, Longer Chain (SPLC, unsafe)<a class="headerlink" href="#swap-parents-longer-chain-splc-unsafe" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment of at least three commits whose first commit <code class="docutils literal notranslate"><span class="pre">F</span></code>
+forks off segment <code class="docutils literal notranslate"><span class="pre">P</span></code>, and whose second commit <code class="docutils literal notranslate"><span class="pre">S</span></code> is a merge with the
+last commit of <code class="docutils literal notranslate"><span class="pre">P</span></code> as parent 1.</p>
+<p><strong>Does</strong> split <code class="docutils literal notranslate"><span class="pre">F</span></code> off into its own segment and continue <code class="docutils literal notranslate"><span class="pre">P</span></code> through
+<code class="docutils literal notranslate"><span class="pre">S</span></code>, which makes <code class="docutils literal notranslate"><span class="pre">P</span></code>’s last commit parent 0 of <code class="docutils literal notranslate"><span class="pre">S</span></code> in the drawing.</p>
+<img alt="_images/swap_parents_longer_chain.svg" src="_images/swap_parents_longer_chain.svg" />
+<p><em>Justification.</em>  <code class="docutils literal notranslate"><span class="pre">F</span></code> is a single commit made on the side and merged into
+the line; the longer chain is the real branch.  This corrects merges whose
+parents are in the “wrong” order, such as foxtrot merges.</p>
+<p><em>Issues.</em>  It swaps parents even when Trust Parent 0 is on.</p>
+</section>
+<section id="diamond-swap-parents-two-long-chains-dsptlc-unsafe">
+<h3>Diamond Swap Parents, Two Long Chains (DSPTLC, unsafe)<a class="headerlink" href="#diamond-swap-parents-two-long-chains-dsptlc-unsafe" title="Link to this heading"></a></h3>
+<p><strong>Looks for</strong> a segment that starts with a merge commit whose two parents
+end their segments and whose parents’ segments both fork from the same
+commit <code class="docutils literal notranslate"><span class="pre">G</span></code>, where parent 0 has another child and parent 1 does not.</p>
+<p><strong>Does</strong> join the segment to parent 1’s segment, which makes parent 1 the
+parent 0 of the merge in the drawing.</p>
+<img alt="_images/diamond_swap_parents_two_long_chain.svg" src="_images/diamond_swap_parents_two_long_chain.svg" />
+<p><em>Justification.</em>  Parent 0’s branch continues elsewhere (<code class="docutils literal notranslate"><span class="pre">O</span></code>), so the merge
+is more likely the continuation of parent 1’s branch.</p>
+<p><em>Issues.</em>  It swaps parents even when Trust Parent 0 is on.</p>
+</section>
+</section>
+<section id="general-issues">
+<h2>General Issues<a class="headerlink" href="#general-issues" title="Link to this heading"></a></h2>
+<p>Besides the issues of each rule:</p>
+<ul class="simple">
+<li><p><strong>Local and greedy.</strong>  Each rule looks at a small pattern and joins at
+once; a join is never undone.  When two rules would decide differently,
+the one that runs first wins, not the one with more evidence.</p></li>
+<li><p><strong>Branch names are not used.</strong>  Branch names and merge messages (“Merge
+branch ‘X’ into Y”, “Merge pull request #N from user/X”) could tell which
+commits belong to which branch and could detect foxtrot merges, but they
+are not used.</p></li>
+<li><p><strong>Commit times.</strong>  Merges and leaves are processed in commit time order,
+which rebases and wrong clocks can change.</p></li>
+</ul>
+</section>
+<section id="correcting-a-wrong-guess">
+<h2>Correcting a Wrong Guess<a class="headerlink" href="#correcting-a-wrong-guess" title="Link to this heading"></a></h2>
+<p>Right click a commit in the graph and use <strong>Join branch</strong> to choose which
+parent the commit’s branch continues from.  jgvt applies such choices in
+phase 1, before any of its rules.</p>
+<p><strong>Graph &gt; Show edit list</strong> lists the choices, deletes them, and saves them to
+a <code class="docutils literal notranslate"><span class="pre">.jgvt</span></code> file, either in the <code class="docutils literal notranslate"><span class="pre">.git/jgvt</span></code> directory (private to your
+checkout) or at the root of the repository (to share it with everyone who
+uses the repository).  A saved list is applied each time the repository is
+loaded.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="export.html" class="btn btn-neutral float-left" title="Export Graph" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="build.html" class="btn btn-neutral float-right" title="Build" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2019-2026, Heng Yuan.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

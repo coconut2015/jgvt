@@ -1,0 +1,426 @@
+Branch Discovery Heuristics
+===========================
+
+Git does not record which branch a commit was made on.  A branch is only a
+movable pointer to its newest commit, and once a branch is merged or deleted,
+all that is left is the commit graph.  To draw a ClearCase style version tree,
+jgvt has to guess which commits belong together as one branch.  This page
+describes the rules it uses, why each rule makes sense, and where it can
+guess wrong.
+
+When jgvt guesses wrong, you can correct it; see `Correcting a Wrong Guess`_.
+
+Terms
+-----
+
+Segment
+    A chain of commits that jgvt has put into the same branch so far.  Its
+    *first* commit is the oldest and its *last* commit the newest.  Each
+    segment is drawn in its own column.
+
+Parent 0 and parent 1
+    A merge commit has two (or more) parents.  Parent 0 is the commit that
+    was checked out when the merge was made; parent 1 is the commit that was
+    merged in.  For a pull request merged on GitHub, parent 0 is the target
+    branch (for example ``master``) and parent 1 is the pull request branch.
+
+Trust Parent 0
+    A preference, on by default.  When it is on, jgvt prefers to continue a
+    branch through parent 0.
+
+Reading the Diagrams
+--------------------
+
+Each diagram shows a small commit graph before and after a rule is applied.
+
+* Time runs downward: the oldest commit is at the top, as in jgvt's default
+  "Ordered Rows" layout.
+* Each commit is colored by its segment.  Commits with the same color belong
+  to the same branch.
+* A solid arrow is a parent 0 link.  A dashed red arrow is a parent 1
+  (merged in) link.
+* The commit that the rule looks at has a thick outline.  In "After", the
+  link the rule joins is drawn thick and black.
+
+Phase 1: Main Branch and Segments
+---------------------------------
+
+**Main branch.**  jgvt first picks the newest commit of the main branch.  It
+looks for these branches, local or remote, in this order:
+
+1. the remote's default branch, which a clone records as ``origin/HEAD``;
+2. ``master``;
+3. ``main``;
+4. ``gh-pages``.
+
+When the local branch and the remote branch differ, the one with the newer
+commit is used.  If none of the branches exists, jgvt uses ``HEAD``, and
+failing that, the newest commit.  From there it follows parent 0 down to the
+first commit of the repository.  These commits form the main branch, drawn in
+the leftmost column.
+
+**Segments.**  It then walks the remaining commits, starting from merge
+commits and from commits without children (oldest first).  It keeps adding
+commits to a segment as long as there is no doubt: a commit with one parent
+whose parent has one child.  It stops at every merge and at every fork, which
+leaves many short segments.
+
+.. image:: _static/images/heuristics/initial.svg
+
+*Justification.*  Following parent 0 from ``master`` is the most common way
+to define a main line (``git log --first-parent`` does the same).  Stopping
+at every merge and fork leaves the hard decisions to the rules of phase 2.
+
+*Issues.*
+
+* The main branch is fixed here and is never revisited.  A "foxtrot" merge
+  puts the wrong commits on the main line: someone merges ``master`` into
+  their feature branch (for example with ``git pull``), then pushes, and
+  ``master`` fast-forwards to that merge.  ``master``'s parent 0 chain now
+  runs through the feature branch (``F1``, ``F2``), and the real main line
+  commit ``B`` appears as a side branch.
+
+  .. image:: _static/images/heuristics/foxtrot.svg
+
+* ``develop`` (git-flow) is not recognized, so in a git-flow repository the
+  quiet ``master`` is drawn as the main branch.
+* Other branch names (for example ``release/1.2``) are not used to build
+  segments; their newest commits are treated like any other leaf.
+
+Phase 2: Joining Segments
+-------------------------
+
+The rules below join a segment to a parent or child segment.  Each rule looks
+at the ends of segments (the first commit and its parents, or the last commit
+and its children) and joins two segments when it recognizes a pattern.
+
+The rules run in rounds, in the order listed.  First only the *safe* rules
+run, round after round, until nothing changes.  Then the safe and the
+*unsafe* rules run together until nothing changes.  The short code after
+each name is what jgvt prints for the rule in its debug output.
+
+Single Child (1CM)
+^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment whose first commit has one parent, and that parent
+has no other child.
+
+**Does** join the segment to its parent's segment.
+
+.. image:: _static/images/heuristics/single_child.svg
+
+*Justification.*  Nothing else can continue the parent, so the two segments
+must be one branch.
+
+*Issues.*  None known.
+
+Side Merge, Single Child (SM1C)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit, where one parent is
+the last commit of its segment and has no other child, and the other parent
+is in the middle of its segment.
+
+**Does** join the segment to the parent that ends its segment.  This can be
+either parent: the diagram shows parent 0, and the mirror case joins through
+parent 1.
+
+.. image:: _static/images/heuristics/side_merge_single_child.svg
+
+*Justification.*  The branch of ``Y2`` already continues (to ``Y3``), and a
+branch is a single chain, so ``M`` cannot continue ``Y2``'s branch.  The
+parent that ends its segment is the only possible continuation.  For the
+same reason, joining through parent 1 in the mirror case does not go against
+Trust Parent 0: parent 0's branch is already taken.  (Which of ``Y2``'s
+children continues ``Y2``'s branch, here ``Y3``, was decided earlier, by
+other rules.)
+
+*Issues.*  None known.
+
+Parent Side Branch Parent (PSBP)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit whose parent 1 is in
+the middle of its segment, and whose parent 0 has no other child that starts
+a segment.  Other children of parent 0 may already be part of other
+segments, such as ``W`` below.
+
+**Does** join the segment to parent 0's segment.  The mirror case (parent 1
+ends its segment, parent 0 is in the middle of its segment) joins through
+parent 1.
+
+.. image:: _static/images/heuristics/parent_side_branch_parent.svg
+
+*Justification.*  The same reasoning as Side Merge, Single Child, extended to
+a parent 0 that was also merged elsewhere (``X2`` into ``W``).  In the mirror
+case, parent 0's branch is already taken, so joining through parent 1 does
+not go against Trust Parent 0.
+
+*Issues.*  None known.
+
+Two Children (2CM)
+^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment whose last commit has two children, both starting
+segments, where one child's segment ends by merging into the other child's
+segment.
+
+**Does** join the segment to the child whose segment receives the merge.
+
+.. image:: _static/images/heuristics/two_children.svg
+
+*Justification.*  This is a branch that forks off and is merged back: the
+short side (``S1``, ``S2``) returns to the line it came from, so the other
+child (``C1``) continues that line.
+
+*Issues.*  None known.
+
+Multiple Children (MC)
+^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment whose last commit has three or more children, all
+starting segments, where more than half of the other child segments end by
+merging into the same sibling segment (2 of 3 children, 2 of 4, 3 of 5, and
+so on).  The children are checked in their order, so ties are always
+resolved the same way.
+
+**Does** join the segment to that sibling.
+
+.. image:: _static/images/heuristics/multiple_children.svg
+
+*Justification.*  The same as Two Children: the line that the side branches
+return to is the continuation.
+
+*Issues.*  None known.
+
+Repeat Merge (RM)
+^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment whose last commit has two children: one is already
+in the middle of another segment (a merge into another line), and the other
+starts a segment that later merges into that same line.
+
+**Does** join the segment to the child that starts a segment.
+
+.. image:: _static/images/heuristics/repeat_merge.svg
+
+*Justification.*  A branch merged into the main line more than once: the
+branch is merged at ``M1``, keeps going (``L1``, ``L2``), and is merged
+again at ``M3``.
+
+*Issues.*  None known.
+
+Merge Parent (MP)
+^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit and whose last
+commit has a single child, where one parent's segment forked off the other
+parent's segment, and the segment later merges back into the segment it
+forked from.
+
+**Does** join the segment to the parent on the side branch.
+
+.. image:: _static/images/heuristics/merge_parent.svg
+
+*Justification.*  A side branch takes in the latest main line (``R2`` merged
+into ``B``) before it is merged back.  The merge commit ``B`` belongs to the
+side branch, not to the main line.
+
+*Issues.*  None known.
+
+Merge Pull Request (MPR)
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit where both parents
+end their segments, and one parent's segment forked off the other's.
+
+**Does** join the segment to the parent that the other forked off.  With
+Trust Parent 0 on, this is only done through parent 0.
+
+.. image:: _static/images/heuristics/merge_pull_request.svg
+
+*Justification.*  The usual pull request: a branch (``R1``, ``R2``) forks
+off the main line and is merged back into it, so the merge continues the
+main line.
+
+*Issues.*  Despite the name, the rule does not look at the commit message;
+it matches any merge of this shape.
+
+Merge Out, Merge In (MOMI)
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit whose parent 0 ends
+its segment, where parent 0 was also merged earlier into the segment of
+parent 1.
+
+**Does** join the segment to parent 0's segment.
+
+.. image:: _static/images/heuristics/merge_out_merge_in.svg
+
+*Justification.*  Two branches exchange changes: ``L2`` is merged into
+``R``, then ``R`` is merged back into ``L``.  The second merge continues
+``L``.
+
+*Issues.*  None known.
+
+Grand Parent Side Merge (GPSM)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit whose two parents'
+segments both come from the same commit ``G``.  Parent 1 has no other child
+and its segment starts with an ordinary commit; parent 0 ends its segment,
+and its segment starts with a merge commit whose parent 0 is ``G``.
+
+**Does** join the segment to parent 0's segment.
+
+.. image:: _static/images/heuristics/grand_parent_side_merge.svg
+
+*Justification.*  Both sides fork from ``G``.  The side that continued ``G``
+through parent 0 (``L1``) is the line; the other side is a short branch
+merged back into it.
+
+*Issues.*  None known.
+
+Two Children, One Merge Parent (TCOMP)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment whose last commit has two children: one starts a
+segment and has only this parent, and the other is already in the middle of
+another segment.
+
+**Does** join the segment to the child that starts a segment.
+
+.. image:: _static/images/heuristics/two_children_one_merge_parent.svg
+
+*Justification.*  The other child (``Y``) belongs to another branch, which
+merged ``X2`` in.  The free child is the only possible continuation.
+
+*Issues.*  None known.
+
+Parallel Parents (PP)
+^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment whose last commit has two children, both starting
+segments: one is a merge that has this commit as parent 1 (and its parent 0
+ends a segment), and the other has only this parent.
+
+**Does** join the segment to the child with a single parent.
+
+.. image:: _static/images/heuristics/parallel_parents.svg
+
+*Justification.*  The merge ``C1`` continues its parent 0 (``P``); ``X2``
+was only merged into it.
+
+*Issues.*  None known.
+
+Trust Parent 0 (TP0)
+^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment whose last commit has exactly one child that starts
+a segment and has this commit as parent 0.
+
+**Does** join the segment to that child.
+
+.. image:: _static/images/heuristics/trust_parent_0.svg
+
+*Justification.*  Git makes the checked-out branch parent 0 of a merge, so
+the child that has this commit as parent 0 is usually the same branch.
+
+*Issues.*  This is the strongest evidence in most repositories, yet it is the
+last safe rule, so other rules decide first.
+
+Diamond Merge Left Parent (DMLP, unsafe)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit whose two parents
+have no other children, and whose parents' segments both fork from the same
+commit ``G``.
+
+**Does** join the segment to parent 0's segment.
+
+.. image:: _static/images/heuristics/diamond_merge_left_parent.svg
+
+*Justification.*  The two sides are symmetric, so there is no other evidence;
+parent 0 is the tie breaker.
+
+*Issues.*  It is a guess, which is why it is an unsafe rule.
+
+Side Branch Merge Child (SBMC, unsafe)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit whose two parents
+end their segments and have no other children, where one parent's segment
+forked off the middle of the other parent's segment.
+
+**Does** join the segment to the parent whose segment the other forked from.
+With Trust Parent 0 on, this is only done through parent 0.
+
+.. image:: _static/images/heuristics/side_branch_merge_child.svg
+
+*Justification.*  A branch that forks from the middle of a line (``R1`` from
+``L1``) is a side branch; the merge continues the line.
+
+*Issues.*  None known.
+
+Swap Parents, Longer Chain (SPLC, unsafe)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment of at least three commits whose first commit ``F``
+forks off segment ``P``, and whose second commit ``S`` is a merge with the
+last commit of ``P`` as parent 1.
+
+**Does** split ``F`` off into its own segment and continue ``P`` through
+``S``, which makes ``P``'s last commit parent 0 of ``S`` in the drawing.
+
+.. image:: _static/images/heuristics/swap_parents_longer_chain.svg
+
+*Justification.*  ``F`` is a single commit made on the side and merged into
+the line; the longer chain is the real branch.  This corrects merges whose
+parents are in the "wrong" order, such as foxtrot merges.
+
+*Issues.*  It swaps parents even when Trust Parent 0 is on.
+
+Diamond Swap Parents, Two Long Chains (DSPTLC, unsafe)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**Looks for** a segment that starts with a merge commit whose two parents
+end their segments and whose parents' segments both fork from the same
+commit ``G``, where parent 0 has another child and parent 1 does not.
+
+**Does** join the segment to parent 1's segment, which makes parent 1 the
+parent 0 of the merge in the drawing.
+
+.. image:: _static/images/heuristics/diamond_swap_parents_two_long_chain.svg
+
+*Justification.*  Parent 0's branch continues elsewhere (``O``), so the merge
+is more likely the continuation of parent 1's branch.
+
+*Issues.*  It swaps parents even when Trust Parent 0 is on.
+
+General Issues
+--------------
+
+Besides the issues of each rule:
+
+* **Local and greedy.**  Each rule looks at a small pattern and joins at
+  once; a join is never undone.  When two rules would decide differently,
+  the one that runs first wins, not the one with more evidence.
+* **Branch names are not used.**  Branch names and merge messages ("Merge
+  branch 'X' into Y", "Merge pull request #N from user/X") could tell which
+  commits belong to which branch and could detect foxtrot merges, but they
+  are not used.
+* **Commit times.**  Merges and leaves are processed in commit time order,
+  which rebases and wrong clocks can change.
+
+Correcting a Wrong Guess
+------------------------
+
+Right click a commit in the graph and use **Join branch** to choose which
+parent the commit's branch continues from.  jgvt applies such choices in
+phase 1, before any of its rules.
+
+**Graph > Show edit list** lists the choices, deletes them, and saves them to
+a ``.jgvt`` file, either in the ``.git/jgvt`` directory (private to your
+checkout) or at the root of the repository (to share it with everyone who
+uses the repository).  A saved list is applied each time the repository is
+loaded.

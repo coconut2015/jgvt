@@ -9,6 +9,7 @@ Table of Contents
 	compare
 	zoom
 	export
+	heuristics
 	build
 	license
 	GitHub Repo <https://github.com/coconut2015/jgvt>
