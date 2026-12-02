@@ -103,6 +103,19 @@
 		</dependency>
 	</dependencies>
 	<build>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+			</resource>
+			<!-- the license, shown from the About dialog -->
+			<resource>
+				<directory>${project.basedir}</directory>
+				<includes>
+					<include>LICENSE.txt</include>
+				</includes>
+				<targetPath>META-INF/jgvt</targetPath>
+			</resource>
+		</resources>
 		<plugins>
 			<!--
 			  Require Maven 3.6.3+ (needed by the plugins below) and Java 8+.
