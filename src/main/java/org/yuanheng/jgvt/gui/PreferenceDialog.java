@@ -47,6 +47,8 @@ class PreferenceDialog extends JDialog
 	private JCheckBox m_leftOnlyInput;
 	private JCheckBox m_autoFetchInput;
 	private JCheckBox m_orderedRowsInput;
+	private JComboBox<Theme.Choice> m_themeInput;
+	private boolean m_themeChanged;
 	private JComboBox<String> m_saveToInput;
 
 	private Action m_restoreDefaultsAction = new AbstractAction ("Restore Defaults")
@@ -64,6 +66,7 @@ class PreferenceDialog extends JDialog
 			m_leftOnlyInput.setSelected (Defaults.LEFT_ONLY);
 			m_autoFetchInput.setSelected (Defaults.AUTO_FETCH);
 			m_orderedRowsInput.setSelected (Defaults.ORDERED_ROWS);
+			m_themeInput.setSelectedItem (Theme.Choice.find (Defaults.THEME));
 		}
 	};
 
@@ -76,6 +79,11 @@ class PreferenceDialog extends JDialog
 		{
 			boolean changed = storePreference ();
 			dispose ();
+			if (m_themeChanged)
+			{
+				final String theme = Main.pref.getTheme ();
+				SwingUtilities.invokeLater (() -> { Theme.change (theme); });
+			}
 			if (changed)
 			{
 				SwingUtilities.invokeLater (() -> { m_controller.refresh (); });
@@ -108,7 +116,7 @@ class PreferenceDialog extends JDialog
 
 		FormBuilder builder = FormBuilder.create ()
 				.columns("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
-				.rows("pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref");
+				.rows("pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref");
 
 		{
 			builder.add ("SHA1 Abbreviation Length:").xy (1, 1);
@@ -167,9 +175,15 @@ class PreferenceDialog extends JDialog
 		}
 
 		{
-			builder.add ("Save to:").xy (1, 13);
+			builder.add ("Theme:").xy (1, 13);
+			m_themeInput = new JComboBox<Theme.Choice> (Theme.Choice.values ());
+			builder.add (m_themeInput).xy (3, 13);
+		}
+
+		{
+			builder.add ("Save to:").xy (1, 15);
 			m_saveToInput = new JComboBox<String> (SAVE_STRINGS);
-			builder.add (m_saveToInput).xy (3, 13);
+			builder.add (m_saveToInput).xy (3, 15);
 		}
 
 		contentPane.add (builder.getPanel (), BorderLayout.CENTER);
@@ -203,6 +217,7 @@ class PreferenceDialog extends JDialog
 		m_leftOnlyInput.setSelected (Main.pref.getLeftOnly ());
 		m_autoFetchInput.setSelected (Main.pref.getAutoFetch ());
 		m_orderedRowsInput.setSelected (Main.pref.getOrderedRows ());
+		m_themeInput.setSelectedItem (Theme.Choice.find (Main.pref.getTheme ()));
 	}
 
 	private boolean save (Preference pref, int index)
@@ -237,6 +252,8 @@ class PreferenceDialog extends JDialog
 		changed |= Main.pref.setStartY (((Number)m_startYInput.getValue ()).doubleValue ());
 		changed |= Main.pref.setLeftOnly (m_leftOnlyInput.isSelected ());
 		changed |= Main.pref.setOrderedRows (m_orderedRowsInput.isSelected ());
+		// the theme does not change the graph layout; it is applied separately
+		m_themeChanged = Main.pref.setTheme (((Theme.Choice) m_themeInput.getSelectedItem ()).getName ());
 		// does not change the graph, so it does not count as a change
 		Main.pref.setAutoFetch (m_autoFetchInput.isSelected ());
 

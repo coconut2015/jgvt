@@ -1,0 +1,105 @@
+<style type="text/css"><!--
+body
+{
+	font-family: helvetica, arial, sans-serif;
+	background-color: #2b2b2b;
+	font-size: 12pt;
+	color : #bbbbbb;
+}
+table.info
+{
+	border-collapse: collapse;
+	border-spacing: 0px;
+	border: 1px solid gray;
+	padding: 0px;
+}
+.subject
+{
+	border: 1px solid #555555;
+	background: #3c3f41;
+	padding: 1pt;
+}
+.value
+{
+	border: 1px solid #555555;
+	padding: 1pt;
+	width: 100%;
+}
+.commit
+{
+	display: inline-block;
+    border-radius: 12px;
+    padding: 2px 12px 2px 12px;
+    color: #8ab4f8;
+}
+.launch
+{
+	display: inline-block;
+	text-decoration: none;
+	color: white;
+	font-weight: bold;
+	background-color: #538fbe;
+}
+table.diff
+{
+	border-collapse: collapse;
+	border-spacing: 0px;
+	border: 1px solid gray;
+	padding: 0px;
+}
+.linehunk
+{
+	text-align: right;
+	background-color: #2d3a4f;
+}
+.hunk
+{
+	font-family: Mono, Monospace;
+	color: #9aa5b1;
+	background-color: #253041;
+}
+.linecontext
+{
+	text-align: right;
+	color: #6b6e70;
+	background-color: #2b2b2b;
+}
+.context
+{
+	font-family: Mono, Monospace;
+	white-space: pre;
+	background-color: #2b2b2b;
+}
+.lineremoved
+{
+	text-align: right;
+	color: #9a8080;
+	background-color: #5a2e33;
+}
+.removed
+{
+	font-family: Mono, Monospace;
+	white-space: pre;
+	background-color: #45292c;
+}
+.lineadded
+{
+	text-align: right;
+	color: #80a088;
+	background-color: #2b4a33;
+}
+.added
+{
+	font-family: Mono, Monospace;
+	white-space: pre;
+	background-color: #263c2c;
+}
+pre
+{
+	margin: 0;
+}
+a
+{
+	color: #8ab4f8;
+}
+--></style>

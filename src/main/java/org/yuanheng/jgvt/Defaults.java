@@ -92,6 +92,11 @@ public class Defaults
 	public final static boolean ORDERED_ROWS = true;
 
 	/**
+	 * The look and feel theme (see org.yuanheng.jgvt.gui.Theme).
+	 */
+	public final static String THEME = "Light";
+
+	/**
 	 * Change tree's added font color
 	 */
 	public final static Color COLOR_ADDED = new Color (36, 159, 64);

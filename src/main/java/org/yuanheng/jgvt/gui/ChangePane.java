@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,7 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
 import java.util.List;
 
+import javax.swing.SwingUtilities;
 import javax.swing.JEditorPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -43,6 +44,8 @@ class ChangePane extends JPanel
 	private final Controller m_controller;
 	private ChangeTree m_changeTree;
 	private JEditorPane m_msgPane;
+	/** the node whose HTML is shown. */
+	private ChangeTreeNode m_shownNode;
 
 	private final ListSelectionListener m_selectListener = new ListSelectionListener ()
 	{
@@ -51,12 +54,7 @@ class ChangePane extends JPanel
 		{
 			if (e.getValueIsAdjusting ())
 				return;
-			String html = m_changeTree.getSelectedNodeHtml (m_controller);
-			if (html != null)
-			{
-				m_msgPane.setText (html);
-				m_msgPane.setCaretPosition (0);
-			}
+			showSelectedHtml ();
 		}
 	};
 
@@ -84,6 +82,45 @@ class ChangePane extends JPanel
 		splitPane.setResizeWeight (0.5);
 		add (splitPane, BorderLayout.CENTER);
 		m_changeTree.getSelectionModel ().addListSelectionListener (m_selectListener);
+	}
+
+	private void showSelectedHtml ()
+	{
+		ChangeTreeNode node = m_changeTree.getSelectedNode ();
+		if (node != null)
+		{
+			m_shownNode = node;
+			showHtml (node);
+		}
+	}
+
+	private void showHtml (ChangeTreeNode node)
+	{
+		String html = node.getHtml (m_controller);
+		if (html != null)
+		{
+			m_msgPane.setText (html);
+			m_msgPane.setCaretPosition (0);
+		}
+	}
+
+	/**
+	 * Re-renders the HTML with the style sheet of a new theme.
+	 */
+	@Override
+	public void updateUI ()
+	{
+		super.updateUI ();
+		// Called by the JPanel constructor before the fields are set.  The
+		// node is remembered since the selection does not persist.
+		if (m_msgPane != null)
+		{
+			SwingUtilities.invokeLater (() ->
+			{
+				if (m_shownNode != null)
+					showHtml (m_shownNode);
+			});
+		}
 	}
 
 	private void createHtmlPane ()

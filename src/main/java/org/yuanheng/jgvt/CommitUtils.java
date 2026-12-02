@@ -30,6 +30,7 @@ import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.PersonIdent;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.yuanheng.jgvt.gui.Theme;
 import org.yuanheng.jgvt.relation.RelationNode;
 
 /**
@@ -46,18 +47,27 @@ public class CommitUtils
 	public final static int TOOLTIP_COMMITTER_TS = 0x08;
 	public final static int TOOLTIP_MESSAGE = 0x10;
 	public final static int TOOLTIP_ALL = 0xFFFFFFFF;
-	private static String CSS;
+	private final static String CSS_LIGHT = loadCss ("META-INF/jgvt/jgvt.css");
+	private final static String CSS_DARK = loadCss ("META-INF/jgvt/jgvt-dark.css");
 
-	static
+	private static String loadCss (String resource)
 	{
 		try
 		{
-			CSS = Utils.getString (ClassLoader.getSystemResourceAsStream ("META-INF/jgvt/jgvt.css"));
+			return Utils.getString (ClassLoader.getSystemResourceAsStream (resource));
 		}
-		catch (IOException ex)
+		catch (IOException | RuntimeException ex)
 		{
-			CSS = "";
+			return "";
 		}
+	}
+
+	/**
+	 * @return	the style sheet for the current theme.
+	 */
+	private static String getCss ()
+	{
+		return Theme.isDark () ? CSS_DARK : CSS_LIGHT;
 	}
 
 	public static String getName (ObjectId id)
@@ -81,7 +91,7 @@ public class CommitUtils
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append ("Author: " + authorIdent.getName () + " &lt;<a href=\"mailto:" + authorIdent.getEmailAddress () + "\">" + authorIdent.getEmailAddress () + "</a>&gt;");
+			builder.append ("Author: " + getPersonHtml (authorIdent));
 		}
 		if ((flag & TOOLTIP_AUTHOR_TS) != 0)
 		{
@@ -97,7 +107,7 @@ public class CommitUtils
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append ("Committer: " + authorIdent.getName () + " &lt;<a href=\"mailto:" + committerIdent.getEmailAddress () + "\">" + committerIdent.getEmailAddress () + "</a>&gt;");
+			builder.append ("Committer: " + getPersonHtml (committerIdent));
 		}
 		if ((flag & TOOLTIP_COMMITTER_TS) != 0)
 		{
@@ -112,7 +122,7 @@ public class CommitUtils
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append (commit.getFullMessage ());
+			builder.append (escapeHtmlLines (commit.getFullMessage ()));
 		}
 		builder.append ("</html>");
 		return builder.toString ();
@@ -193,6 +203,63 @@ public class CommitUtils
 		return builder.toString ();
 	}
 
+	/**
+	 * Escapes text for HTML so that it is shown as is: &amp;, &lt;, &gt; and
+	 * double quotes.
+	 */
+	public static String escapeHtml (String text)
+	{
+		if (text == null)
+			return "";
+		StringBuilder builder = new StringBuilder (text.length () + 16);
+		for (int i = 0; i < text.length (); ++i)
+		{
+			char c = text.charAt (i);
+			switch (c)
+			{
+				case '&':
+					builder.append ("&amp;");
+					break;
+				case '<':
+					builder.append ("&lt;");
+					break;
+				case '>':
+					builder.append ("&gt;");
+					break;
+				case '"':
+					builder.append ("&quot;");
+					break;
+				default:
+					builder.append (c);
+			}
+		}
+		return builder.toString ();
+	}
+
+	/**
+	 * Escapes multi-line text (e.g. a commit message) for HTML, keeping its
+	 * line breaks.
+	 */
+	public static String escapeHtmlLines (String text)
+	{
+		if (text == null)
+			return "";
+		String escaped = escapeHtml (text.replace ("\r\n", "\n").replace ('\r', '\n'));
+		// drop the trailing line breaks of the message
+		while (escaped.endsWith ("\n"))
+			escaped = escaped.substring (0, escaped.length () - 1);
+		return escaped.replace ("\n", "<br/>");
+	}
+
+	/**
+	 * @return	"Name &lt;email&gt;" as HTML with a mailto link.
+	 */
+	private static String getPersonHtml (PersonIdent ident)
+	{
+		String email = escapeHtml (ident.getEmailAddress ());
+		return escapeHtml (ident.getName ()) + " &lt;<a href=\"mailto:" + email + "\">" + email + "</a>&gt;";
+	}
+
 	private static String getHeader (String str)
 	{
 		return "<td class=\"subject\">" + str + "</td>";
@@ -237,7 +304,7 @@ public class CommitUtils
 		StringBuilder subBuilder;
 		RevCommit commit = node.getCommit ();
 		StringBuilder builder = new StringBuilder ().append ("<html>");
-		builder.append ("<head>").append (CSS);
+		builder.append ("<head>").append (getCss ());
 		builder.append ("<body><table class=\"info\">");
 
 		builder.append ("<tr>");
@@ -264,7 +331,7 @@ public class CommitUtils
 		PersonIdent authorIdent = commit.getAuthorIdent();
 		builder.append ("<tr>");
 		builder.append (getHeader ("Author"));
-		builder.append (getValue (authorIdent.getName () + " &lt;<a href=\"mailto:" + authorIdent.getEmailAddress () + "\">" + authorIdent.getEmailAddress () + "</a>&gt;"));
+		builder.append (getValue (getPersonHtml (authorIdent)));
 		builder.append ("</tr>");
 		builder.append ("<tr>");
 		builder.append (getHeader ("Time"));
@@ -274,7 +341,7 @@ public class CommitUtils
 		PersonIdent committerIdent = commit.getCommitterIdent ();
 		builder.append ("<tr>");
 		builder.append (getHeader ("Committer"));
-		builder.append (getValue (committerIdent.getName () + " &lt;<a href=\"mailto:" + committerIdent.getEmailAddress () + "\">" + committerIdent.getEmailAddress () + "</a>&gt;"));
+		builder.append (getValue (getPersonHtml (committerIdent)));
 		builder.append ("</tr>");
 		builder.append ("<tr>");
 		builder.append (getHeader ("Time"));
@@ -313,7 +380,7 @@ public class CommitUtils
 
 		builder.append ("<tr>");
 		builder.append (getHeader ("Message"));
-		builder.append (getValue (commit.getFullMessage ()));
+		builder.append (getValue (escapeHtmlLines (commit.getFullMessage ())));
 		builder.append ("</tr>");
 /*
 		builder.append ("<tr>");
@@ -328,7 +395,7 @@ public class CommitUtils
 	public static String getComment (RelationNode n1, RelationNode n2)
 	{
 		StringBuilder builder = new StringBuilder ().append ("<html>");
-		builder.append ("<head>").append (CSS);
+		builder.append ("<head>").append (getCss ());
 		builder.append ("<body><table class=\"info\">");
 		builder.append ("<tr>");
 		builder.append (getHeader ("Commit 1 SHA-1"));
@@ -351,7 +418,7 @@ public class CommitUtils
 	public static String getComment (RevCommit c1, RevCommit c2, ChangeInfo changeInfo, GitRepo gitRepo)
 	{
 		StringBuilder builder = new StringBuilder ().append ("<html>");
-		builder.append ("<head>").append (CSS);
+		builder.append ("<head>").append (getCss ());
 		builder.append ("<body><table class=\"info\">");
 		builder.append ("<tr>");
 		DiffEntry entry = changeInfo.getDiffEntry ();
@@ -360,14 +427,14 @@ public class CommitUtils
 		switch (entry.getChangeType ())
 		{
 			case RENAME:
-				builder.append (getValue (entry.getOldPath () + " -> " + entry.getNewPath ()));
+				builder.append (getValue (escapeHtml (entry.getOldPath () + " -> " + entry.getNewPath ())));
 				break;
 			case DELETE:
-				builder.append (getValue (entry.getOldPath ()));
+				builder.append (getValue (escapeHtml (entry.getOldPath ())));
 				break;
 			default:
 				path = entry.getNewPath ();
-				builder.append (getValue (path));
+				builder.append (getValue (escapeHtml (path)));
 				break;
 		}
 		builder.append ("</tr>");

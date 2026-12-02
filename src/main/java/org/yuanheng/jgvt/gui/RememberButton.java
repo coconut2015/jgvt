@@ -15,7 +15,6 @@
  */
 package org.yuanheng.jgvt.gui;
 
-import java.awt.Color;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -25,6 +24,7 @@ import javax.swing.JToolTip;
 
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.gui.graph.GVTPalette;
 import org.yuanheng.jgvt.relation.RelationNode;
 
 /**
@@ -45,7 +45,6 @@ class RememberButton extends JButton
 		setBorder (BorderFactory.createEmptyBorder ());
 		m_controller = controller;
 		setOpaque (true);
-		setBackground (new Color (0xa0c8f0));
 		setEnabled (false);
 
 		addActionListener(new ActionListener ()
@@ -65,6 +64,18 @@ class RememberButton extends JButton
 	public JToolTip createToolTip ()
 	{
 		return new WrappingToolTip (this);
+	}
+
+	/**
+	 * Uses the commit box colors of the graph, for the current theme.
+	 */
+	@Override
+	public void updateUI ()
+	{
+		super.updateUI ();
+		GVTPalette palette = GVTPalette.current ();
+		setBackground (palette.vertexFill);
+		setForeground (palette.vertexFont);
 	}
 
 	public void setNode (RelationNode node)

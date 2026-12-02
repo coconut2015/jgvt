@@ -84,10 +84,11 @@
 			<artifactId>jgoodies-forms</artifactId>
 			<version>1.9.0</version>
 		</dependency>
+		<!-- look and feel themes; 3.x still runs on Java 8 -->
 		<dependency>
-			<groupId>com.jgoodies</groupId>
-			<artifactId>jgoodies-looks</artifactId>
-			<version>2.7.0</version>
+			<groupId>com.formdev</groupId>
+			<artifactId>flatlaf</artifactId>
+			<version>3.8</version>
 		</dependency>
 		<dependency>
 			<groupId>commons-cli</groupId>

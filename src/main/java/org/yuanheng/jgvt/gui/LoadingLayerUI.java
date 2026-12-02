@@ -32,6 +32,7 @@ import javax.swing.UIManager;
 import javax.swing.plaf.LayerUI;
 
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.gui.graph.GVTPalette;
 
 /**
  * Covers the graph panel while a repository is being loaded: the panel is
@@ -220,22 +221,23 @@ class LoadingLayerUI extends LayerUI<JComponent> implements ActionListener
 			g2.setRenderingHint (RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setRenderingHint (RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-			// dim the graph
-			g2.setColor (new Color (255, 255, 255, 190));
+			// dim the graph with its own background color
+			Color background = GVTPalette.current ().background;
+			g2.setColor (new Color (background.getRed (), background.getGreen (), background.getBlue (), 190));
 			g2.fillRect (0, 0, w, h);
 
 			int bx = (w - BOX_WIDTH) / 2;
 			int by = (h - BOX_HEIGHT) / 2;
 			RoundRectangle2D box = new RoundRectangle2D.Double (bx, by, BOX_WIDTH, BOX_HEIGHT, 12, 12);
-			g2.setColor (Color.WHITE);
+			g2.setColor (uiColor ("Panel.background", Color.WHITE));
 			g2.fill (box);
-			g2.setColor (new Color (0xa0c8f0));
+			g2.setColor (GVTPalette.current ().vertexFill);
 			g2.draw (box);
 
 			Font font = UIManager.getFont ("Label.font");
 			if (font == null)
 				font = new Font (Font.SANS_SERIF, Font.PLAIN, 12);
-			Color fg = new Color (0x333333);
+			Color fg = uiColor ("Label.foreground", new Color (0x333333));
 
 			// title and task
 			g2.setColor (fg);
@@ -250,9 +252,9 @@ class LoadingLayerUI extends LayerUI<JComponent> implements ActionListener
 			int barY = by + 68;
 			int barW = BOX_WIDTH - 48;
 			int barH = 10;
-			g2.setColor (new Color (0xe8eef5));
+			g2.setColor (uiColor ("ProgressBar.background", new Color (0xe8eef5)));
 			g2.fillRoundRect (barX, barY, barW, barH, barH, barH);
-			g2.setColor (new Color (0x4a90d9));
+			g2.setColor (uiColor ("ProgressBar.foreground", new Color (0x4a90d9)));
 			if (state != null && state.total > 0)
 			{
 				int fill = (int)((long)barW * Math.min (state.done, state.total) / state.total);
@@ -273,6 +275,12 @@ class LoadingLayerUI extends LayerUI<JComponent> implements ActionListener
 		{
 			g2.dispose ();
 		}
+	}
+
+	private static Color uiColor (String key, Color fallback)
+	{
+		Color color = UIManager.getColor (key);
+		return color == null ? fallback : color;
 	}
 
 	private static void drawCentered (Graphics2D g2, String text, int boxX, int baseline)

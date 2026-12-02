@@ -100,7 +100,7 @@ public class GVTGraphComponent extends JScrollPane
 
 		JViewport viewport = getViewport ();
 		viewport.setOpaque (true);
-		viewport.setBackground (GVTGraph.COLOR_BACKGROUND);
+		viewport.setBackground (GVTPalette.current ().background);
 		// blitting is the fastest way to scroll.
 		viewport.setScrollMode (JViewport.BLIT_SCROLL_MODE);
 
@@ -108,6 +108,18 @@ public class GVTGraphComponent extends JScrollPane
 
 		graph.addListener (m_graphListener);
 		updateCanvasSize ();
+	}
+
+	/**
+	 * Picks up the colors of a new theme.
+	 */
+	@Override
+	public void updateUI ()
+	{
+		super.updateUI ();
+		// called by the JScrollPane constructor before the view port exists
+		if (getViewport () != null)
+			getViewport ().setBackground (GVTPalette.current ().background);
 	}
 
 	public GVTGraph getGraph ()

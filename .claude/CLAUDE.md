@@ -31,6 +31,15 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
 - **Third-party libraries:** any new dependency must have a license compatible
   with Apache 2.0.
 
+## Look and feel
+
+- FlatLaf themes, chosen in Preferences ("Light" by default); see `gui.Theme`.
+  Theme changes apply at runtime via `FlatLaf.updateUI ()`.
+- jgvt's own drawing must not hard-code light colors: the graph uses
+  `GVTPalette.current ()`, HTML panes use `jgvt.css` / `jgvt-dark.css`, other
+  colors come from `Theme` or `UIManager`.  Components pick up a new theme in
+  `updateUI ()`.  Exports (SVG) always use the light colors.
+
 ## Build and test
 
 - `make.cmd` (Windows) / `./make.sh` (Linux): no argument shows help;

@@ -201,7 +201,7 @@ class GVTGraphCanvas extends JComponent
 		m_graphComp = graphComp;
 		m_graph = graph;
 		setOpaque (true);
-		setBackground (GVTGraph.COLOR_BACKGROUND);
+		setBackground (GVTPalette.current ().background);
 		addMouseListener (m_mouseHandler);
 		addMouseMotionListener (m_mouseHandler);
 		ToolTipManager.sharedInstance ().registerComponent (this);
@@ -214,6 +214,16 @@ class GVTGraphCanvas extends JComponent
 	private boolean isActive (MouseEvent e)
 	{
 		return m_graphComp.isEnabled () && !e.isConsumed ();
+	}
+
+	/**
+	 * Picks up the colors of a new theme.
+	 */
+	@Override
+	public void updateUI ()
+	{
+		super.updateUI ();
+		setBackground (GVTPalette.current ().background);
 	}
 
 	public double getScale ()
@@ -330,6 +340,7 @@ class GVTGraphCanvas extends JComponent
 			return;
 
 		final double scale = m_scale;
+		final GVTPalette palette = GVTPalette.current ();
 		final double nodeW = graph.getNodeWidth ();
 		final double nodeH = graph.getNodeHeight ();
 
@@ -369,7 +380,7 @@ class GVTGraphCanvas extends JComponent
 			if (type != currentType)
 			{
 				currentType = type;
-				g.setColor (GVTGraph.EDGE_COLORS[type]);
+				g.setColor (palette.getEdgeColor (type));
 			}
 			boolean curve = graph.getEdgeGeometry (e, pts);
 			double dirX, dirY;
@@ -417,7 +428,7 @@ class GVTGraphCanvas extends JComponent
 			}
 		}
 
-		g.setColor (GVTGraph.COLOR_VERTEX_FILL);
+		g.setColor (palette.vertexFill);
 		for (int k = 0; k < numVisible; ++k)
 		{
 			int i = nodes[k];
@@ -438,7 +449,7 @@ class GVTGraphCanvas extends JComponent
 			}
 			if (selectedVisible)
 			{
-				g.setColor (GVTGraph.COLOR_VERTEX_SELECTED_FILL);
+				g.setColor (palette.vertexSelectedFill);
 				fillNode (g, graph.getX (selected), graph.getY (selected), nodeW, nodeH, detailed);
 			}
 		}
@@ -450,7 +461,7 @@ class GVTGraphCanvas extends JComponent
 			float ascent = fm.getAscent ();
 			float textH = fm.getAscent () + fm.getDescent ();
 
-			g.setColor (GVTGraph.COLOR_VERTEX_FONT);
+			g.setColor (palette.vertexFont);
 			for (int k = 0; k < numVisible; ++k)
 			{
 				int i = nodes[k];
@@ -468,7 +479,7 @@ class GVTGraphCanvas extends JComponent
 			float px = (float)(1 / scale);
 			g.setRenderingHint (RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 			g.setStroke (new BasicStroke (px, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[] { 3 * px, 3 * px }, 0f));
-			g.setColor (GVTGraph.COLOR_SELECTION_BORDER);
+			g.setColor (palette.selectionBorder);
 			m_rect.setRect (graph.getX (selected), graph.getY (selected), nodeW, nodeH);
 			g.draw (m_rect);
 		}

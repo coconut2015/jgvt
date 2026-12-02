@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import javax.swing.JLabel;
+import javax.swing.JTable;
 import javax.swing.JTree;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -31,7 +32,7 @@ import javax.swing.tree.TreeCellRenderer;
 
 import org.yuanheng.jgvt.ChangeInfo;
 import org.yuanheng.jgvt.Controller;
-import org.yuanheng.jgvt.Defaults;
+import org.yuanheng.jgvt.gui.Theme;
 import org.yuanheng.jgvt.gui.treetable.JTreeTable;
 import org.yuanheng.jgvt.gui.treetable.TreeTableModel;
 import org.yuanheng.jgvt.relation.RelationNode;
@@ -49,8 +50,17 @@ public class ChangeTree extends JTreeTable
 
 		{
             setHorizontalAlignment(JLabel.RIGHT);
-            setBackground (Defaults.BG_COLOR_LINE_ADDED);
-            setFont(getFont().deriveFont(Font.BOLD));
+		}
+
+		@Override
+		public Component getTableCellRendererComponent (JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column)
+		{
+			// set the colors each time: a theme change resets the renderer
+			super.getTableCellRendererComponent (table, value, isSelected, hasFocus, row, column);
+			if (!isSelected)
+				setBackground (Theme.getAddedBackground ());
+			setFont (table.getFont ().deriveFont (Font.BOLD));
+			return this;
 		}
 	};
 
@@ -60,8 +70,16 @@ public class ChangeTree extends JTreeTable
 
 		{
             setHorizontalAlignment(JLabel.RIGHT);
-            setBackground (Defaults.BG_COLOR_LINE_DELETED);
-            setFont(getFont().deriveFont(Font.BOLD));
+		}
+
+		@Override
+		public Component getTableCellRendererComponent (JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column)
+		{
+			super.getTableCellRendererComponent (table, value, isSelected, hasFocus, row, column);
+			if (!isSelected)
+				setBackground (Theme.getDeletedBackground ());
+			setFont (table.getFont ().deriveFont (Font.BOLD));
+			return this;
 		}
 	};
 
@@ -81,13 +99,13 @@ public class ChangeTree extends JTreeTable
 				{
 					case ADD:
 					case COPY:
-						comp.setForeground (Defaults.COLOR_ADDED);
+						comp.setForeground (Theme.getAddedForeground ());
 						break;
 					case RENAME:
-						comp.setForeground (Defaults.COLOR_RENAMED);
+						comp.setForeground (Theme.getRenamedForeground ());
 						break;
 					case DELETE:
-						comp.setForeground (Defaults.COLOR_DELETED);
+						comp.setForeground (Theme.getDeletedForeground ());
 						break;
 					default:
 						break;
@@ -186,6 +204,17 @@ public class ChangeTree extends JTreeTable
 		autoFitColumn (ChangeTreeTableModel.COL_ADDED, tree.getRowCount ());
 		autoFitColumn (ChangeTreeTableModel.COL_DELETED, tree.getRowCount ());
 		doLayout ();
+	}
+
+	/**
+	 * @return	the selected node, or null.
+	 */
+	public ChangeTreeNode getSelectedNode ()
+	{
+		int row = getSelectedRow ();
+		if (row < 0)
+			return null;
+		return (ChangeTreeNode)getModel ().getValueAt (row, 0);
 	}
 
 	public String getSelectedNodeHtml (Controller controller)

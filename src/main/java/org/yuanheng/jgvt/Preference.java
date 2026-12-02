@@ -44,6 +44,7 @@ public class Preference
 	private final static String KEY_LEFT_ONLY = "leftOnly";
 	private final static String KEY_AUTO_FETCH = "autoFetch";
 	private final static String KEY_ORDERED_ROWS = "orderedRows";
+	private final static String KEY_THEME = "theme";
 
 	private static boolean getBoolean (Properties properties, String key, boolean defaultValue)
 	{
@@ -116,6 +117,7 @@ public class Preference
 	private boolean m_leftOnly = Defaults.LEFT_ONLY;
 	private boolean m_autoFetch = Defaults.AUTO_FETCH;
 	private boolean m_orderedRows = Defaults.ORDERED_ROWS;
+	private String m_theme = Defaults.THEME;
 
 	private Preference (GitRepo gitRepo)
 	{
@@ -196,6 +198,7 @@ public class Preference
 		m_leftOnly = getBoolean (m_settings, KEY_LEFT_ONLY, Defaults.LEFT_ONLY);
 		m_autoFetch = getBoolean (m_settings, KEY_AUTO_FETCH, Defaults.AUTO_FETCH);
 		m_orderedRows = getBoolean (m_settings, KEY_ORDERED_ROWS, Defaults.ORDERED_ROWS);
+		m_theme = m_settings.getProperty (KEY_THEME, Defaults.THEME).trim ();
 	}
 
 	public boolean save (SaveType saveType)
@@ -280,6 +283,7 @@ public class Preference
 		m_settings.setProperty (KEY_LEFT_ONLY, "" + m_leftOnly);
 		m_settings.setProperty (KEY_AUTO_FETCH, "" + m_autoFetch);
 		m_settings.setProperty (KEY_ORDERED_ROWS, "" + m_orderedRows);
+		m_settings.setProperty (KEY_THEME, m_theme);
 	}
 
 	public String getExportDirectory ()
@@ -393,6 +397,21 @@ public class Preference
 	{
 		boolean changed = (m_orderedRows != b);
 		m_orderedRows = b;
+		return changed;
+	}
+
+	/**
+	 * @return	the name of the look and feel theme.
+	 */
+	public String getTheme ()
+	{
+		return m_theme;
+	}
+
+	public boolean setTheme (String theme)
+	{
+		boolean changed = !m_theme.equals (theme);
+		m_theme = theme;
 		return changed;
 	}
 }

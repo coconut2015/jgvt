@@ -25,7 +25,6 @@ import java.util.List;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
-import javax.swing.plaf.BorderUIResource;
 
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Debug;
@@ -35,8 +34,6 @@ import org.yuanheng.jgvt.gui.graph.GVTGraph;
 import org.yuanheng.jgvt.gui.graph.GVTGraphComponent;
 import org.yuanheng.jgvt.gui.graph.GVTSelectionListener;
 import org.yuanheng.jgvt.relation.RelationNode;
-
-import com.jgoodies.looks.plastic.Plastic3DLookAndFeel;
 
 /**
  * This class handle all GUI related property settings.
@@ -640,17 +637,7 @@ public class GUI
 	public GUI (Controller controller)
 	{
 		m_controller = controller;
-		try
-		{
-			UIManager.setLookAndFeel (new Plastic3DLookAndFeel ());
-			UIDefaults defaults = UIManager.getDefaults ();
-			BorderUIResource emptyBorder = new BorderUIResource(BorderFactory.createEmptyBorder());
-			defaults.put("SplitPaneDivider.border", emptyBorder);
-			defaults.put("SplitPane.border", emptyBorder);
-		}
-		catch (Exception ex)
-		{
-		}
+		Theme.apply (Main.pref.getTheme ());
 
 		m_frame = new JFrame ();
 		m_frame.setTitle (TITLE);
@@ -829,7 +816,7 @@ public class GUI
 				builder.append (escapeHtml (error)).append ("<br/>");
 			}
 			m_fetchLabel.setText ("Fetch failed");
-			m_fetchLabel.setForeground (Color.RED.darker ());
+			m_fetchLabel.setForeground (Theme.getErrorForeground ());
 			m_fetchLabel.setToolTipText (builder.toString ());
 			m_fetchLabel.setVisible (true);
 		}

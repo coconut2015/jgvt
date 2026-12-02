@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -56,7 +56,7 @@ public class HtmlDiffFormatter extends DiffFormatter
 	protected void writeContextLine (RawText text, int line) throws IOException
 	{
 		m_os.write (("<tr><td class=\"linecontext\">" + line + "</td><td class=\"linecontext\"></td><td class=\"context\"></td><td class=\"context\"><pre>").getBytes (StandardCharsets.UTF_8));
-		text.writeLine(m_os, line);
+		writeLine (text, line);
 		m_os.write ("</pre></td></tr>".getBytes (StandardCharsets.UTF_8));
 	}
 
@@ -64,7 +64,7 @@ public class HtmlDiffFormatter extends DiffFormatter
 	protected void writeAddedLine (RawText text, int line) throws IOException
 	{
 		m_os.write (("<tr><td class=\"lineadded\"></td><td class=\"lineadded\">" + line + "</td><td class=\"added\">+</td><td class=\"added\"><pre>").getBytes (StandardCharsets.UTF_8));
-		text.writeLine(m_os, line);
+		writeLine (text, line);
 		m_os.write ("</pre></td></tr>".getBytes (StandardCharsets.UTF_8));
 	}
 
@@ -72,8 +72,17 @@ public class HtmlDiffFormatter extends DiffFormatter
 	protected void writeRemovedLine (RawText text, int line) throws IOException
 	{
 		m_os.write (("<tr><td class=\"lineremoved\">" + line + "</td><td class=\"lineremoved\"></td><td class=\"removed\">-</td><td class=\"removed\"><pre>").getBytes (StandardCharsets.UTF_8));
-		text.writeLine(m_os, line);
+		writeLine (text, line);
 		m_os.write ("</pre></td></tr>".getBytes (StandardCharsets.UTF_8));
+	}
+
+	/**
+	 * Writes a line of the file, escaped so that it is shown as text rather
+	 * than interpreted as HTML.
+	 */
+	private void writeLine (RawText text, int line) throws IOException
+	{
+		m_os.write (CommitUtils.escapeHtml (text.getString (line)).getBytes (StandardCharsets.UTF_8));
 	}
 
 	@Override

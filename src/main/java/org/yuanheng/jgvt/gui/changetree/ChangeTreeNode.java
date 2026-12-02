@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +23,7 @@ import java.util.List;
 
 import javax.swing.tree.TreeNode;
 
+import org.yuanheng.jgvt.gui.Theme;
 import org.yuanheng.jgvt.Controller;
 
 /**
@@ -33,6 +34,8 @@ public abstract class ChangeTreeNode implements TreeNode
 	private TreeNode m_parent;
 	private ArrayList<ChangeTreeNode> m_children;
 	private WeakReference<String> m_html;
+	/** true if the cached HTML was made for a dark theme. */
+	private boolean m_htmlDark;
 
 	public ChangeTreeNode (ChangeTreeNode parent)
 	{
@@ -131,7 +134,8 @@ public abstract class ChangeTreeNode implements TreeNode
 	public String getHtml (Controller controller)
 	{
 		String html = null;
-		if (m_html != null)
+		// the HTML includes the style sheet of the theme it was made for
+		if (m_html != null && m_htmlDark == Theme.isDark ())
 		{
 			html = m_html.get ();
 		}
@@ -141,6 +145,7 @@ public abstract class ChangeTreeNode implements TreeNode
 			if (html == null)
 				return null;
 			m_html = new WeakReference<String> (html);
+			m_htmlDark = Theme.isDark ();
 		}
 		return html;
 	}
