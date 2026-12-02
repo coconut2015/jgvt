@@ -164,6 +164,24 @@ public class TestRefLabels
 		Assert.assertEquals ("v1", CommitUtils.getShortRefName ("refs/tags/v1"));
 	}
 
+	/**
+	 * The commit pane shows the branches and tags right under the hash, with
+	 * short names.
+	 */
+	@Test
+	public void testCommitPane () throws Exception
+	{
+		String html = CommitUtils.getComment (nodeX ());
+		int sha = html.indexOf (">SHA-1<");
+		int branches = html.indexOf (">Branches<");
+		int tags = html.indexOf (">Tags<");
+		int author = html.indexOf (">Author<");
+		Assert.assertTrue (html, sha >= 0 && sha < branches && branches < tags && tags < author);
+		Assert.assertTrue (html, html.contains ("master, topic, origin/feature/login, origin/master"));
+		Assert.assertTrue (html, html.contains ("v1, v2"));
+		Assert.assertFalse (html, html.contains ("refs/"));
+	}
+
 	/** The graph shows the labels and accounts for their width. */
 	@Test
 	public void testGraphLabels () throws Exception

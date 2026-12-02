@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
@@ -162,6 +164,35 @@ public class CommitUtils
 		return builder.toString ();
 	}
 
+	/**
+	 * Gets the short names of refs as HTML, e.g. "master, origin/master".
+	 * Local branches come before remote branches; each group is sorted.
+	 */
+	static String getRefNames (Ref[] refs)
+	{
+		ArrayList<String> local = new ArrayList<String> ();
+		ArrayList<String> other = new ArrayList<String> ();
+		for (Ref ref : refs)
+		{
+			String name = getShortRefName (ref.getName ());
+			if (ref.getName ().startsWith (Constants.R_REMOTES))
+				other.add (name);
+			else
+				local.add (name);
+		}
+		Collections.sort (local);
+		Collections.sort (other);
+		local.addAll (other);
+		StringBuilder builder = new StringBuilder ();
+		for (String name : local)
+		{
+			if (builder.length () > 0)
+				builder.append (", ");
+			builder.append (name.replace ("&", "&amp;").replace ("<", "&lt;").replace (">", "&gt;"));
+		}
+		return builder.toString ();
+	}
+
 	private static String getHeader (String str)
 	{
 		return "<td class=\"subject\">" + str + "</td>";
@@ -214,6 +245,22 @@ public class CommitUtils
 		builder.append (getValue (getCommitLink (commit)));
 		builder.append ("</tr>");
 
+		// branches and tags right under the hash, where they are easy to find
+		if (node.getBranches ().length > 0)
+		{
+			builder.append ("<tr>");
+			builder.append (getHeader ("Branches"));
+			builder.append (getValue (getRefNames (node.getBranches ())));
+			builder.append ("</tr>");
+		}
+		if (node.getTags ().length > 0)
+		{
+			builder.append ("<tr>");
+			builder.append (getHeader ("Tags"));
+			builder.append (getValue (getRefNames (node.getTags ())));
+			builder.append ("</tr>");
+		}
+
 		PersonIdent authorIdent = commit.getAuthorIdent();
 		builder.append ("<tr>");
 		builder.append (getHeader ("Author"));
@@ -263,42 +310,6 @@ public class CommitUtils
 		}
 		builder.append (getValue (subBuilder.toString ()));
 		builder.append ("</tr>");
-
-		if (node.getTags ().length > 0)
-		{
-			builder.append ("<tr>");
-			builder.append (getHeader ("Tags"));
-			first = true;
-			subBuilder = new StringBuilder ();
-			for (Ref tag : node.getTags ())
-			{
-				if (first)
-					first = false;
-				else
-					subBuilder.append ("<br/>");
-				subBuilder.append (tag.getName ());
-			}
-			builder.append (getValue (subBuilder.toString ()));
-			builder.append ("</tr>");
-		}
-
-		if (node.getBranches ().length > 0)
-		{
-			builder.append ("<tr>");
-			builder.append (getHeader ("Branches"));
-			first = true;
-			subBuilder = new StringBuilder ();
-			for (Ref branch : node.getBranches ())
-			{
-				if (first)
-					first = false;
-				else
-					subBuilder.append ("<br/>");
-				subBuilder.append (branch.getName ());
-			}
-			builder.append (getValue (subBuilder.toString ()));
-			builder.append ("</tr>");
-		}
 
 		builder.append ("<tr>");
 		builder.append (getHeader ("Message"));
