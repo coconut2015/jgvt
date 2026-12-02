@@ -115,24 +115,97 @@ public class Controller
 	 */
 	public void setRepo (GitRepo gitRepo, List<String> importantBranchNames)
 	{
-		m_gitRepo = gitRepo;
-		m_dir = m_gitRepo.getRoot ();
-		m_file = null;
 		setImportantBranchNames (importantBranchNames);
-		m_fetchAfterLoad = Main.pref.getAutoFetch ();
+		openRepo (gitRepo, Main.pref.getAutoFetch ());
+	}
+
+	/**
+	 * Opens another repository, or closes the current one when gitRepo is
+	 * null.  The repository is loaded in the background.  The previous
+	 * repository is closed after the loading thread has finished with it.
+	 * Results of loads and fetches of the previous repository are ignored.
+	 *
+	 * @param	gitRepo
+	 *			the repository to open, or null for none.
+	 * @param	fetchAfterLoad
+	 *			whether to fetch from the remotes after the load.
+	 */
+	public void openRepo (GitRepo gitRepo, boolean fetchAfterLoad)
+	{
+		final GitRepo oldRepo = m_gitRepo;
+		m_gitRepo = gitRepo;
+		m_dir = gitRepo == null ? null : gitRepo.getRoot ();
+		m_file = null;
+		m_selectedNode = null;
+		m_fetchAfterLoad = fetchAfterLoad;
+		Main.pref = Preference.getPreference (gitRepo);
+		Main.editList = gitRepo == null ? new RelationEditList () : RelationEditList.read (gitRepo);
 
 		SwingUtilities.invokeLater (() ->
 		{
 			updateTitle ();
-			startLoad (true);
+			if (m_gui != null)
+			{
+				m_gui.setRepoOpen (gitRepo != null);
+			}
+			if (gitRepo == null)
+			{
+				m_tree = new RelationTree ();
+				m_branchLog.clear ();
+				if (m_gui != null)
+				{
+					GVTGraphFactory.prepareGraphModel (m_tree).accept (m_gui.getGraph ());
+				}
+			}
+			else
+			{
+				startLoad (true);
+			}
 		});
+
+		if (oldRepo != null)
+		{
+			// queued behind any load that still uses the old repository
+			m_loader.execute (() -> closeRepo (oldRepo));
+		}
+	}
+
+	private static void closeRepo (GitRepo gitRepo)
+	{
+		try
+		{
+			gitRepo.close ();
+		}
+		catch (Exception ex)
+		{
+			Debug.printStackTrace (ex);
+		}
+	}
+
+	/**
+	 * Closes the current repository.  Call this when the application exits.
+	 */
+	public void close ()
+	{
+		if (m_gitRepo != null)
+		{
+			closeRepo (m_gitRepo);
+			m_gitRepo = null;
+		}
 	}
 
 	private void updateTitle ()
 	{
-		if (m_gui == null || m_gitRepo == null)
+		if (m_gui == null)
 			return;
-		m_gui.setRoot (m_gitRepo.getRoot ().getAbsolutePath ());
+		if (m_gitRepo == null)
+		{
+			m_gui.setRoot (null);
+			m_gui.setBranch (null);
+			m_gui.setFile (null);
+			return;
+		}
+		m_gui.setRoot (m_gitRepo.getDisplayName ());
 		m_gui.setBranch (m_gitRepo.getBranch ());
 		String file = "";
 		if (m_file != null)
@@ -245,6 +318,8 @@ public class Controller
 	// The following are only accessed on the event dispatch thread.
 	private boolean m_loading;
 	private boolean m_loadPending;
+	/** whether the pending load is the first load of a repository. */
+	private boolean m_loadPendingFirst;
 	private boolean m_fetchAfterLoad;
 	private Runnable m_pendingResult;
 
@@ -277,6 +352,7 @@ public class Controller
 		if (m_loading)
 		{
 			m_loadPending = true;
+			m_loadPendingFirst |= first;
 			return;
 		}
 		m_loading = true;
@@ -308,7 +384,7 @@ public class Controller
 			}
 			catch (Throwable t)
 			{
-				SwingUtilities.invokeLater (() -> loadFailed (t));
+				SwingUtilities.invokeLater (() -> loadFailed (gitRepo, t));
 			}
 		});
 	}
@@ -350,21 +426,27 @@ public class Controller
 		}
 		m_gui.hideLoadProgress ();
 
-		if (first && m_fetchAfterLoad)
+		if (first && m_fetchAfterLoad && gitRepo == m_gitRepo)
 		{
 			startFetch ();
 		}
 		startPendingLoad ();
 	}
 
-	private void loadFailed (Throwable t)
+	private void loadFailed (GitRepo gitRepo, Throwable t)
 	{
 		if (m_gui == null)
 		{
-			m_pendingResult = () -> loadFailed (t);
+			m_pendingResult = () -> loadFailed (gitRepo, t);
 			return;
 		}
 		m_loading = false;
+		if (gitRepo != m_gitRepo)
+		{
+			// the repository was closed meanwhile; nothing to report
+			startPendingLoad ();
+			return;
+		}
 		m_gui.hideLoadProgress ();
 		Debug.printStackTrace (t);
 		m_gui.showError ("Unable to load the repository.", t);
@@ -375,8 +457,10 @@ public class Controller
 	{
 		if (m_loadPending)
 		{
+			boolean first = m_loadPendingFirst;
 			m_loadPending = false;
-			startLoad (false);
+			m_loadPendingFirst = false;
+			startLoad (first);
 		}
 	}
 

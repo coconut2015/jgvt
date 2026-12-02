@@ -75,8 +75,13 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
 ## Fetching
 
 - Network access happens only in `GitRepo.fetchAll`, which fetches every
-  remote with a timeout.  Everything else (history, branches, tags) reads the
-  local repository only.  Do not add fetches to the load path.
+  remote with a timeout, and `GitRepo.cloneUrl` (File > Open URL), which
+  clones into a temporary directory on a background thread.  Everything else
+  (history, branches, tags) reads the local repository only.  Do not add
+  fetches or clones to the load path.
+- File > Open URL clones with all branches and tags but no working tree.  The
+  temporary copy is deleted when the repository is closed.  Edit list and
+  preference changes for such a repository are kept in that copy and are lost.
 - `Controller.startFetch` runs the fetch on a background thread (one at a
   time) and rebuilds the tree only when a ref changed.  The "Fetch
   automatically" preference controls fetching at startup and on Refresh.

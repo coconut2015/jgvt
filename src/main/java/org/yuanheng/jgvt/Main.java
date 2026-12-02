@@ -76,6 +76,7 @@ public class Main
 		File dir = null;
 		File file = null;
 		CommandLine cmd = null;
+		boolean explicitDir = false;
 
 		ArrayList<String> importantBranchNames = new ArrayList<String> ();
 		try
@@ -116,6 +117,7 @@ public class Main
 
 			if (args.length > 0)
 			{
+				explicitDir = true;
 				file = new File (args[0]);
 				if (file.exists ())
 				{
@@ -153,8 +155,14 @@ public class Main
 		}
 		catch (Exception ex)
 		{
-			System.out.println ("Error: Not in a git repo.");
-			System.exit (1);;
+			// Without a directory argument, start without a repository.
+			// File > Open Repository can open one.
+			if (explicitDir || cmd.hasOption ('b') || cmd.hasOption ('t'))
+			{
+				System.out.println ("Error: Not in a git repo.");
+				System.exit (1);;
+			}
+			gitRepo = null;
 		}
 
 		if (cmd.hasOption ('b'))
@@ -169,14 +177,21 @@ public class Main
 		}
 
 		pref = Preference.getPreference (gitRepo);
-		editList = RelationEditList.read (gitRepo);
+		editList = gitRepo == null ? new RelationEditList () : RelationEditList.read (gitRepo);
 
 		// Start loading the repository in the background, and build the
 		// window in the meantime.  The graph panel shows the loading progress
 		// until the repository is loaded.  Once loaded, HEAD is selected and
 		// (if enabled) the remotes are fetched in the background.
 		Controller controller = new Controller ();
-		controller.setRepo (gitRepo, importantBranchNames);
+		if (gitRepo != null)
+		{
+			controller.setRepo (gitRepo, importantBranchNames);
+		}
+		else
+		{
+			controller.setImportantBranchNames (importantBranchNames);
+		}
 		final GUI[] guiHolder = new GUI[1];
 		SwingUtilities.invokeAndWait (() ->
 		{
@@ -187,6 +202,7 @@ public class Main
 		SwingUtilities.invokeLater (() -> { gui.getGraphComponent ().requestFocus (); });
 
 		gui.waitForClose ();
+		controller.close ();
 		System.exit (0);
 	}
 }

@@ -22,12 +22,14 @@ import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
 
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Debug;
+import org.yuanheng.jgvt.GitRepo;
 import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.export.*;
 import org.yuanheng.jgvt.gui.graph.GVTGraph;
@@ -113,6 +115,37 @@ public class GUI
 					JOptionPane.showMessageDialog (m_frame, msg, "Error", JOptionPane.ERROR_MESSAGE);
 				}
 			}
+		}
+	};
+
+	private Action m_openRepoAction = new AbstractAction ("Open Repository...")
+	{
+		private static final long serialVersionUID = 6185236342251207433L;
+
+		{
+			putValue (Action.SHORT_DESCRIPTION, "Open a git repository from a local directory");
+			putValue (Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke (KeyEvent.VK_O, InputEvent.CTRL_MASK));
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			openRepository ();
+		}
+	};
+
+	private Action m_openUrlAction = new AbstractAction ("Open URL...")
+	{
+		private static final long serialVersionUID = -3390212463478852817L;
+
+		{
+			putValue (Action.SHORT_DESCRIPTION, "Clone a git repository from a URL into a temporary directory");
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			openUrl ();
 		}
 	};
 
@@ -680,7 +713,146 @@ public class GUI
 
 		ToolTipManager.sharedInstance ().setInitialDelay (TOOLTIP_DELAY);
 
+		setRepoOpen (controller.getGitRepo () != null);
 		controller.setGUI (this);
+	}
+
+	/**
+	 * Enables the actions that need a repository.  Without one, jgvt only
+	 * offers File > Open.
+	 *
+	 * @param	open
+	 *			true if a repository is open.
+	 */
+	public void setRepoOpen (boolean open)
+	{
+		m_fetchAction.setEnabled (open);
+		m_refreshAction.setEnabled (open);
+		m_editListAction.setEnabled (open);
+		m_exportAction.setEnabled (open);
+		m_exportAction2.setEnabled (open);
+		m_searchCommitAction.setEnabled (open);
+		m_searchCommitAction2.setEnabled (open);
+		m_searchBranchAction.setEnabled (open);
+		m_searchBranchAction2.setEnabled (open);
+		m_searchTagAction.setEnabled (open);
+		m_searchTagAction2.setEnabled (open);
+		m_rememberAction.setEnabled (open);
+		m_clearRememberAction.setEnabled (open);
+		m_locateRememberAction.setEnabled (open);
+		m_compareRememberAction.setEnabled (open);
+	}
+
+	private void openRepository ()
+	{
+		JFileChooser chooser = new JFileChooser ();
+		chooser.setDialogTitle ("Open Repository");
+		chooser.setFileSelectionMode (JFileChooser.DIRECTORIES_ONLY);
+		if (chooser.showOpenDialog (m_frame) != JFileChooser.APPROVE_OPTION)
+			return;
+
+		File dir = chooser.getSelectedFile ();
+		GitRepo gitRepo;
+		try
+		{
+			gitRepo = new GitRepo (dir);
+		}
+		catch (Exception ex)
+		{
+			JOptionPane.showMessageDialog (m_frame, "Not a git repository:\n" + dir.getPath (), "Error", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+
+		GitRepo current = m_controller.getGitRepo ();
+		if (current != null && !current.isTemporary () && current.getRoot ().equals (gitRepo.getRoot ()))
+		{
+			// already open
+			try
+			{
+				gitRepo.close ();
+			}
+			catch (Exception ex)
+			{
+				Debug.printStackTrace (ex);
+			}
+			return;
+		}
+		m_controller.openRepo (gitRepo, Main.pref.getAutoFetch ());
+	}
+
+	private void openUrl ()
+	{
+		String url = JOptionPane.showInputDialog (m_frame, "Repository URL or local path:", "Open URL", JOptionPane.PLAIN_MESSAGE);
+		if (url == null)
+			return;
+		url = url.trim ();
+		if (url.length () == 0)
+			return;
+		cloneRepository (url);
+	}
+
+	/**
+	 * Clones a repository on a background thread, showing a dialog with
+	 * the progress until the clone finishes or is cancelled.
+	 */
+	private void cloneRepository (final String url)
+	{
+		final GitRepo.CloneMonitor monitor = new GitRepo.CloneMonitor ();
+		final JDialog dialog = new JDialog (m_frame, "Cloning", true);
+		dialog.setDefaultCloseOperation (WindowConstants.DO_NOTHING_ON_CLOSE);
+
+		final JLabel status = new JLabel ("Cloning " + url);
+		JProgressBar bar = new JProgressBar ();
+		bar.setIndeterminate (true);
+		JButton cancel = new JButton ("Cancel");
+		cancel.addActionListener (e -> monitor.cancel ());
+
+		JPanel content = new JPanel (new BorderLayout (8, 8));
+		content.setBorder (BorderFactory.createEmptyBorder (12, 12, 12, 12));
+		content.add (status, BorderLayout.NORTH);
+		content.add (bar, BorderLayout.CENTER);
+		content.add (cancel, BorderLayout.SOUTH);
+		dialog.setContentPane (content);
+		dialog.pack ();
+		dialog.setLocationRelativeTo (m_frame);
+
+		final Timer timer = new Timer (200, e -> status.setText (monitor.getTask () + ": " + url));
+
+		SwingWorker<GitRepo, Void> worker = new SwingWorker<GitRepo, Void> ()
+		{
+			@Override
+			protected GitRepo doInBackground () throws Exception
+			{
+				return GitRepo.cloneUrl (url, monitor);
+			}
+
+			@Override
+			protected void done ()
+			{
+				timer.stop ();
+				dialog.dispose ();
+				try
+				{
+					m_controller.openRepo (get (), false);
+				}
+				catch (ExecutionException ex)
+				{
+					if (monitor.isCancelled ())
+						return;
+					Throwable cause = ex.getCause () == null ? ex : ex.getCause ();
+					JOptionPane.showMessageDialog (m_frame, "Unable to open " + url + ":\n" + cause.getMessage (), "Error", JOptionPane.ERROR_MESSAGE);
+				}
+				catch (InterruptedException ex)
+				{
+					Thread.currentThread ().interrupt ();
+				}
+			}
+		};
+
+		timer.start ();
+		worker.execute ();
+		// modal: returns when the worker disposes the dialog
+		dialog.setVisible (true);
 	}
 
 	private void setupActions ()
@@ -714,6 +886,9 @@ public class GUI
 
 		menu = new JMenu ("File");
 		menu.setMnemonic ('F');
+		menu.add (new JMenuItem (m_openRepoAction));
+		menu.add (new JMenuItem (m_openUrlAction));
+		menu.addSeparator ();
 		menu.add (new JMenuItem (m_exportAction2));
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_preferenceAction));

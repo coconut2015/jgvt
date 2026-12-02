@@ -17,6 +17,7 @@ package org.yuanheng.jgvt;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -34,6 +35,7 @@ import org.eclipse.jgit.diff.Edit;
 import org.eclipse.jgit.errors.IncorrectObjectTypeException;
 import org.eclipse.jgit.errors.MissingObjectException;
 import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.ProgressMonitor;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.lib.Repository;
@@ -54,6 +56,10 @@ public class GitRepo implements AutoCloseable
 	private final Repository m_repo;
 	private final Git m_git;
 	private final File m_root;
+	/** the temporary clone directory, or null. */
+	private final File m_tempDir;
+	/** the URL this repository was cloned from, or null. */
+	private final String m_sourceUrl;
 	/** commit id to tags, cached until {@link #clearRefCaches()}. */
 	private Map<ObjectId, List<Ref>> m_tagMap;
 	/** commit id to branches, cached until {@link #clearRefCaches()}. */
@@ -66,14 +72,33 @@ public class GitRepo implements AutoCloseable
 
 	public GitRepo (File dir) throws IOException
 	{
+		this (dir, null, null);
+	}
+
+	/**
+	 * @param	dir
+	 *			a directory in the repository.
+	 * @param	tempDir
+	 *			the temporary directory to delete on close, or null.
+	 * @param	sourceUrl
+	 *			the URL the repository was cloned from, or null.
+	 */
+	private GitRepo (File dir, File tempDir, String sourceUrl) throws IOException
+	{
 		FileRepositoryBuilder builder = new FileRepositoryBuilder ();
-		m_repo = builder.findGitDir(dir)
-						.readEnvironment()
-						.findGitDir()
-						.setMustExist(true)
-						.build();
+		// Only search from dir and its parents.  A second findGitDir() without
+		// an argument would search from the working directory when dir is not
+		// in a repo, and open the wrong repository.
+		builder.findGitDir(dir).readEnvironment();
+		if (builder.getGitDir () == null)
+		{
+			throw new IOException ("Not a git repository: " + dir);
+		}
+		m_repo = builder.setMustExist(true).build();
 		m_git = Git.wrap (m_repo);
 		m_root = builder.getGitDir ().getParentFile ().getCanonicalFile ();
+		m_tempDir = tempDir;
+		m_sourceUrl = sourceUrl;
 	}
 
 	public ObjectId getHead ()
@@ -427,9 +452,153 @@ public class GitRepo implements AutoCloseable
 		return m_repo.getDirectory ();
 	}
 
+	/**
+	 * Closes the repository.  A repository made by {@link #cloneUrl} also
+	 * deletes its temporary copy.
+	 */
 	@Override
 	public void close () throws Exception
 	{
 		m_repo.close ();
+		if (m_tempDir != null)
+		{
+			deleteRecursively (m_tempDir);
+		}
+	}
+
+	private static void deleteRecursively (File file)
+	{
+		File[] children = file.listFiles ();
+		if (children != null)
+		{
+			for (File child : children)
+			{
+				deleteRecursively (child);
+			}
+		}
+		if (!file.delete () && file.exists ())
+		{
+			Debug.println ("Unable to delete " + file.getPath ());
+		}
+	}
+
+	/**
+	 * Receives the progress of {@link #cloneUrl}.  The clone can be cancelled
+	 * from another thread.
+	 */
+	public static class CloneMonitor implements ProgressMonitor
+	{
+		private volatile boolean m_cancelled;
+		private volatile String m_task = "Cloning";
+
+		/** Asks the clone to stop at its next check. */
+		public void cancel ()
+		{
+			m_cancelled = true;
+		}
+
+		@Override
+		public void start (int totalTasks)
+		{
+		}
+
+		@Override
+		public void beginTask (String title, int totalWork)
+		{
+			m_task = title;
+		}
+
+		@Override
+		public void update (int completed)
+		{
+		}
+
+		@Override
+		public void endTask ()
+		{
+		}
+
+		@Override
+		public boolean isCancelled ()
+		{
+			return m_cancelled;
+		}
+
+
+		/** @return the name of the step being done. */
+		public String getTask ()
+		{
+			return m_task;
+		}
+	}
+
+	/**
+	 * Clones a repository, with all its branches and tags but no working
+	 * tree, into a new temporary directory.  The copy is deleted when the
+	 * returned repository is closed.  This is the only method, besides
+	 * {@link #fetchAll(int)}, that accesses the network.  It may be slow, so
+	 * call it from a background thread.
+	 *
+	 * @param	url
+	 *			the URL or local path of the repository to clone.
+	 * @param	monitor
+	 *			receives the progress and can cancel the clone.
+	 * @return	the cloned repository.
+	 * @throws	IOException
+	 *			if the temporary directory cannot be created.
+	 * @throws	GitAPIException
+	 *			if the clone fails or is cancelled.  The temporary directory
+	 *			is deleted.
+	 */
+	public static GitRepo cloneUrl (String url, CloneMonitor monitor) throws IOException, GitAPIException
+	{
+		File tempDir = Files.createTempDirectory ("jgvt-clone-").toFile ();
+		try
+		{
+			Git git = Git.cloneRepository ()
+						.setURI (url)
+						.setDirectory (tempDir)
+						.setCloneAllBranches (true)
+						.setNoCheckout (true)
+						.setProgressMonitor (monitor)
+						.call ();
+			// without a checkout, the local branch of HEAD is not created
+			Repository repo = git.getRepository ();
+			Ref head = repo.exactRef (Constants.HEAD);
+			if (head != null && head.isSymbolic ())
+			{
+				String headRef = head.getTarget ().getName ();
+				String remoteRef = Constants.R_REMOTES + Constants.DEFAULT_REMOTE_NAME + "/" + Repository.shortenRefName (headRef);
+				if (repo.exactRef (headRef) == null && repo.exactRef (remoteRef) != null)
+				{
+					git.branchCreate ().setName (Repository.shortenRefName (headRef)).setStartPoint (remoteRef).call ();
+				}
+			}
+			git.close ();
+			return new GitRepo (tempDir, tempDir, url);
+		}
+		catch (IOException | GitAPIException | RuntimeException ex)
+		{
+			deleteRecursively (tempDir);
+			throw ex;
+		}
+	}
+
+	/**
+	 * @return	true if this repository is a temporary copy made by
+	 *			{@link #cloneUrl}.
+	 */
+	public boolean isTemporary ()
+	{
+		return m_tempDir != null;
+	}
+
+	/**
+	 * @return	the URL the repository was cloned from, or its root
+	 *			directory for a repository opened from disk.
+	 */
+	public String getDisplayName ()
+	{
+		return m_sourceUrl != null ? m_sourceUrl : m_root.getAbsolutePath ();
 	}
 }
