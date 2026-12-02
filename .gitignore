@@ -3,7 +3,6 @@
 .classpath
 .settings
 .project
-dependency-reduced-pom.xml
 SENSITIVE.md
 .vscode/
 .claude/settings.local.json
