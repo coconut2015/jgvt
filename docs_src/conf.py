@@ -20,7 +20,7 @@
 # -- Project information -----------------------------------------------------
 
 project = u'Java Git Version Tree'
-copyright = u'2019, Heng Yuan'
+copyright = u'2019-2026, Heng Yuan'
 author = u'Heng Yuan'
 
 # The short X.Y version
@@ -59,7 +59,7 @@ master_doc = 'TOC'
 #
 # This is also used if you do content translation via gettext catalogs.
 # Usually you set "language" from the command line for these cases.
-language = None
+language = 'en'
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
