@@ -9,6 +9,7 @@
   <title>License &mdash; Java Git Version Tree 1.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/custom.css?v=fe3866cb" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
@@ -50,7 +51,10 @@
 <li class="toctree-l1"><a class="reference internal" href="export.html">Export Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="heuristics.html">Branch Discovery Heuristics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="build.html">Build</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">License</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">License</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#third-party-software">Third-Party Software</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/coconut2015/jgvt">GitHub Repo</a></li>
 </ul>
 
@@ -82,15 +86,63 @@
 <h1>License<a class="headerlink" href="#license" title="Link to this heading"></a></h1>
 <p>Copyright (c) 2019-2026 Heng Yuan</p>
 <p>Java Git Version Tree (jgvt) is provided under <a class="reference external" href="https://github.com/coconut2015/jgvt/blob/master/LICENSE.txt">Apache License 2.0</a>.</p>
-<p>Additionally, it uses some libraries with permissive licenses.</p>
-<ul class="simple">
-<li><p><a class="reference external" href="http://commons.apache.org/proper/commons-cli/">Apache Commons CLI</a> - APL 2.0</p></li>
-<li><p><a class="reference external" href="https://www.eclipse.org/jgit/">JGit</a> - <a class="reference external" href="https://www.eclipse.org/org/documents/edl-v10.php">Eclipse Distribution License 1.0</a></p></li>
-<li><p><a class="reference external" href="https://www.formdev.com/flatlaf/">FlatLaf</a> - <a class="reference external" href="https://github.com/JFormDesigner/FlatLaf/blob/main/LICENSE">Apache License 2.0</a></p></li>
-<li><p><a class="reference external" href="http://www.jgoodies.com/freeware/libraries/">JGoodies Forms</a> - <a class="reference external" href="http://www.jgoodies.com/downloads/libraries/">BSD License</a></p></li>
-<li><p><a class="reference external" href="https://web.archive.org/web/20120626111926/http://java.sun.com/products/jfc/tsc/articles/treetable1/index.html">JTreeTable</a> - BSD License.</p></li>
-<li><p><a class="reference external" href="https://www.slf4j.org/">SLF4J</a> - <a class="reference external" href="https://www.slf4j.org/license.html">MIT License</a></p></li>
-</ul>
+<section id="third-party-software">
+<h2>Third-Party Software<a class="headerlink" href="#third-party-software" title="Link to this heading"></a></h2>
+<p>jgvt includes the following libraries, all under licenses compatible with
+the Apache License 2.0.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 15.0%" />
+<col style="width: 35.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Library</p></th>
+<th class="head"><p>Version</p></th>
+<th class="head"><p>License</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://commons.apache.org/proper/commons-cli/">Apache Commons CLI</a></p></td>
+<td><p>1.11.0</p></td>
+<td><p>Apache 2.0</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.formdev.com/flatlaf/">FlatLaf</a></p></td>
+<td><p>3.8</p></td>
+<td><p>Apache 2.0</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/lemire/javaewah">JavaEWAH</a> (used by JGit)</p></td>
+<td><p>1.1.13</p></td>
+<td><p>Apache 2.0</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.eclipse.org/jgit/">JGit</a></p></td>
+<td><p>5.13.5</p></td>
+<td><p><a class="reference external" href="https://www.eclipse.org/org/documents/edl-v10.php">Eclipse Distribution License 1.0</a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://www.jgoodies.com/freeware/libraries/">JGoodies Forms</a></p></td>
+<td><p>1.9.0</p></td>
+<td><p>BSD</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.jgoodies.com/freeware/libraries/">JGoodies Common</a> (used by Forms)</p></td>
+<td><p>1.8.1</p></td>
+<td><p>BSD</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://web.archive.org/web/20120626111926/http://java.sun.com/products/jfc/tsc/articles/treetable1/index.html">JTreeTable</a> (adapted source)</p></td>
+<td><p>1.2</p></td>
+<td><p>BSD</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.slf4j.org/">SLF4J</a> (API and no-op binding)</p></td>
+<td><p>2.0.20</p></td>
+<td><p><a class="reference external" href="https://www.slf4j.org/license.html">MIT</a></p></td>
+</tr>
+</tbody>
+</table>
+<p>JGit also contains SHA-1 UbcCheck by Marc Stevens and Dan Shumow, under the
+MIT License.</p>
+<p>The copyright notices and license texts of these libraries are in the jgvt
+jar, and are shown from <strong>Help &gt; About &gt; Third-Party Licenses</strong>.</p>
+<p>The icons are drawn by jgvt itself.</p>
+</section>
 </section>
 
 
