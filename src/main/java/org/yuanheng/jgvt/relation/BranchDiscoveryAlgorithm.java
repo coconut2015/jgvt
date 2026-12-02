@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -110,62 +110,56 @@ public class BranchDiscoveryAlgorithm
 		{
 			stack.add (node);
 			RelationNode[] parents = node.getParents ();
-			if (parents.length > 0)
-			{
-				int joinParent = editList.getJoinParent (node.getCommit ());
-				if (joinParent >= 0)
-				{
-					editList.remove (node.getCommit ());
-					if (joinParent == 1)
-					{
-						node.swapParentOrder ();
-					}
-
-					RelationNode parentNode = parents[0];
-					if (parentNode.getRelationBranch () != null)
-					{
-						if (DiscoveryUtils.isLastInBranch (parentNode))
-						{
-							parentNode.setNthChild (node, 0);
-							mainBranch.mergeParent (parentNode.getRelationBranch ());
-						}
-						else
-						{
-							Debug.println ("Unable to apply edit list: " + CommitUtils.getName (node));
-						}
-						break;
-					}
-					else
-					{
-						parentNode.setNthChild (node, 0);
-						node = parentNode;
-						mainBranch.add (parentNode);
-					}
-				}
-				else
-				{
-					RelationNode parentNode = parents[0];
-					if (parentNode.getRelationBranch () != null)
-					{
-						break;
-					}
-					if (!reachRoot &&
-						(parents.length > 1 ||
-						 parentNode.getChildren ().length > 1))
-					{
-						break;
-					}
-
-					// set this child as the parent's first
-					parentNode.setNthChild (node, 0);
-					node = parentNode;
-					mainBranch.add (node);
-				}
-			}
-			else
+			if (parents.length == 0)
 			{
 				break;
 			}
+
+			int joinParent = editList.getJoinParent (node.getCommit ());
+			if (joinParent >= 0 && joinParent < parents.length)
+			{
+				editList.remove (node.getCommit ());
+
+				RelationNode parentNode = parents[joinParent];
+				RelationBranch parentBranch = parentNode.getRelationBranch ();
+				if (parentBranch != null)
+				{
+					if (DiscoveryUtils.isLastInBranch (parentNode))
+					{
+						joinParent (node, joinParent, parentNode);
+						mainBranch.mergeParent (parentBranch);
+					}
+					else
+					{
+						Debug.println ("Unable to apply edit list: " + CommitUtils.getName (node));
+					}
+					break;
+				}
+
+				// The edit list takes precedence over the stop conditions
+				// below since the user explicitly asked for this join.
+				joinParent (node, joinParent, parentNode);
+				node = parentNode;
+				mainBranch.add (node);
+				continue;
+			}
+
+			RelationNode parentNode = parents[0];
+			if (parentNode.getRelationBranch () != null)
+			{
+				break;
+			}
+			if (!reachRoot &&
+				(parents.length > 1 ||
+				 parentNode.getChildren ().length > 1))
+			{
+				break;
+			}
+
+			// set this child as the parent's first
+			parentNode.setNthChild (node, 0);
+			node = parentNode;
+			mainBranch.add (node);
 		}
 
 		// now walk the tree
@@ -182,72 +176,90 @@ public class BranchDiscoveryAlgorithm
 			}
 			node.visit ();
 
+			RelationNode[] parents = node.getParents ();
+			boolean joined = false;
 			int joinParent = editList.getJoinParent (node.getCommit ());
-			if (joinParent >= 0 &&
-				node.getParents ().length > joinParent)
+			if (joinParent >= 0 && joinParent < parents.length)
 			{
 				editList.remove (node.getCommit ());
-				if (joinParent == 1)
+
+				RelationNode parentNode = parents[joinParent];
+				RelationBranch parentBranch = parentNode.getRelationBranch ();
+				if (parentBranch == null)
 				{
-					node.swapParentOrder ();
+					joinParent (node, joinParent, parentNode);
+					branch.add (parentNode);
+					stack.add (parentNode);
+					joined = true;
 				}
-				RelationNode parentNode = node.getParents ()[0];
-
-				if (parentNode.getRelationBranch () != null)
+				else if (parentBranch != branch &&
+						 DiscoveryUtils.isLastInBranch (parentNode))
 				{
-					if (DiscoveryUtils.isLastInBranch (parentNode))
-					{
-						parentNode.setNthChild (node, 0);
-						branch.mergeParent (parentNode.getRelationBranch ());
-					}
-					else
-					{
-						Debug.println ("Unable to apply edit list: " + CommitUtils.getName (node));
-					}
-
-					for (RelationNode parent : node.getParents ())
-					{
-						RelationBranch parentBranch = parent.getRelationBranch ();
-						if (parentBranch != null)
-						{
-							continue;
-						}
-						new RelationBranch (parent);
-						stack.add (parent);
-					}
+					joinParent (node, joinParent, parentNode);
+					branch.mergeParent (parentBranch);
+					joined = true;
 				}
 				else
 				{
-					parentNode.setNthChild (node, 0);
-
-					branch.add (parentNode);
-					stack.add (parentNode);
+					Debug.println ("Unable to apply edit list: " + CommitUtils.getName (node));
 				}
+			}
+
+			if (joined)
+			{
+				// The joined parent is handled.  The remaining parents
+				// still need to be visited, or nodes only reachable through
+				// them would never get a branch.
+				pushNewBranches (node, stack);
+			}
+			else if (parents.length == 1 &&
+					 parents[0].getChildren ().length == 1 &&
+					 parents[0].getRelationBranch () == null)
+			{
+				branch.add (parents[0]);
+				stack.add (parents[0]);
 			}
 			else
 			{
-				// scan parents
-				if (node.getParents ().length == 1 &&
-					node.getParents ()[0].getChildren ().length == 1 &&
-					node.getParents ()[0].getRelationBranch () == null)
-				{
-					branch.add (node.getParents ()[0]);
-					stack.add (node.getParents ()[0]);
-				}
-				else
-				{
-					for (RelationNode parent : node.getParents ())
-					{
-						RelationBranch parentBranch = parent.getRelationBranch ();
-						if (parentBranch != null)
-						{
-							continue;
-						}
-						new RelationBranch (parent);
-						stack.add (parent);
-					}
-				}
+				pushNewBranches (node, stack);
 			}
+		}
+	}
+
+	/**
+	 * Makes parentNode the parent 0 of node, and node the child 0 of
+	 * parentNode.
+	 *
+	 * @param	node
+	 *			the child node
+	 * @param	joinParent
+	 *			the current index of parentNode in node's parents.
+	 * @param	parentNode
+	 *			the parent to join.
+	 */
+	private static void joinParent (RelationNode node, int joinParent, RelationNode parentNode)
+	{
+		if (joinParent == 1)
+		{
+			node.swapParentOrder ();
+		}
+		parentNode.setNthChild (node, 0);
+	}
+
+	/**
+	 * Starts a new branch for each parent of the node that does not have a
+	 * branch yet, and schedules it to be visited.
+	 */
+	private static void pushNewBranches (RelationNode node, ArrayList<RelationNode> stack)
+	{
+		for (RelationNode parent : node.getParents ())
+		{
+			if (parent.getRelationBranch () != null)
+			{
+				continue;
+			}
+			new RelationBranch (parent);
+			stack.add (parent);
 		}
 	}
 
@@ -274,8 +286,18 @@ public class BranchDiscoveryAlgorithm
 		int index = 0;
 		Debug.println ("safe searches only");
 		Debug.println ("index: " + index + ": " + branchSets[index].size ());
+		int maxIterations = getMaxIterations (branchSets[index]);
+		int phaseIteration = 0;
 		while (branchSets[index].size () > 0)
 		{
+			// Each productive pass normally merges at least one branch, so the
+			// loop ends well before this.  The cap guards against algorithms
+			// that move nodes between branches without reducing their count.
+			if (++phaseIteration > maxIterations)
+			{
+				Debug.println ("Stopping branch merging after " + maxIterations + " iterations.");
+				break;
+			}
 			int nextIndex = 1 - index;
 			branchSets[nextIndex].clear ();
 			Debug.println ("index: " + index + ": " + branchSets[index].size ());
@@ -315,8 +337,18 @@ public class BranchDiscoveryAlgorithm
 		}
 		Debug.println ("safe + unsafe searches");
 		Debug.println ("index: " + index + ": " + branchSets[index].size ());
+		maxIterations = getMaxIterations (branchSets[index]);
+		phaseIteration = 0;
 		while (branchSets[index].size () > 0)
 		{
+			// Each productive pass normally merges at least one branch, so the
+			// loop ends well before this.  The cap guards against algorithms
+			// that move nodes between branches without reducing their count.
+			if (++phaseIteration > maxIterations)
+			{
+				Debug.println ("Stopping branch merging after " + maxIterations + " iterations.");
+				break;
+			}
 			int nextIndex = 1 - index;
 			branchSets[nextIndex].clear ();
 			Debug.println ("index: " + index + ": " + branchSets[index].size ());
@@ -363,6 +395,16 @@ public class BranchDiscoveryAlgorithm
 			}
 		}
 		tree.resetVisit ();
+	}
+
+	/**
+	 * @param	branches
+	 *			the branches at the start of a merge phase.
+	 * @return	the maximum number of iterations for the phase.
+	 */
+	private static int getMaxIterations (Set<RelationBranch> branches)
+	{
+		return branches.size () * 2 + 10;
 	}
 
 	/**

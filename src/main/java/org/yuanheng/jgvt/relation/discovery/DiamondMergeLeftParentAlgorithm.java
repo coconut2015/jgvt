@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,7 +53,7 @@ class DiamondMergeLeftParentAlgorithm implements DiscoveryAlgorithm
 				RelationNode leftFirst = leftParent.getRelationBranch ().getFirst ();
 				if (leftFirst.getParents ().length != 1)
 					continue;
-				RelationNode rightFirst = leftParent.getRelationBranch ().getFirst ();
+				RelationNode rightFirst = rightParent.getRelationBranch ().getFirst ();
 				if (rightFirst.getParents ().length != 1)
 					continue;
 				if (leftFirst.getParents ()[0] == rightFirst.getParents ()[0])

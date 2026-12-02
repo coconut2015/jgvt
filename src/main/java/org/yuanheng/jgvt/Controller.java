@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -205,12 +205,10 @@ public class Controller
 
 	public void joinBranch (RelationNode node, RelationNode parentNode)
 	{
-		int index = 0;
-		if (node.getParents ().length == 2 &&
-			node.getParents ()[1] == parentNode)
-		{
-			index = 1;
-		}
+		// The edit list is applied to a freshly built tree, i.e. to the
+		// commit's original parent order, not to the current (possibly
+		// swapped) order of node.getParents ().
+		int index = Math.max (0, node.getCommitParentIndex (parentNode));
 		Main.editList.add (node.getCommit (), index);
 
 		node.getRelationBranch ().mergeParent (parentNode.getRelationBranch ());

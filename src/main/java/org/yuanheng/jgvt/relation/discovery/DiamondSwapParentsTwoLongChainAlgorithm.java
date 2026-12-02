@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,6 +27,9 @@ import org.yuanheng.jgvt.relation.RelationNode;
  * and C share a common parent.
  *
  * Case: React-ec036e
+ *
+ * This algorithm intentionally ignores the left only preference: it
+ * exists to join the right parent.
  *
  * @author	Heng Yuan
  */

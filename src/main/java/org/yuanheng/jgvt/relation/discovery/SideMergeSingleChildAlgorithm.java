@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,6 +27,9 @@ import org.yuanheng.jgvt.relation.RelationNode;
  *
  * Then we merge A and C.
  *
+ * This algorithm intentionally ignores the left only preference: the
+ * structure is a strong enough signal to join the right parent.
+ *
  * @author	Heng Yuan
  */
 class SideMergeSingleChildAlgorithm implements DiscoveryAlgorithm
@@ -50,7 +53,7 @@ class SideMergeSingleChildAlgorithm implements DiscoveryAlgorithm
 				{
 					branch.mergeParent (leftParent.getRelationBranch ());
 
-					log.log (firstNode, "SM1C right", iteration);
+					log.log (firstNode, "SM1C left", iteration);
 					checkBranches.add (branch);
 				}
 				else if (rightParent.getChildren ().length == 1 &&
@@ -59,7 +62,7 @@ class SideMergeSingleChildAlgorithm implements DiscoveryAlgorithm
 				{
 					branch.mergeParent (rightParent.getRelationBranch ());
 
-					log.log (firstNode, "SM1C left", iteration);
+					log.log (firstNode, "SM1C right", iteration);
 					checkBranches.add (branch);
 				}
 			}

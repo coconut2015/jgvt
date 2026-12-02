@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -185,6 +185,28 @@ public class RelationNode implements Comparable<RelationNode>
 	public Ref[] getTags ()
 	{
 		return m_tags;
+	}
+
+	/**
+	 * Gets the index of a parent in the commit's original parent order.
+	 * Unlike {@link #getParents()}, this order is never changed by the branch
+	 * discovery algorithms, so it is the order the edit list refers to.
+	 *
+	 * @param	parent
+	 *			a parent node
+	 * @return	the index of the parent, or -1 if it is not a parent.
+	 */
+	public int getCommitParentIndex (RelationNode parent)
+	{
+		int count = m_commit.getParentCount ();
+		for (int i = 0; i < count; ++i)
+		{
+			if (m_commit.getParent (i).equals (parent.getCommit ()))
+			{
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	public void swapParentOrder ()

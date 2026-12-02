@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -129,72 +129,66 @@ public class RelationBranch implements Comparable<RelationBranch>
 		merge (childBranch);
 	}
 
+	/**
+	 * Gets the nodes of the branch from the first (oldest) to the last.
+	 * <p>
+	 * Building the list also normalizes the links inside the branch: each
+	 * node (except the first) gets the previous node as its parent 0, and
+	 * each node (except the last) gets the next node as its child 0.  The
+	 * discovery algorithms rely on parent 0 being the in-branch link.
+	 */
 	public List<RelationNode> getOrderedList ()
 	{
 		if (m_orderedList == null)
 		{
+			// The first node is the one without a parent in this branch.
 			RelationNode node = null;
 			for (RelationNode n : m_nodes)
 			{
-				if (n.getParents ().length == 0)
-				{
-					node = n;
-					break;
-				}
-				int index = 0;
-				boolean found = false;
+				boolean hasParentInBranch = false;
 				for (RelationNode p : n.getParents ())
 				{
 					if (has (p))
 					{
-						found = true;
-						node = n;
-						// reorder the parents.
-						if (index > 0)
-						{
-							RelationNode tmp = n.getParents ()[0];
-							n.getParents ()[0] = p;
-							n.getParents ()[index] = tmp;
-						}
+						hasParentInBranch = true;
 						break;
 					}
-					++index;
 				}
-				if (!found)
+				if (!hasParentInBranch)
 				{
 					node = n;
 					break;
 				}
 			}
-			m_orderedList = new ArrayList<RelationNode> ();
+			if (node == null)
+				throw new RuntimeException ("Build ordered list failure: no first node, size = " + size ());
+
+			ArrayList<RelationNode> list = new ArrayList<RelationNode> ();
 			for (;;)
 			{
-				m_orderedList.add (node);
-				if (node.getChildren ().length == 0)
-				{
-					break;
-				}
-				boolean found = false;
-				int index = 0;
+				list.add (node);
+				RelationNode next = null;
 				for (RelationNode c : node.getChildren ())
 				{
 					if (has (c))
 					{
-						found = true;
-						if (index != 0)
-						{
-							node.setNthChild (c, 0);
-						}
-						node = c;
+						next = c;
 						break;
 					}
-					++index;
 				}
-				if (!found)
+				if (next == null)
 					break;
+				node.setNthChild (next, 0);
+				if (next.getParents ().length == 2 &&
+					next.getParents ()[1] == node)
+				{
+					next.swapParentOrder ();
+				}
+				node = next;
 			}
-			if (m_orderedList.size () != m_nodes.size ())
-				throw new RuntimeException ("Build orderd list failure: size = " + size () + ", order = " + m_orderedList.size ());
+			if (list.size () != m_nodes.size ())
+				throw new RuntimeException ("Build ordered list failure: size = " + size () + ", order = " + list.size ());
+			m_orderedList = list;
 		}
 		return m_orderedList;
 	}

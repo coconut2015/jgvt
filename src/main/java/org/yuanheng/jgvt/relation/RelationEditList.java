@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -104,22 +104,38 @@ public class RelationEditList implements Cloneable
 		}
 	}
 
-	private final HashMap<ObjectId, Integer> m_search;
+	/**
+	 * Maps a commit id to its entry.  The map points to the entry objects
+	 * rather than to positions in m_list, so that removing an entry does not
+	 * leave stale positions for the entries after it.
+	 */
+	private final HashMap<ObjectId, RelationEditEntry> m_search;
 	private final ArrayList<RelationEditEntry> m_list;
 	private RelationEditListener m_listener;
 
 	public RelationEditList ()
 	{
-		m_search = new HashMap<ObjectId, Integer> ();
+		m_search = new HashMap<ObjectId, RelationEditEntry> ();
 		m_list = new ArrayList<RelationEditEntry> ();
 	}
 
+	/**
+	 * Creates an independent copy of the list.  The entries are copied so
+	 * that changing one list never affects the other.  The listener is not
+	 * copied.
+	 */
 	@Override
 	public Object clone ()
 	{
 		RelationEditList newList = new RelationEditList ();
-		newList.m_search.putAll (m_search);
-		newList.m_list.addAll (m_list);
+		for (RelationEditEntry entry : m_list)
+		{
+			RelationEditEntry newEntry = new RelationEditEntry ();
+			newEntry.id = entry.id;
+			newEntry.mergeParent = entry.mergeParent;
+			newList.m_list.add (newEntry);
+			newList.m_search.put (newEntry.id, newEntry);
+		}
 		return newList;
 	}
 
@@ -133,54 +149,59 @@ public class RelationEditList implements Cloneable
 		return m_list.size ();
 	}
 
+	/**
+	 * @param	id
+	 *			the commit id
+	 * @return	the index of the parent (in the commit's original parent order)
+	 *			that the commit should join, or -1 if there is no entry.
+	 */
 	public int getJoinParent (ObjectId id)
 	{
-		Integer entryId = m_search.get (id);
-		if (entryId == null)
+		RelationEditEntry entry = m_search.get (id);
+		if (entry == null)
 		{
 			return -1;
 		}
-		return m_list.get (entryId).mergeParent;
+		return entry.mergeParent;
 	}
 
 	public void add (ObjectId id, int mergeParent)
 	{
-		Integer entryId = m_search.get (id);
-		if (entryId == null)
+		RelationEditEntry entry = m_search.get (id);
+		if (entry == null)
 		{
-			RelationEditEntry entry = new RelationEditEntry ();
+			entry = new RelationEditEntry ();
 			// we use the copy to avoid dealing with RevCommit
 			entry.id = id.copy ();
 			entry.mergeParent = mergeParent;
 
 			m_list.add (entry);
+			m_search.put (entry.id, entry);
 			int index = m_list.size () - 1;
-			m_search.put (id, index);
 
 			fireDataChangedEvent (RelationEditEvent.Type.Added, this, index, index);
 		}
 		else
 		{
-			RelationEditEntry entry = m_list.get (entryId);
 			entry.mergeParent = mergeParent;
+			int index = m_list.indexOf (entry);
 
-			fireDataChangedEvent (RelationEditEvent.Type.Changed, this, entryId, entryId);
+			fireDataChangedEvent (RelationEditEvent.Type.Changed, this, index, index);
 		}
 	}
 
 	public void remove (ObjectId id)
 	{
-		Integer entryId = m_search.get (id);
-		if (entryId != null)
+		RelationEditEntry entry = m_search.get (id);
+		if (entry != null)
 		{
-			remove (entryId);
+			remove (m_list.indexOf (entry));
 		}
 	}
 
 	public void remove (int index)
 	{
-		RelationEditEntry entry = m_list.get (index);
-		m_list.remove (index);
+		RelationEditEntry entry = m_list.remove (index);
 		m_search.remove (entry.id);
 
 		fireDataChangedEvent (RelationEditEvent.Type.Removed, this, index, index);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.GitRepo;
@@ -35,6 +36,7 @@ public class RelationTreeFactory
 	{
 		ArrayList<String> branches = new ArrayList<String> ();
 		branches.add ("(.*/)?master");
+		branches.add ("(.*/)?main");
 		branches.add ("(.*/)?gh-pages");
 		return branches;
 	}
@@ -66,13 +68,12 @@ public class RelationTreeFactory
 					if (p.matcher (name).matches ())
 					{
 						RelationNode node = tree.getNode (ref.getObjectId ());
-						if (node.getWeight () > i)
+						// The branch tip may not be in the tree, e.g. when
+						// only the history of a single file is shown.
+						if (node != null && node.getWeight () > i)
 						{
 							node.setWeight (i);
-							if (node != null)
-							{
-								nodes.add (node);
-							}
+							nodes.add (node);
 						}
 					}
 				}
@@ -89,6 +90,25 @@ public class RelationTreeFactory
 		}
 
 		return nodes;
+	}
+
+	/**
+	 * Picks the start node of the main branch when no important branch is
+	 * found in the tree: HEAD if it is in the tree, otherwise the newest
+	 * commit.
+	 */
+	static RelationNode getDefaultStartNode (RelationTree tree, GitRepo gitRepo)
+	{
+		ObjectId head = gitRepo.getHead ();
+		if (head != null)
+		{
+			RelationNode node = tree.getNode (head);
+			if (node != null)
+			{
+				return node;
+			}
+		}
+		return Collections.max (tree.getNodes (), RelationNode.sortByDateComparator);
 	}
 
 	public RelationTree generateTree (Iterable<RevCommit> commitLogs, RelationEditList editList, BranchLog log) throws GitAPIException, IOException
@@ -112,8 +132,7 @@ public class RelationTreeFactory
 		}
 		else
 		{
-			// use the starting node as the dummy start node.
-			startNode = Collections.min (tree.getNodes ());
+			startNode = getDefaultStartNode (tree, m_gitRepo);
 		}
 		tree.setStartNode (startNode);
 		BranchDiscoveryAlgorithm.inferBranches (tree, editList, log);

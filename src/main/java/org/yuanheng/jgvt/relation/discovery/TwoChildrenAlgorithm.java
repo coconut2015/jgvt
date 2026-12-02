@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +25,10 @@ import org.yuanheng.jgvt.relation.RelationNode;
  * For this case, we have two child branches B and C for a branch A.
  * However, child branch B eventually merges to child branch C.  In
  * this case, we merge A and C.
+ *
+ * This algorithm intentionally ignores the left only preference.  When the
+ * merged child's link to this branch is its parent 1, the parents are
+ * swapped by {@link RelationBranch#mergeChild}.
  *
  * @author	Heng Yuan
  */
