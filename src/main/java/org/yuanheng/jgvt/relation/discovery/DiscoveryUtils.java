@@ -44,20 +44,6 @@ public class DiscoveryUtils
 	}
 
 	/**
-	 * Check if a child branch is a side branch of parent.
-	 *
-	 * Note that in some cases, it may be further necessary to call
-	 * {@link #isMiddleInBranch(RelationNode)} to further check if
-	 * the childbranch's parent node is in the middle of the parent
-	 * branch.
-	 *
-	 * @param	parent
-	 * 			parent branch
-	 * @param	child
-	 * 			child branch
-	 * @return	true if the child is a side branch of the parent.
-	 */
-	/**
 	 * Checks if a merge may continue through its left parent (parent 0):
 	 * unless its message names the right parent as the main line.
 	 *
@@ -84,6 +70,20 @@ public class DiscoveryUtils
 		return !Main.pref.getLeftOnly ();
 	}
 
+	/**
+	 * Check if a child branch is a side branch of parent.
+	 *
+	 * Note that in some cases, it may be further necessary to call
+	 * {@link #isMiddleInBranch(RelationNode)} to further check if
+	 * the childbranch's parent node is in the middle of the parent
+	 * branch.
+	 *
+	 * @param	parent
+	 * 			parent branch
+	 * @param	child
+	 * 			child branch
+	 * @return	true if the child is a side branch of the parent.
+	 */
 	public static boolean isSideBranch (RelationBranch parent, RelationBranch child)
 	{
 		RelationNode firstNode = child.getFirst ();

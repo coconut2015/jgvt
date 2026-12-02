@@ -74,11 +74,12 @@ at every merge and fork leaves the hard decisions to the rules of phase 2.
 *Issues.*
 
 * The main branch is fixed here and is never revisited.  A "foxtrot" merge
-  puts the wrong commits on the main line: someone merges ``master`` into
+  puts some commits on the wrong line: someone merges ``master`` into
   their feature branch (for example with ``git pull``), then pushes, and
   ``master`` fast-forwards to that merge.  ``master``'s parent 0 chain now
   runs through the feature branch (``F1``, ``F2``), and the real main line
-  commit ``B`` appears as a side branch.
+  commit ``B`` appears as a side branch.  It is up to the user to correct
+  it when they see one; see `Correcting a Wrong Guess`_.
 
   .. image:: _static/images/heuristics/foxtrot.svg
 
@@ -505,7 +506,9 @@ parents are in the "wrong" order, such as foxtrot merges (``Merge branch
 'master' into feature``).
 
 *Issues.*  With Trust Parent 0 on, a foxtrot merge whose message gives no
-hint is not corrected.
+hint is left as it is, because jgvt keeps trusting parent 0 unless the
+message says otherwise.  Turning Trust Parent 0 off corrects more of them,
+at the cost of trusting parent 0 less in every other case.
 
 Diamond Swap Parents, Two Long Chains (DSPTLC, unsafe)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -541,21 +544,26 @@ a segment and has this commit as parent 0.
 *Justification.*  Git makes the checked-out branch parent 0 of a merge, so
 the child that has this commit as parent 0 is usually the same branch.
 
-*Issues.*  This is the strongest evidence in most repositories, yet it is the
-last safe rule, so other rules decide first.
+*Issues.*  Parent 0 can be wrong (see the foxtrot and pull request cases), so
+this rule is deliberately the last safe rule.  Rules with direct structural
+evidence decide first, and this rule only joins what they leave open.
 
 General Issues
 --------------
 
 Besides the issues of each rule:
 
+* **Foxtrot merges.**  There is no guaranteed way to detect every foxtrot
+  merge from the graph and the merge message.  It is up to the user to
+  correct a foxtrot merge when they see one; see `Correcting a Wrong
+  Guess`_.  In most cases a foxtrot merge does not matter much.
 * **Local and greedy.**  Each rule looks at a small pattern and joins at
   once; a join is never undone.  When two rules would decide differently,
   the one that runs first wins, not the one with more evidence.
-* **Branch names are hardly used.**  Merge messages are only used by the
-  unsafe rules (see `Merge Message Hints`_).  Branch names and merge
-  messages could also anchor whole branches and correct foxtrot merges on
-  the main branch, but they do not yet.
+* **Branch names are used only for the main line.**  jgvt uses them to pick
+  the main branch, to choose the start node, and to read merge hints (see
+  `Merge Message Hints`_).  They do not yet build or join segments, which
+  could reduce foxtrot errors.
 * **Commit times.**  Merges and leaves are processed in commit time order,
   which rebases and wrong clocks can change.
 
