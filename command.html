@@ -102,7 +102,14 @@ and display a 10K-commit repo tree without requiring additional memory.</p>
  -t,--tag      list tags
 </pre></div>
 </div>
-<p>If the repo directory is not specified, the current directory is used.</p>
+<p>If the repo directory is not specified, the current directory is used if it
+is in a git repo.  Otherwise jgvt starts without a repo, and <strong>File &gt; Open
+Repository</strong> opens one.  If a repo directory is specified, it must be in a
+git repo, or jgvt exits with an error.</p>
+<p><strong>File &gt; Open URL</strong> clones a repo from a URL (or local path) into a temporary
+directory and shows it.  The clone has all branches and tags but no working
+tree.  The temporary copy is deleted when the repo is closed, so edit list and
+preference changes for it are not kept.</p>
 </section>
 <section id="shell-script-launcher">
 <h2>Shell Script Launcher<a class="headerlink" href="#shell-script-launcher" title="Link to this heading"></a></h2>

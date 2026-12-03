@@ -21,7 +21,15 @@ The options are mostly for debugging purposes.
 	 -s <arg>      specify the last commit of the main branch
 	 -t,--tag      list tags
 
-If the repo directory is not specified, the current directory is used.
+If the repo directory is not specified, the current directory is used if it
+is in a git repo.  Otherwise jgvt starts without a repo, and **File > Open
+Repository** opens one.  If a repo directory is specified, it must be in a
+git repo, or jgvt exits with an error.
+
+**File > Open URL** clones a repo from a URL (or local path) into a temporary
+directory and shows it.  The clone has all branches and tags but no working
+tree.  The temporary copy is deleted when the repo is closed, so edit list and
+preference changes for it are not kept.
 
 Shell Script Launcher
 ---------------------

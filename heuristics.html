@@ -175,11 +175,12 @@ at every merge and fork leaves the hard decisions to the rules of phase 2.</p>
 <p><em>Issues.</em></p>
 <ul>
 <li><p>The main branch is fixed here and is never revisited.  A “foxtrot” merge
-puts the wrong commits on the main line: someone merges <code class="docutils literal notranslate"><span class="pre">master</span></code> into
+puts some commits on the wrong line: someone merges <code class="docutils literal notranslate"><span class="pre">master</span></code> into
 their feature branch (for example with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">pull</span></code>), then pushes, and
 <code class="docutils literal notranslate"><span class="pre">master</span></code> fast-forwards to that merge.  <code class="docutils literal notranslate"><span class="pre">master</span></code>’s parent 0 chain now
 runs through the feature branch (<code class="docutils literal notranslate"><span class="pre">F1</span></code>, <code class="docutils literal notranslate"><span class="pre">F2</span></code>), and the real main line
-commit <code class="docutils literal notranslate"><span class="pre">B</span></code> appears as a side branch.</p>
+commit <code class="docutils literal notranslate"><span class="pre">B</span></code> appears as a side branch.  It is up to the user to correct
+it when they see one; see <a class="reference internal" href="#correcting-a-wrong-guess">Correcting a Wrong Guess</a>.</p>
 <img alt="_images/foxtrot.svg" src="_images/foxtrot.svg" />
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">develop</span></code> (git-flow) is not recognized, so in a git-flow repository the
@@ -563,7 +564,9 @@ the line; the longer chain is the real branch.  This corrects merges whose
 parents are in the “wrong” order, such as foxtrot merges (<code class="docutils literal notranslate"><span class="pre">Merge</span> <span class="pre">branch</span>
 <span class="pre">'master'</span> <span class="pre">into</span> <span class="pre">feature</span></code>).</p>
 <p><em>Issues.</em>  With Trust Parent 0 on, a foxtrot merge whose message gives no
-hint is not corrected.</p>
+hint is left as it is, because jgvt keeps trusting parent 0 unless the
+message says otherwise.  Turning Trust Parent 0 off corrects more of them,
+at the cost of trusting parent 0 less in every other case.</p>
 </section>
 <section id="diamond-swap-parents-two-long-chains-dsptlc-unsafe">
 <h3>Diamond Swap Parents, Two Long Chains (DSPTLC, unsafe)<a class="headerlink" href="#diamond-swap-parents-two-long-chains-dsptlc-unsafe" title="Link to this heading"></a></h3>
@@ -589,21 +592,26 @@ a segment and has this commit as parent 0.</p>
 <img alt="_images/trust_parent_0.svg" src="_images/trust_parent_0.svg" />
 <p><em>Justification.</em>  Git makes the checked-out branch parent 0 of a merge, so
 the child that has this commit as parent 0 is usually the same branch.</p>
-<p><em>Issues.</em>  This is the strongest evidence in most repositories, yet it is the
-last safe rule, so other rules decide first.</p>
+<p><em>Issues.</em>  Parent 0 can be wrong (see the foxtrot and pull request cases), so
+this rule is deliberately the last safe rule.  Rules with direct structural
+evidence decide first, and this rule only joins what they leave open.</p>
 </section>
 </section>
 <section id="general-issues">
 <h2>General Issues<a class="headerlink" href="#general-issues" title="Link to this heading"></a></h2>
 <p>Besides the issues of each rule:</p>
 <ul class="simple">
+<li><p><strong>Foxtrot merges.</strong>  There is no guaranteed way to detect every foxtrot
+merge from the graph and the merge message.  It is up to the user to
+correct a foxtrot merge when they see one; see <a class="reference internal" href="#correcting-a-wrong-guess">Correcting a Wrong
+Guess</a>.  In most cases a foxtrot merge does not matter much.</p></li>
 <li><p><strong>Local and greedy.</strong>  Each rule looks at a small pattern and joins at
 once; a join is never undone.  When two rules would decide differently,
 the one that runs first wins, not the one with more evidence.</p></li>
-<li><p><strong>Branch names are hardly used.</strong>  Merge messages are only used by the
-unsafe rules (see <a class="reference internal" href="#merge-message-hints">Merge Message Hints</a>).  Branch names and merge
-messages could also anchor whole branches and correct foxtrot merges on
-the main branch, but they do not yet.</p></li>
+<li><p><strong>Branch names are used only for the main line.</strong>  jgvt uses them to pick
+the main branch, to choose the start node, and to read merge hints (see
+<a class="reference internal" href="#merge-message-hints">Merge Message Hints</a>).  They do not yet build or join segments, which
+could reduce foxtrot errors.</p></li>
 <li><p><strong>Commit times.</strong>  Merges and leaves are processed in commit time order,
 which rebases and wrong clocks can change.</p></li>
 </ul>
