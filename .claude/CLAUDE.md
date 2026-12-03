@@ -22,9 +22,10 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
   a copyright line (`pom.xml`, `make.cmd`, `make.sh`, workflows,
   `docs_src/license.rst`, `about.html`).  Files without a copyright line are
   left alone.
-- **Line endings:** Java sources, `make.cmd` and most documentation files use
-  CRLF.  `pom.xml`, `.gitignore`, `make.sh` and `.github/workflows/*.yml` use
-  LF.  Preserve the existing line endings of a file when editing it.
+- **Line endings:** all text files use LF, except `make.cmd`, which keeps
+  CRLF so that `cmd` parses it reliably.  A line-ending-only change is not a
+  code change: do not update copyright years for it, and keep it in its own
+  commit listed in `.git-blame-ignore-revs`.
 - **Code style:** tabs for indentation, a space before the parenthesis in
   method declarations and calls (`foo (x)`), `m_` prefix for fields, braces on
   their own lines.
