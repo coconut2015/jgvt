@@ -228,6 +228,20 @@ public class GitRepo implements AutoCloseable
 
 	public Iterable<RevCommit> getCommitLogs (File file) throws GitAPIException, IOException
 	{
+		return getCommitLogs (file, null);
+	}
+
+	/**
+	 * Gets the commits of all the history refs that touch the file and pass
+	 * the filter.
+	 *
+	 * @param	file
+	 *			limit the commits to this file or directory, or null.
+	 * @param	filter
+	 *			select the commits, or null for all.
+	 */
+	public Iterable<RevCommit> getCommitLogs (File file, CommitFilter filter) throws GitAPIException, IOException
+	{
 		LogCommand log = m_git.log ().setMaxCount (Integer.MAX_VALUE);
 		boolean hasStart = false;
 		try (RevWalk walk = new RevWalk (m_repo))
@@ -265,7 +279,20 @@ public class GitRepo implements AutoCloseable
 			log.addPath (Utils.getRelativePath (file, m_root).toString ());
 		}
 
-		return log.call ();
+		Iterable<RevCommit> commits = log.call ();
+		if (filter == null || filter.isEmpty ())
+		{
+			return commits;
+		}
+		ArrayList<RevCommit> selected = new ArrayList<RevCommit> ();
+		for (RevCommit commit : commits)
+		{
+			if (filter.test (commit))
+			{
+				selected.add (commit);
+			}
+		}
+		return selected;
 	}
 
 	public List<Ref> getAllBranches () throws GitAPIException

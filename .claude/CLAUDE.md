@@ -87,6 +87,20 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
   time) and rebuilds the tree only when a ref changed.  The "Fetch
   automatically" preference controls fetching at startup and on Refresh.
 
+## Filtering
+
+- Graph > Filter... (`gui.FilterDialog`) calls `Controller.setFilter`.  The
+  `CommitFilter` is passed to `GitRepo.getCommitLogs (file, filter)`, so the
+  tree is built from the selected commits only.
+- The filter is kept for the session only: it is not saved, and `openRepo`
+  clears it.  The title shows "(filtered)" while it is in effect.
+- Semantics follow gitk: fields are ANDed, patterns in one field are ORed,
+  message patterns are basic regular expressions, matching is case sensitive,
+  and "matches no" inverts only the message.  This is the one deliberate
+  difference: gitk leaves the selected commits unconnected, but jgvt links each
+  selected commit to its nearest selected ancestors (`RelationTree.addNodes`,
+  `findNearest`), so the filtered tree stays connected.
+
 ## Graph rendering
 
 - The graph view (`org.yuanheng.jgvt.gui.graph`) is a custom Java2D renderer;

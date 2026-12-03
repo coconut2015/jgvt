@@ -6,6 +6,7 @@ Table of Contents
 	index
 	command
 	searchcommit
+	filter
 	compare
 	zoom
 	export

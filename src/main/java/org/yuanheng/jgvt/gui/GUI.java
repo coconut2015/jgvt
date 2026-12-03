@@ -69,6 +69,7 @@ public class GUI
 	private JDialog m_listTagDialog;
 	private JDialog m_branchLogDialog;
 
+	private boolean m_filtered;
 	private String m_branch;
 	private String m_file;
 	private String m_repo;
@@ -244,6 +245,24 @@ public class GUI
 				m_editListDialog.setLocationRelativeTo (m_frame);
 			}
 			m_editListDialog.setVisible (true);
+		}
+	};
+
+	private Action m_filterAction = new AbstractAction ("Filter commits...")
+	{
+		private static final long serialVersionUID = 6170341858736529412L;
+
+		{
+			putValue (Action.MNEMONIC_KEY, (int)'f');
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			// the dialog reads the current filter when it is created
+			FilterDialog dialog = new FilterDialog (m_controller, m_frame);
+			dialog.setLocationRelativeTo (m_frame);
+			dialog.setVisible (true);
 		}
 	};
 
@@ -729,6 +748,7 @@ public class GUI
 		m_fetchAction.setEnabled (open);
 		m_refreshAction.setEnabled (open);
 		m_editListAction.setEnabled (open);
+		m_filterAction.setEnabled (open);
 		m_exportAction.setEnabled (open);
 		m_exportAction2.setEnabled (open);
 		m_searchCommitAction.setEnabled (open);
@@ -902,6 +922,8 @@ public class GUI
 		menu.add (new JMenuItem (m_fetchAction));
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_editListAction));
+		menu.addSeparator ();
+		menu.add (new JMenuItem (m_filterAction));
 		m_menuBar.add (menu);
 
 		menu = new JMenu ("Search");
@@ -1099,6 +1121,18 @@ public class GUI
 		m_frame.setTitle (computeTitle ());
 	}
 
+	/**
+	 * Shows in the title whether the tree is built from a commit filter.
+	 *
+	 * @param	filtered
+	 *			true if a commit filter is in effect.
+	 */
+	public void setFiltered (boolean filtered)
+	{
+		m_filtered = filtered;
+		m_frame.setTitle (computeTitle ());
+	}
+
 	public GVTGraphComponent getGraphComponent ()
 	{
 		return m_graphComp;
@@ -1203,7 +1237,7 @@ public class GUI
 	{
 		if (m_repo == null)
 			return TITLE;
-		String title = "jgvt: " + m_repo;
+		String title = "jgvt: " + m_repo + (m_filtered ? " (filtered)" : "");
 		if (m_branch != null)
 		{
 			title += " [ " + m_branch + " ]";

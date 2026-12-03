@@ -72,6 +72,8 @@ public class Controller
 
 	private GUI m_gui;
 	private GitRepo m_gitRepo;
+	/** the commit filter of this session, or null.  It is not saved. */
+	private CommitFilter m_filter;
 	private File m_dir;
 	private File m_file;
 	private RelationTree m_tree;
@@ -134,6 +136,11 @@ public class Controller
 	{
 		final GitRepo oldRepo = m_gitRepo;
 		m_gitRepo = gitRepo;
+		m_filter = null;
+		if (m_gui != null)
+		{
+			m_gui.setFiltered (false);
+		}
 		m_dir = gitRepo == null ? null : gitRepo.getRoot ();
 		m_file = null;
 		m_selectedNode = null;
@@ -360,6 +367,7 @@ public class Controller
 		// take snapshots of the state used by the loading thread
 		final GitRepo gitRepo = m_gitRepo;
 		final File file = m_file;
+		final CommitFilter filter = m_filter;
 		final List<String> importantBranchNames = new ArrayList<String> (m_importantBranchNames);
 		final RelationEditList editList = (RelationEditList) Main.editList.clone ();
 
@@ -377,7 +385,7 @@ public class Controller
 				gitRepo.clearRefCaches ();
 				BranchLog log = new BranchLog ();
 				RelationTreeFactory treeFactory = new RelationTreeFactory (gitRepo, importantBranchNames);
-				RelationTree tree = treeFactory.generateTree (gitRepo.getCommitLogs (file), editList, log, m_loadProgress);
+				RelationTree tree = treeFactory.generateTree (gitRepo.getCommitLogs (file, filter), editList, log, m_loadProgress);
 				m_loadProgress.progress ("Building graph", 0, 0);
 				Consumer<GVTGraph> graph = GVTGraphFactory.prepareGraphModel (tree);
 				SwingUtilities.invokeLater (() -> loadFinished (gitRepo, tree, log, graph, first));
@@ -462,6 +470,32 @@ public class Controller
 			m_loadPendingFirst = false;
 			startLoad (first);
 		}
+	}
+
+	/**
+	 * Rebuilds the tree from the commits that pass the filter, as gitk does.
+	 * The tree is built from the filtered commits, so branches are found in
+	 * the filtered history.  The filter is not saved.
+	 *
+	 * @param	filter
+	 *			the filter, or null for all commits.
+	 */
+	public void setFilter (CommitFilter filter)
+	{
+		m_filter = filter;
+		if (m_gui != null)
+		{
+			m_gui.setFiltered (filter != null && !filter.isEmpty ());
+		}
+		startLoad (false);
+	}
+
+	/**
+	 * @return	the filter in use, or null.
+	 */
+	public CommitFilter getFilter ()
+	{
+		return m_filter;
 	}
 
 	/**
