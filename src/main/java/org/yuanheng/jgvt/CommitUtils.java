@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.diff.DiffEntry.ChangeType;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
@@ -467,6 +468,77 @@ public class CommitUtils
 		{
 		}
 		builder.append ("<body></html>");
+		return builder.toString ();
+	}
+
+	private static String getSizeText (long size)
+	{
+		return size < 0 ? "none" : size + " bytes";
+	}
+
+	private static String getModeText (int mode)
+	{
+		return Integer.toOctalString (mode);
+	}
+
+	private static void appendRow (StringBuilder builder, String header, String value)
+	{
+		builder.append ("<tr>");
+		builder.append (getHeader (header));
+		builder.append (getValue (value));
+		builder.append ("</tr>");
+	}
+
+	/**
+	 * Gets the statistics of a binary file, which is not shown as text.
+	 *
+	 * @param	content
+	 * 			the content of the file.
+	 * @return	the HTML with the sizes, the mode and the blob ids of the file,
+	 * 			and the change type for a changed file.
+	 */
+	public static String getBinaryComment (FileContent content)
+	{
+		StringBuilder builder = new StringBuilder ().append ("<html>");
+		builder.append ("<head>").append (getCss ());
+		builder.append ("<body><table class=\"info\">");
+		ChangeType type = content.getChangeType ();
+		if (type != null)
+		{
+			appendRow (builder, "Change", type.toString ());
+		}
+		appendRow (builder, "File", escapeHtml (content.getPath ()));
+		if (type == null)
+		{
+			appendRow (builder, "Size", getSizeText (content.getNewSize ()));
+		}
+		else
+		{
+			appendRow (builder, "Size before", getSizeText (content.getOldSize ()));
+			appendRow (builder, "Size after", getSizeText (content.getNewSize ()));
+			if (content.getOldSize () >= 0 && content.getNewSize () >= 0)
+			{
+				appendRow (builder, "Size change", String.format ("%+d bytes", content.getNewSize () - content.getOldSize ()));
+			}
+		}
+		if (content.getNewMode () >= 0 && content.getOldMode () != content.getNewMode ())
+		{
+			String mode = getModeText (content.getNewMode ());
+			if (content.getOldMode () >= 0)
+			{
+				mode = getModeText (content.getOldMode ()) + " -> " + mode;
+			}
+			appendRow (builder, "Mode", mode);
+		}
+		if (content.getOldId () != null)
+		{
+			appendRow (builder, type == null ? "Blob" : "Blob before", getName (content.getOldId ()));
+		}
+		if (content.getNewId () != null && content.getNewId () != content.getOldId ())
+		{
+			appendRow (builder, type == null ? "Blob" : "Blob after", getName (content.getNewId ()));
+		}
+		builder.append ("</table></body></html>");
 		return builder.toString ();
 	}
 }

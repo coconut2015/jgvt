@@ -17,6 +17,7 @@ package org.yuanheng.jgvt.gui.changetree;
 
 import java.awt.Component;
 import java.awt.Font;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 
@@ -29,8 +30,14 @@ import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.TreeCellRenderer;
+import javax.swing.tree.TreePath;
 
+import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.treewalk.TreeWalk;
 import org.yuanheng.jgvt.ChangeInfo;
+import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.gui.Theme;
 import org.yuanheng.jgvt.gui.treetable.JTreeTable;
@@ -205,6 +212,100 @@ public class ChangeTree extends JTreeTable
 		autoFitColumn (ChangeTreeTableModel.COL_ADDED, tree.getRowCount ());
 		autoFitColumn (ChangeTreeTableModel.COL_DELETED, tree.getRowCount ());
 		doLayout ();
+	}
+
+	/**
+	 * Lists every file of a commit tree, as gitk's file browser does.  The top
+	 * level directories are expanded and the first file is selected.  A file
+	 * changed by the commit shows its added and deleted lines.
+	 *
+	 * @param	repo
+	 * 			the repository of the commit.
+	 * @param	commit
+	 * 			the commit whose files are listed.
+	 * @param	changes
+	 * 			the changes made by the commit.
+	 */
+	public void setTree (Repository repo, RevCommit commit, List<ChangeInfo> changes)
+	{
+		ChangeTreeFiles root = (ChangeTreeFiles) getTreeTableModel ().getRoot ();
+		root.clear ();
+		root.setLabel (CommitUtils.getName (commit));
+
+		HashMap<String, ChangeInfo> changeMap = new HashMap<String, ChangeInfo> ();
+		for (ChangeInfo info : changes)
+		{
+			DiffEntry entry = info.getDiffEntry ();
+			if (entry.getChangeType () != DiffEntry.ChangeType.DELETE)
+			{
+				changeMap.put (entry.getNewPath (), info);
+			}
+		}
+
+		HashMap<String, ChangeTreeDirectory> dirMap = new HashMap<String, ChangeTreeDirectory> ();
+		try (TreeWalk walk = new TreeWalk (repo))
+		{
+			walk.addTree (commit.getTree ());
+			walk.setRecursive (true);
+			while (walk.next ())
+			{
+				String path = walk.getPathString ();
+				int index = path.lastIndexOf ('/');
+				ChangeTreeNode parent = getDirectory (root, dirMap, index >= 0 ? path.substring (0, index) : "");
+				String name = index >= 0 ? path.substring (index + 1) : path;
+				ChangeInfo info = changeMap.get (path);
+				Integer added = info != null ? info.getAdded () : null;
+				Integer deleted = info != null ? -info.getDeleted () : null;
+				parent.add (new ChangeTreeBlob (parent, name, path, walk.getObjectId (0), walk.getRawMode (0), added, deleted));
+			}
+		}
+		catch (IOException ex)
+		{
+			// a file that cannot be read is left out; the files read so far stay listed
+		}
+
+		((ChangeTreeTableModel)getTreeTableModel ()).fireTreeStructureChanged (root);
+
+		tree.expandRow (0);
+		for (int row = 1; row < tree.getRowCount (); ++row)
+		{
+			TreePath path = tree.getPathForRow (row);
+			if (path.getPathCount () == 2 && path.getLastPathComponent () instanceof ChangeTreeDirectory)
+			{
+				tree.expandRow (row);
+			}
+		}
+		for (int row = 0; row < tree.getRowCount (); ++row)
+		{
+			if (tree.getPathForRow (row).getLastPathComponent () instanceof ChangeTreeBlob)
+			{
+				getSelectionModel ().setSelectionInterval (row, row);
+				break;
+			}
+		}
+		autoFitColumn (ChangeTreeTableModel.COL_ADDED, tree.getRowCount ());
+		autoFitColumn (ChangeTreeTableModel.COL_DELETED, tree.getRowCount ());
+		doLayout ();
+	}
+
+	/**
+	 * @return	the directory node of a directory path, created with its parents.
+	 */
+	private static ChangeTreeNode getDirectory (ChangeTreeNode root, HashMap<String, ChangeTreeDirectory> dirMap, String dir)
+	{
+		if (dir.isEmpty ())
+			return root;
+		ChangeTreeDirectory node = dirMap.get (dir);
+		if (node == null)
+		{
+			int index = dir.lastIndexOf ('/');
+			String name = index >= 0 ? dir.substring (index + 1) : dir;
+			ChangeTreeNode parent = getDirectory (root, dirMap, index >= 0 ? dir.substring (0, index) : "");
+			node = new ChangeTreeDirectory (parent, name);
+			parent.add (node);
+			dirMap.put (dir, node);
+		}
+		return node;
 	}
 
 	/**

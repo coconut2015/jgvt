@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,5 +35,7 @@ class DiffPane extends ChangePane
 
 		List<ChangeInfo> changes = getController ().getGitRepo ().getChanges (n1.getCommit (), n2.getCommit ());
 		setChanges (changes);
+		// the Tree view lists the files of the newer commit
+		setCommit (n2.getCommit ());
 	}
 }
