@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,6 +51,7 @@ package org.yuanheng.jgvt.gui.treetable;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.util.EventObject;
 
@@ -105,11 +106,30 @@ public class JTreeTable extends JTable
 
 		// And update the height of the trees row to match that of
 		// the table.
-		if (tree.getRowHeight () < 1)
+		updateRowHeight ();
+	}
+
+	/**
+	 * Sets the row height of the table and the tree to the height of a tree
+	 * row in the current font and renderer.  The tree paints its rows at its
+	 * own row height, so the two must agree.  Call this after the font, the
+	 * theme or the tree's renderer changes.
+	 */
+	public void updateRowHeight ()
+	{
+		if (tree == null)
+			return;
+		int height = 0;
+		TreeCellRenderer renderer = tree.getCellRenderer ();
+		if (renderer != null)
 		{
-			// Metal looks better like this.
-			setRowHeight (18);
+			height = renderer.getTreeCellRendererComponent (tree, "Ag", false, false, true, 0, false).getPreferredSize ().height;
 		}
+		if (height < 1)
+		{
+			height = getFontMetrics (getFont ()).getHeight ();
+		}
+		setRowHeight (height);
 	}
 
 	/**
@@ -127,6 +147,7 @@ public class JTreeTable extends JTable
 		// Use the tree's default foreground and background colors in the
 		// table.
 		LookAndFeel.installColorsAndFont (this, "Tree.background", "Tree.foreground", "Tree.font");
+		updateRowHeight ();
 	}
 
 	/*
@@ -228,7 +249,17 @@ public class JTreeTable extends JTable
 		 */
 		public void paint (Graphics g)
 		{
-			g.translate (0, -visibleRow * getRowHeight ());
+			// The tree's rows start below its top inset, so use the real bounds
+			// of the row rather than assuming row n starts at n * rowHeight.
+			Rectangle bounds = getRowBounds (visibleRow);
+			if (bounds == null)
+			{
+				bounds = new Rectangle (0, visibleRow * getRowHeight (), getWidth (), getRowHeight ());
+			}
+			g.translate (0, -bounds.y);
+			// Paint only the visible row.  The other rows belong to other
+			// cells, and painting them here draws over their text.
+			g.clipRect (0, bounds.y, getWidth (), bounds.height);
 			super.paint (g);
 		}
 

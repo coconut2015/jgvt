@@ -122,6 +122,7 @@ public class ChangeTree extends JTreeTable
 		getColumnModel().getColumn(ChangeTreeTableModel.COL_DELETED).setCellRenderer (m_deletedCellRenderer);
 		setSelectionMode (ListSelectionModel.SINGLE_SELECTION);
 		getTree ().setCellRenderer (m_changeTreeCellRenderer);
+		updateRowHeight ();
 		autoFitColumn (ChangeTreeTableModel.COL_ADDED, 1);
 		autoFitColumn (ChangeTreeTableModel.COL_DELETED, 1);
 	}
