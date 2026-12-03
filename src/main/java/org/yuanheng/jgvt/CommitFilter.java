@@ -27,47 +27,50 @@ import org.eclipse.jgit.lib.PersonIdent;
 import org.eclipse.jgit.revwalk.RevCommit;
 
 /**
- * Selects commits the way gitk does with its author, committer, message and
- * date fields.  The fields are combined with AND.  The message is matched
- * with a basic regular expression, case sensitively, as git does for
- * {@code --grep}.  "Matches no" inverts only the message match.
+ * Selects commits by a text pattern matched against the author, committer
+ * and message fields, and by a date range.  The pattern is a basic regular
+ * expression, as in gitk.  It matches a commit if it matches any selected
+ * field.  Matching ignores case unless asked otherwise.  The dates are
+ * combined with AND with the text match.
  * <p>
- * A commit that is not selected is left out of the tree.  A selected commit is
- * linked to the nearest selected ancestors, so the selected commits stay
- * connected.  This differs from gitk, which leaves them unconnected.
+ * A commit that is not selected is left out of the tree.  Its children are
+ * linked to nothing, the same as gitk does.
  * </p>
  *
  * @author	Heng Yuan
  */
 public class CommitFilter
 {
-	private final String m_author;
-	private final String m_committer;
-	private final String m_message;
-	private final boolean m_invertMessage;
+	private final String m_pattern;
+	private final boolean m_matchCase;
+	private final boolean m_name;
+	private final boolean m_author;
+	private final boolean m_committer;
+	private final boolean m_message;
+	private final boolean m_invert;
 	private final String m_since;
 	private final String m_until;
 
-	private final Pattern m_authorPattern;
-	private final Pattern m_committerPattern;
-	private final Pattern m_messagePattern;
+	/** the pattern, or null for no text condition. */
+	private final Pattern m_regex;
 	/** epoch milliseconds, or null. */
 	private final Long m_sinceMillis;
 	/** epoch milliseconds, or null. */
 	private final Long m_untilMillis;
 
 	/**
+	 * @param	pattern
+	 *			a basic regular expression, or null or empty for no text condition.
+	 * @param	matchCase
+	 *			true to match case sensitively.  Otherwise the match ignores case.
 	 * @param	author
-	 *			a basic regular expression matched against "Name &lt;email&gt;" of
-	 *			the author, or null or empty for no condition.
+	 *			match the pattern against "Name &lt;email&gt;" of the author.
 	 * @param	committer
-	 *			a basic regular expression matched against the committer, or
-	 *			null or empty.
+	 *			match the pattern against "Name &lt;email&gt;" of the committer.
 	 * @param	message
-	 *			a basic regular expression matched against the commit message,
-	 *			or null or empty.
-	 * @param	invertMessage
-	 *			true to select the commits whose message does not match.
+	 *			match the pattern against the commit message.
+	 * @param	invert
+	 *			true to select the commits that do not match in any selected field.
 	 * @param	since
 	 *			"yyyy-MM-dd HH:mm[:ss]" or "yyyy-MM-dd", or null or empty.  Only
 	 *			commits at or after this time are selected.
@@ -75,20 +78,37 @@ public class CommitFilter
 	 *			same format as since.  Only commits at or before this time are
 	 *			selected.
 	 * @throws	IllegalArgumentException
-	 *			if a pattern or a date cannot be understood.
+	 *			if a pattern or a date cannot be understood, or if a pattern is
+	 *			given without any field to match.
 	 */
-	public CommitFilter (String author, String committer, String message, boolean invertMessage, String since, String until)
+	public CommitFilter (String pattern, boolean matchCase, boolean author, boolean committer, boolean message,
+						 boolean invert, String since, String until)
 	{
-		m_author = blankToNull (author);
-		m_committer = blankToNull (committer);
-		m_message = blankToNull (message);
-		m_invertMessage = invertMessage;
+		this (pattern, matchCase, false, author, committer, message, invert, since, until);
+	}
+
+	/**
+	 * @param	name
+	 *			match the pattern against the name of a branch or a tag, see
+	 *			{@link #test (String, RevCommit)}.
+	 * @see	#CommitFilter (String, boolean, boolean, boolean, boolean, boolean, String, String)
+	 */
+	public CommitFilter (String pattern, boolean matchCase, boolean name, boolean author, boolean committer, boolean message,
+						 boolean invert, String since, String until)
+	{
+		m_pattern = blankToNull (pattern);
+		m_matchCase = matchCase;
+		m_name = name;
+		m_author = author;
+		m_committer = committer;
+		m_message = message;
+		m_invert = invert;
 		m_since = blankToNull (since);
 		m_until = blankToNull (until);
 
-		m_authorPattern = compile (m_author, "author");
-		m_committerPattern = compile (m_committer, "committer");
-		m_messagePattern = compile (m_message, "message");
+		if (m_pattern != null && !name && !author && !committer && !message)
+			throw new IllegalArgumentException ("Select at least one field to filter");
+		m_regex = m_pattern == null ? null : compile (m_pattern, matchCase);
 		m_sinceMillis = parseDate (m_since, "since");
 		m_untilMillis = parseDate (m_until, "until");
 	}
@@ -101,17 +121,15 @@ public class CommitFilter
 		return trimmed.length () == 0 ? null : trimmed;
 	}
 
-	private static Pattern compile (String basic, String field)
+	private static Pattern compile (String basic, boolean matchCase)
 	{
-		if (basic == null)
-			return null;
 		try
 		{
-			return Pattern.compile (toJavaRegex (basic));
+			return Pattern.compile (toJavaRegex (basic), matchCase ? 0 : Pattern.CASE_INSENSITIVE);
 		}
 		catch (java.util.regex.PatternSyntaxException ex)
 		{
-			throw new IllegalArgumentException ("Invalid " + field + " pattern: " + basic);
+			throw new IllegalArgumentException ("Invalid pattern: " + basic);
 		}
 	}
 
@@ -273,8 +291,7 @@ public class CommitFilter
 	 */
 	public boolean isEmpty ()
 	{
-		return m_author == null && m_committer == null && m_message == null &&
-			   m_since == null && m_until == null;
+		return m_regex == null && m_since == null && m_until == null;
 	}
 
 	/**
@@ -282,16 +299,39 @@ public class CommitFilter
 	 */
 	public boolean test (RevCommit commit)
 	{
-		if (m_authorPattern != null && !m_authorPattern.matcher (ident (commit.getAuthorIdent ())).find ())
-			return false;
-		if (m_committerPattern != null && !m_committerPattern.matcher (ident (commit.getCommitterIdent ())).find ())
-			return false;
-		if (m_messagePattern != null)
+		return test (null, commit);
+	}
+
+	/**
+	 * Tests a branch or a tag with the commit it points to.  The name is matched
+	 * when the name field is selected.  A null commit, for a ref whose commit is
+	 * not in the tree, matches no commit field and excludes the dates.
+	 *
+	 * @param	name
+	 *			the name of the branch or tag, or null.
+	 * @param	commit
+	 *			the commit, or null.
+	 * @return	true if the row is selected.
+	 */
+	public boolean test (String name, RevCommit commit)
+	{
+		if (m_regex != null)
 		{
-			boolean found = m_messagePattern.matcher (commit.getFullMessage ()).find ();
-			if (found == m_invertMessage)
+			// the selected fields are ORed
+			boolean found = false;
+			if (m_name && name != null && m_regex.matcher (name).find ())
+				found = true;
+			else if (commit != null && m_author && m_regex.matcher (ident (commit.getAuthorIdent ())).find ())
+				found = true;
+			else if (commit != null && m_committer && m_regex.matcher (ident (commit.getCommitterIdent ())).find ())
+				found = true;
+			else if (commit != null && m_message && m_regex.matcher (commit.getFullMessage ()).find ())
+				found = true;
+			if (found == m_invert)
 				return false;
 		}
+		if (commit == null)
+			return m_sinceMillis == null && m_untilMillis == null;
 		long millis = commit.getCommitTime () * 1000L;
 		if (m_sinceMillis != null && millis < m_sinceMillis)
 			return false;
@@ -305,24 +345,39 @@ public class CommitFilter
 		return person.getName () + " <" + person.getEmailAddress () + ">";
 	}
 
-	public String getAuthor ()
+	public String getPattern ()
+	{
+		return m_pattern;
+	}
+
+	public boolean isMatchCase ()
+	{
+		return m_matchCase;
+	}
+
+	public boolean isName ()
+	{
+		return m_name;
+	}
+
+	public boolean isAuthor ()
 	{
 		return m_author;
 	}
 
-	public String getCommitter ()
+	public boolean isCommitter ()
 	{
 		return m_committer;
 	}
 
-	public String getMessage ()
+	public boolean isMessage ()
 	{
 		return m_message;
 	}
 
-	public boolean isInvertMessage ()
+	public boolean isInvert ()
 	{
-		return m_invertMessage;
+		return m_invert;
 	}
 
 	public String getSince ()

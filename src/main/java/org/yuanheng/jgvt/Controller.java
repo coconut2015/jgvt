@@ -77,6 +77,8 @@ public class Controller
 	private File m_dir;
 	private File m_file;
 	private RelationTree m_tree;
+	/** run on the event dispatch thread after a new tree is installed. */
+	private final List<Runnable> m_treeListeners = new ArrayList<Runnable> ();
 	private RelationNode m_selectedNode;
 	private final AtomicBoolean m_fetching = new AtomicBoolean ();
 	private RelationNode m_rememberedNode;
@@ -410,6 +412,8 @@ public class Controller
 		{
 			String id = m_selectedNode == null ? null : m_selectedNode.getCommit ().getName ();
 			m_tree = tree;
+			for (Runnable listener : m_treeListeners)
+				listener.run ();
 			// keep the same log object since the branch log dialog uses it
 			m_branchLog.clear ();
 			for (int i = 0; i < log.size (); ++i)
@@ -493,6 +497,18 @@ public class Controller
 	/**
 	 * @return	the filter in use, or null.
 	 */
+	/**
+	 * Adds a listener that is run on the event dispatch thread each time a new
+	 * tree is installed.
+	 *
+	 * @param	listener
+	 *			the listener.
+	 */
+	public void addTreeListener (Runnable listener)
+	{
+		m_treeListeners.add (listener);
+	}
+
 	public CommitFilter getFilter ()
 	{
 		return m_filter;

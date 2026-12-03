@@ -73,49 +73,6 @@ public class RelationTree
 	}
 
 	/**
-	 * Finds the listed commits that an unlisted commit leads to, following
-	 * its ancestors through unlisted commits.  The result is kept in
-	 * {@code nearest} for the commit and for the commits passed on the way.
-	 */
-	private static void findNearest (RevCommit start, Set<ObjectId> listed, Map<ObjectId, List<RevCommit>> nearest)
-	{
-		ArrayDeque<RevCommit> stack = new ArrayDeque<RevCommit> ();
-		stack.push (start);
-		while (!stack.isEmpty ())
-		{
-			RevCommit top = stack.peek ();
-			if (nearest.containsKey (top.getId ()))
-			{
-				stack.pop ();
-				continue;
-			}
-			// the parents must be known before the commit itself
-			boolean ready = true;
-			for (RevCommit parent : top.getParents ())
-			{
-				if (!listed.contains (parent.getId ()) && !nearest.containsKey (parent.getId ()))
-				{
-					stack.push (parent);
-					ready = false;
-				}
-			}
-			if (!ready)
-				continue;
-			stack.pop ();
-
-			ArrayList<RevCommit> result = new ArrayList<RevCommit> ();
-			for (RevCommit parent : top.getParents ())
-			{
-				if (listed.contains (parent.getId ()))
-					result.add (parent);
-				else
-					result.addAll (nearest.get (parent.getId ()));
-			}
-			nearest.put (top.getId (), result);
-		}
-	}
-
-	/**
 	 * Add nodes to the tree.
 	 *
 	 * @param	commitLogs
@@ -145,7 +102,7 @@ public class RelationTree
 	public void addNodes (Iterable<RevCommit> commitLogs, GitRepo gitRepo, ProgressListener listener) throws GitAPIException
 	{
 		// The commits may have been filtered.  A parent that is not in the list
-		// is skipped, and the commit is linked to the nearest listed ancestors.
+		// is left out, the same as gitk does.
 		ArrayList<RevCommit> commits = new ArrayList<RevCommit> ();
 		HashSet<ObjectId> listed = new HashSet<ObjectId> ();
 		for (RevCommit commit : commitLogs)
@@ -154,7 +111,6 @@ public class RelationTree
 			listed.add (commit.getId ());
 		}
 
-		HashMap<ObjectId, List<RevCommit>> nearest = new HashMap<ObjectId, List<RevCommit>> ();
 		int count = 0;
 		for (RevCommit commit : commits)
 		{
@@ -162,24 +118,13 @@ public class RelationTree
 				listener.progress ("Reading commits", count, 0);
 			RelationNode node = getNode (commit, gitRepo);
 
-			HashSet<ObjectId> linked = new HashSet<ObjectId> ();
 			for (RevCommit parentCommit : commit.getParents ())
 			{
-				List<RevCommit> targets;
-				if (listed.contains (parentCommit.getId ()))
-				{
-					targets = Collections.singletonList (parentCommit);
-				}
-				else
-				{
-					findNearest (parentCommit, listed, nearest);
-					targets = nearest.get (parentCommit.getId ());
-				}
-				for (RevCommit target : targets)
-				{
-					if (linked.add (target.getId ()))
-						node.addParent (getNode (target, gitRepo));
-				}
+				if (!listed.contains (parentCommit.getId ()))
+					continue;
+				RelationNode parentNode = getNode (parentCommit, gitRepo);
+
+				node.addParent (parentNode);
 			}
 		}
 

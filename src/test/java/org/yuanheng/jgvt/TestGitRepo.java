@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -46,7 +46,8 @@ public class TestGitRepo
 		// No exceptions should be thrown
 		GitRepo gitRepo = new GitRepo ();
 		Repository repo = gitRepo.getRepo ();
-		Assert.assertEquals ("master", repo.getBranch ());
+		// the checked-out branch depends on the working copy
+		Assert.assertNotNull (repo.getBranch ());
 		gitRepo.close ();
 	}
 

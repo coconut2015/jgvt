@@ -41,11 +41,23 @@ public class SearchPaneModel extends AbstractTableModel
 
 	public static String[] COLUMN_NAMES = { "Commit", "Time", "Message", "Author", "Author Email", "Author Time", "Committer", "Committer Email", "Committer Time" };
 
-	private final List<RelationNode> m_nodes;
+	private List<RelationNode> m_nodes;
 
 	public SearchPaneModel (List<RelationNode> nodes)
 	{
 		m_nodes = nodes;
+	}
+
+	/**
+	 * Replaces the rows, e.g. after the tree has been filtered.
+	 *
+	 * @param	nodes
+	 *			the new rows.
+	 */
+	public void setNodes (List<RelationNode> nodes)
+	{
+		m_nodes = nodes;
+		fireTableDataChanged ();
 	}
 
 	@Override

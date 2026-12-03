@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,19 +34,32 @@ class ListDialog extends JDialog
 {
 	private static final long serialVersionUID = -6734047153939444788L;
 
+	private final ListPane m_pane;
+
 	public ListDialog (JFrame parent, String title, Controller controller, List<ListInfo> listInfos)
 	{
 		super (parent);
 		setTitle (title);
-		setDefaultCloseOperation (JDialog.DISPOSE_ON_CLOSE);
+		setDefaultCloseOperation (JDialog.HIDE_ON_CLOSE);
 
 		JPanel contentPane = new JPanel (new BorderLayout ());
 		contentPane.setBorder (Paddings.DIALOG);
 		setContentPane (contentPane);
 
-		contentPane.add (new ListPane (controller, listInfos), BorderLayout.CENTER);
+		m_pane = new ListPane (controller, listInfos);
+		contentPane.add (m_pane, BorderLayout.CENTER);
 
-		setMinimumSize (new Dimension (300, 300));
-		setSize (480, 400);
+		// never narrower than the filter fields, so none of them gets clipped
+		int width = m_pane.getPreferredSize ().width + 40;
+		setMinimumSize (new Dimension (width, 300));
+		setSize (Math.max (480, width), 400);
+	}
+
+	/**
+	 * Clears the filter, e.g. after another repository is opened.
+	 */
+	public void reset ()
+	{
+		m_pane.reset ();
 	}
 }

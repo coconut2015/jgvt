@@ -89,17 +89,20 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
 
 ## Filtering
 
-- Graph > Filter... (`gui.FilterDialog`) calls `Controller.setFilter`.  The
-  `CommitFilter` is passed to `GitRepo.getCommitLogs (file, filter)`, so the
-  tree is built from the selected commits only.
-- The filter is kept for the session only: it is not saved, and `openRepo`
-  clears it.  The title shows "(filtered)" while it is in effect.
-- Semantics follow gitk: fields are ANDed, patterns in one field are ORed,
-  message patterns are basic regular expressions, matching is case sensitive,
-  and "matches no" inverts only the message.  This is the one deliberate
-  difference: gitk leaves the selected commits unconnected, but jgvt links each
-  selected commit to its nearest selected ancestors (`RelationTree.addNodes`,
-  `findNearest`), so the filtered tree stays connected.
+- Search > Search commits, Search branches and Search tags share
+  `gui.CommitFilterPanel` (the controls) and filter only the rows of their own
+  table.  They never change the graph or the tree.  The text is a basic regular
+  expression, as in gitk, ignoring case unless "Match case" is set.  The
+  checked fields are ORed.  "Matches none of the fields" inverts the match.
+  Dates are ANDed with the text.
+- Commits are matched by `CommitFilter.test (RevCommit)`.  Branches and tags
+  are matched by `CommitFilter.test (String name, RevCommit commit)`, with the
+  commit the ref points to (null if it is not in the tree).
+- `Controller.setFilter` and the tree-building path (`GitRepo.getCommitLogs`
+  with a filter, `RelationTree.addNodes` skipping unlisted parents) still exist
+  but no dialog sets a filter now.
+- `Controller.addTreeListener` runs on the EDT after each new tree.  The search
+  table uses it to follow the tree when it is reloaded.
 
 ## Graph rendering
 

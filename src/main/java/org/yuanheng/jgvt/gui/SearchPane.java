@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,26 +15,27 @@
  */
 package org.yuanheng.jgvt.gui;
 
+import java.awt.BorderLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.regex.Pattern;
+import java.util.List;
 
 import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
+import org.yuanheng.jgvt.CommitFilter;
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.relation.RelationNode;
 
-import com.jgoodies.forms.builder.FormBuilder;
-
 /**
+ * Searches the commits.  The text and the options filter the rows of the
+ * table only.  The graph is not changed.
+ *
  * @author	Heng Yuan
  */
 class SearchPane extends JPanel
@@ -42,32 +43,9 @@ class SearchPane extends JPanel
 	private static final long serialVersionUID = -9066552931222800698L;
 
 	private final Controller m_controller;
-	private JLabel m_rowCountLabel;
-	private JTextField m_input;
-	private JTable m_table;
-	private TableRowSorter<TableModel> m_sorter;
-	private RegexRowFilter m_filter = new RegexRowFilter (Pattern.CASE_INSENSITIVE, null);
-
-	private DocumentListener m_inputListener = new DocumentListener ()
-	{
-		@Override
-		public void insertUpdate (DocumentEvent e)
-		{
-			updateFilter ();
-		}
-
-		@Override
-		public void removeUpdate (DocumentEvent e)
-		{
-			updateFilter ();
-		}
-
-		@Override
-		public void changedUpdate (DocumentEvent e)
-		{
-			updateFilter ();
-		}
-	};
+	private final JTable m_table;
+	private final TableRowSorter<TableModel> m_sorter;
+	private final CommitFilterPanel m_filter;
 
 	private MouseListener m_doubleClickListener = new MouseAdapter ()
 	{
@@ -91,28 +69,27 @@ class SearchPane extends JPanel
 	public SearchPane (Controller controller)
 	{
 		m_controller = controller;
-		ArrayList<RelationNode> nodes = new ArrayList<RelationNode> ();
-		nodes.addAll (controller.getRelationTree ().getNodes ());
-		FormBuilder builder = FormBuilder.create ()
-				.columns("right:pref, 4dlu, default:grow")
-				.rows("pref, $lg, pref, $lg, fill:min:grow");
-		builder.panel (this);
-		builder.add ("Filter:").xy (1, 1);
-		m_input = new JTextField ();
-		m_input.getDocument ().addDocumentListener (m_inputListener);
-		builder.add (m_input).xy (3, 1);
-		builder.add ("Rows:").xy (1, 3);
-		m_rowCountLabel = new JLabel ("0");
-		builder.add (m_rowCountLabel).xy (3, 3);
-		m_table = new JTable (new SearchPaneModel (nodes));
+
+		m_table = new JTable (new SearchPaneModel (nodesOf (controller)));
 		m_table.setDefaultRenderer (Date.class, new DateTimeRenderer (DateFormat.getDateTimeInstance ()));
-		m_sorter = new TableRowSorter<TableModel>(m_table.getModel());
-		m_sorter.setRowFilter (m_filter);
+		m_sorter = new TableRowSorter<TableModel> (m_table.getModel ());
 		m_table.setRowSorter (m_sorter);
-		builder.add (new JScrollPane (m_table)).xyw (1, 5, 3);
+
+		m_filter = new CommitFilterPanel (false, new CommitFilterPanel.Listener ()
+		{
+			@Override
+			public void filterChanged (CommitFilter filter)
+			{
+				m_sorter.setRowFilter (filter == null ? null : new CommitRowFilter (filter));
+			}
+		});
+
+		setLayout (new BorderLayout ());
+		add (m_filter, BorderLayout.NORTH);
+		add (new JScrollPane (m_table), BorderLayout.CENTER);
 		m_table.addMouseListener (m_doubleClickListener);
 
-		RowCountListener rowCountListener = new RowCountListener (m_table, m_rowCountLabel);
+		RowCountListener rowCountListener = new RowCountListener (m_table, m_filter.getRowCountLabel ());
 		m_table.addPropertyChangeListener (rowCountListener);
 		m_sorter.addRowSorterListener (rowCountListener);
 
@@ -121,15 +98,57 @@ class SearchPane extends JPanel
 		{
 			tcm.hideColumn (i);
 		}
+
+		// the rows follow the tree when it is reloaded, e.g. by a refresh
+		controller.addTreeListener (new Runnable ()
+		{
+			@Override
+			public void run ()
+			{
+				refresh ();
+			}
+		});
 	}
 
-	private void updateFilter ()
+	private static List<RelationNode> nodesOf (Controller controller)
 	{
-		String text = m_input.getText ().trim ();
-		if (text.length () > 0)
-			m_filter.setRegEx (text);
-		else
-			m_filter.setRegEx (null);
-		m_sorter.setRowFilter (m_filter);
+		ArrayList<RelationNode> nodes = new ArrayList<RelationNode> ();
+		if (controller.getRelationTree () != null)
+			nodes.addAll (controller.getRelationTree ().getNodes ());
+		return nodes;
+	}
+
+	/** shows the commits of the current tree. */
+	private void refresh ()
+	{
+		SearchPaneModel model = (SearchPaneModel) m_table.getModel ();
+		model.setNodes (nodesOf (m_controller));
+	}
+
+	/**
+	 * Clears the filter.  Used when another repository is opened.
+	 */
+	public void reset ()
+	{
+		m_filter.reset ();
+	}
+
+	/** keeps the table rows whose commits pass the commit filter. */
+	private static class CommitRowFilter extends javax.swing.RowFilter<TableModel, Integer>
+	{
+		private final CommitFilter m_filter;
+
+		CommitRowFilter (CommitFilter filter)
+		{
+			m_filter = filter;
+		}
+
+		@Override
+		public boolean include (javax.swing.RowFilter.Entry<? extends TableModel, ? extends Integer> entry)
+		{
+			SearchPaneModel model = (SearchPaneModel) entry.getModel ();
+			RelationNode node = model.getRow (entry.getIdentifier ());
+			return m_filter.test (node.getCommit ());
+		}
 	}
 }

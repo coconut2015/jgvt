@@ -147,30 +147,41 @@ public class TestCommitFilter
 	@Test
 	public void testEmpty () throws Exception
 	{
-		Assert.assertTrue (new CommitFilter ("", " ", null, false, "", null).isEmpty ());
-		Assert.assertFalse (new CommitFilter ("Alice", null, null, false, null, null).isEmpty ());
+		Assert.assertTrue (new CommitFilter (null, false, false, false, false, false, null, null).isEmpty ());
+		Assert.assertTrue (new CommitFilter ("", false, true, true, true, false, "", null).isEmpty ());
+		Assert.assertFalse (new CommitFilter ("Alice", false, true, false, false, false, null, null).isEmpty ());
+		Assert.assertFalse (new CommitFilter (null, false, false, false, false, false, "2021-01-01", null).isEmpty ());
 	}
 
 	@Test
 	public void testInvalidInput () throws Exception
 	{
-		assertRejected (null, null, "\\(", false, null, null);
-		assertRejected (null, null, null, false, "2021-13-01", null);
-		assertRejected (null, null, null, false, "yesterday", null);
-		assertRejected (null, null, null, false, null, "2021-01-01 25:00");
+		// a pattern without any field
+		assertRejected ("Alice", false, false, false, false, false, null, null);
+		assertRejected ("\\(", false, true, false, false, false, null, null);
+		assertRejected (null, false, false, false, false, false, "2021-13-01", null);
+		assertRejected (null, false, false, false, false, false, "yesterday", null);
+		assertRejected (null, false, false, false, false, false, null, "2021-01-01 25:00");
 	}
 
-	private static void assertRejected (String author, String committer, String message, boolean invert, String since, String until)
+	private static void assertRejected (String pattern, boolean matchCase, boolean author, boolean committer, boolean message,
+										boolean invert, String since, String until)
 	{
 		try
 		{
-			new CommitFilter (author, committer, message, invert, since, until);
+			new CommitFilter (pattern, matchCase, author, committer, message, invert, since, until);
 			Assert.fail ("invalid filter accepted");
 		}
 		catch (IllegalArgumentException ex)
 		{
 			// expected
 		}
+	}
+
+	/** the commits selected by a text pattern in the given fields, ignoring case. */
+	private static CommitFilter text (String pattern, boolean author, boolean committer, boolean message)
+	{
+		return new CommitFilter (pattern, false, author, committer, message, false, null, null);
 	}
 
 	@Test
@@ -185,33 +196,47 @@ public class TestCommitFilter
 				Assert.assertEquals (set ("fix bug", "add feature", "add thing", "fix Bug"),
 									 select (gitRepo, null));
 
-				// fields are combined with AND
-				Assert.assertEquals (set ("fix bug"),
-									 select (gitRepo, new CommitFilter ("Alice", null, "fix", false, null, null)));
-
-				// the same field is combined with OR
-				Assert.assertEquals (set ("fix bug", "add feature", "add thing"),
-									 select (gitRepo, new CommitFilter ("Alice\\|Bob", null, null, false, null, null)));
-
-				// the committer is matched separately from the author
-				Assert.assertEquals (set ("fix Bug"),
-									 select (gitRepo, new CommitFilter (null, "Dan", null, false, null, null)));
-				Assert.assertEquals (set (),
-									 select (gitRepo, new CommitFilter (null, "Carol", null, false, null, null)));
-
-				// message matching is case sensitive
-				Assert.assertEquals (set ("fix Bug"),
-									 select (gitRepo, new CommitFilter (null, null, "Bug", false, null, null)));
-				Assert.assertEquals (set ("fix bug"),
-									 select (gitRepo, new CommitFilter (null, null, "bug", false, null, null)));
-
-				// "matches no" inverts only the message
-				Assert.assertEquals (set ("add feature", "add thing"),
-									 select (gitRepo, new CommitFilter (null, null, "fix", true, null, null)));
-				Assert.assertEquals (set ("add feature"),
-									 select (gitRepo, new CommitFilter ("Bob", null, "fix", true, null, null)));
+				// the text is matched ignoring case by default
+				Assert.assertEquals (set ("fix bug", "add thing"),
+									 select (gitRepo, text ("alice", true, false, false)));
 				Assert.assertEquals (set ("fix bug", "fix Bug"),
-									 select (gitRepo, new CommitFilter (null, null, "fix", false, null, null)));
+									 select (gitRepo, text ("FIX", false, false, true)));
+
+				// match case makes the text case sensitive
+				Assert.assertEquals (set (),
+									 select (gitRepo, new CommitFilter ("ALICE", true, true, false, false, false, null, null)));
+				Assert.assertEquals (set ("fix bug", "add thing"),
+									 select (gitRepo, new CommitFilter ("Alice", true, true, false, false, false, null, null)));
+				Assert.assertEquals (set ("fix Bug"),
+									 select (gitRepo, new CommitFilter ("Bug", true, false, false, true, false, null, null)));
+
+				// the selected fields are ORed
+				Assert.assertEquals (set ("fix Bug"),
+									 select (gitRepo, text ("Carol", true, false, true)));
+				Assert.assertEquals (set ("fix Bug", "fix bug", "add thing"),
+									 select (gitRepo, text ("Alice\\|Dan", true, true, false)));
+				Assert.assertEquals (set ("fix Bug"),
+									 select (gitRepo, text ("Dan", false, true, false)));
+
+				// only the selected fields are matched
+				Assert.assertEquals (set (),
+									 select (gitRepo, text ("Dan", true, false, true)));
+				Assert.assertEquals (set (),
+									 select (gitRepo, text ("Bob", false, false, true)));
+
+				// the pattern is a basic regular expression, as in gitk
+				Assert.assertEquals (set ("add feature", "fix Bug"),
+									 select (gitRepo, text ("Bob\\|Carol", true, false, false)));
+				Assert.assertEquals (set ("fix bug", "fix Bug"),
+									 select (gitRepo, text ("fix", false, false, true)));
+				Assert.assertEquals (set ("fix bug", "fix Bug"),
+									 select (gitRepo, text ("bug", false, false, true)));
+
+				// invert selects the commits that match none of the selected fields
+				Assert.assertEquals (set ("add feature", "add thing"),
+									 select (gitRepo, new CommitFilter ("fix", false, false, false, true, true, null, null)));
+				Assert.assertEquals (set ("add feature", "fix Bug"),
+									 select (gitRepo, new CommitFilter ("Alice", false, true, false, false, true, null, null)));
 			}
 			finally
 			{
@@ -235,11 +260,15 @@ public class TestCommitFilter
 			{
 				// full date and time bounds are inclusive
 				Assert.assertEquals (set ("add feature", "add thing"),
-									 select (gitRepo, new CommitFilter (null, null, null, false, "2021-06-01 12:00", "2022-03-01 12:00")));
+									 select (gitRepo, new CommitFilter (null, false, false, false, false, false, "2021-06-01 12:00", "2022-03-01 12:00")));
 				Assert.assertEquals (set ("fix Bug"),
-									 select (gitRepo, new CommitFilter (null, null, null, false, "2022-03-01 12:01", null)));
+									 select (gitRepo, new CommitFilter (null, false, false, false, false, false, "2022-03-01 12:01", null)));
 				Assert.assertEquals (set ("fix bug"),
-									 select (gitRepo, new CommitFilter (null, null, null, false, null, "2020-01-01 12:00:00")));
+									 select (gitRepo, new CommitFilter (null, false, false, false, false, false, null, "2020-01-01 12:00:00")));
+
+				// the dates are ANDed with the text
+				Assert.assertEquals (set ("add thing"),
+									 select (gitRepo, new CommitFilter ("Alice", false, true, false, false, false, "2021-01-01 00:00", null)));
 			}
 			finally
 			{
@@ -253,7 +282,7 @@ public class TestCommitFilter
 	}
 
 	@Test
-	public void testRelationTreeLinksNearestListedParents () throws Exception
+	public void testRelationTreeDoesNotLinkFilteredParents () throws Exception
 	{
 		File dir = createRepo ();
 		try
@@ -261,13 +290,13 @@ public class TestCommitFilter
 			GitRepo gitRepo = new GitRepo (dir);
 			try
 			{
-				// "add thing" is filtered out, so "fix Bug" is linked to "add feature"
-				assertLinks (gitRepo, "Bob\\|Carol", new String[] { "add feature", "fix Bug" },
-							 new String[][] { {}, { "add feature" } });
+				// "add thing" is filtered out, so "fix Bug" has no parent in the list
+				assertLinks (gitRepo, text ("Bob\\|Carol", true, false, false), new String[] { "add feature", "fix Bug" },
+							 new String[][] { {}, {} });
 
-				// "add feature" is filtered out, so "add thing" is linked to "fix bug"
-				assertLinks (gitRepo, "Alice", new String[] { "fix bug", "add thing" },
-							 new String[][] { {}, { "fix bug" } });
+				// "add feature" is filtered out, so "add thing" has no parent in the list
+				assertLinks (gitRepo, text ("Alice", true, false, false), new String[] { "fix bug", "add thing" },
+							 new String[][] { {}, {} });
 			}
 			finally
 			{
@@ -284,10 +313,10 @@ public class TestCommitFilter
 	 * @param	expectedParents
 	 *			for each message in order, the messages of its expected parents.
 	 */
-	private static void assertLinks (GitRepo gitRepo, String author, String[] messages, String[][] expectedParents) throws Exception
+	private static void assertLinks (GitRepo gitRepo, CommitFilter filter, String[] messages, String[][] expectedParents) throws Exception
 	{
 		ArrayList<RevCommit> commits = new ArrayList<RevCommit> ();
-		for (RevCommit c : gitRepo.getCommitLogs (null, new CommitFilter (author, null, null, false, null, null)))
+		for (RevCommit c : gitRepo.getCommitLogs (null, filter))
 			commits.add (c);
 		Assert.assertEquals (messages.length, commits.size ());
 
@@ -302,6 +331,82 @@ public class TestCommitFilter
 			for (RelationNode p : node.getParents ())
 				parents.add (p.getCommit ().getShortMessage ());
 			Assert.assertEquals (set (expectedParents[i]), parents);
+		}
+	}
+
+	@Test
+	public void testFilterOnCloneUrl () throws Exception
+	{
+		// File > Open URL: the clone has remote branches but no working tree
+		File dir = createRepo ();
+		try
+		{
+			GitRepo clone = GitRepo.cloneUrl (dir.getAbsolutePath (), new GitRepo.CloneMonitor ());
+			try
+			{
+				Assert.assertEquals (set ("fix bug", "add thing"),
+									 select (clone, text ("Alice", true, false, false)));
+				assertLinks (clone, text ("Alice", true, false, false), new String[] { "fix bug", "add thing" },
+							 new String[][] { {}, {} });
+			}
+			finally
+			{
+				clone.close ();
+			}
+		}
+		finally
+		{
+			deleteTree (dir);
+		}
+	}
+
+	@Test
+	public void testRefNamesAndMissingCommits () throws Exception
+	{
+		File dir = createRepo ();
+		try
+		{
+			GitRepo gitRepo = new GitRepo (dir);
+			try
+			{
+				ArrayList<RevCommit> commits = new ArrayList<RevCommit> ();
+				for (RevCommit c : gitRepo.getCommitLogs (null, null))
+					commits.add (c);
+				RevCommit fixBug = find (commits, "fix bug");
+
+				// the name is matched only when it is selected
+				CommitFilter byName = new CommitFilter ("topic", false, true, false, false, false, false, null, null);
+				Assert.assertTrue (byName.test ("refs/heads/topic", null));
+				Assert.assertFalse (byName.test ("refs/heads/master", fixBug));
+
+				// a commit field is matched only when it is selected
+				CommitFilter byAuthor = new CommitFilter ("Alice", false, false, true, false, false, false, null, null);
+				Assert.assertTrue (byAuthor.test ("refs/heads/master", fixBug));
+				Assert.assertFalse (byAuthor.test ("refs/heads/master", null));
+
+				// a ref whose commit is not in the tree matches no commit field
+				CommitFilter byNameOrAuthor = new CommitFilter ("Alice", false, true, true, false, false, false, null, null);
+				Assert.assertTrue (byNameOrAuthor.test ("refs/heads/master", fixBug));
+				Assert.assertFalse (byNameOrAuthor.test ("refs/heads/master", null));
+				Assert.assertTrue (byNameOrAuthor.test ("refs/heads/Alice", null));
+
+				// dates exclude a ref whose commit is unknown
+				CommitFilter dated = new CommitFilter ("topic", false, true, false, false, false, false, "2000-01-01", null);
+				Assert.assertFalse (dated.test ("refs/heads/topic", null));
+
+				// invert applies to the name too
+				CommitFilter inverted = new CommitFilter ("topic", false, true, false, false, false, true, null, null);
+				Assert.assertFalse (inverted.test ("refs/heads/topic", null));
+				Assert.assertTrue (inverted.test ("refs/heads/main", null));
+			}
+			finally
+			{
+				gitRepo.close ();
+			}
+		}
+		finally
+		{
+			deleteTree (dir);
 		}
 	}
 

@@ -1,57 +1,43 @@
-Filter Commits
+Search Commits
 ==============
 
-Graph > Filter... selects the commits that are shown.  The tree is built
-only from the commits that match, so a filter can make a large history
-much easier to read.
+Search > Search commits lists the commits of the tree and filters the table.
+The graph is not changed, so it always shows the whole history.
 
-The filter follows gitk's view options.  The fields are:
+The dialog has these fields:
 
-* Author: matched against the author name and e-mail, shown as
-  ``Name <email>``.
-* Committer: matched against the committer name and e-mail.
-* Commit message: matched against the whole message.  With
-  "Matches no commit message" checked, the commits whose message does not
-  match are selected.
+* Filter: the text to look for.  It is a basic regular expression, as in gitk.
+  ``\|`` means "or", and ``\<`` and ``\>`` match word boundaries.  Parentheses,
+  braces, ``|``, ``+`` and ``?`` are plain characters.
+* Fields: the text is matched against the checked fields.  The author and the
+  committer are matched as ``Name <email>``.  By default all three are checked.
+  A commit matches if the text matches any checked field.
+* Match case: off by default, so ``alice`` matches ``Alice``.  Turn it on to
+  match case exactly.
+* Matches none of the fields: shows the commits that the text does not match
+  in any checked field.
 * Since and Until: the commit date range.  Dates are written as
   ``yyyy-MM-dd`` or ``yyyy-MM-dd HH:mm[:ss]``.
 
-Empty fields do not filter.
+Empty fields do not filter.  The dates are combined with the text: a row must
+be in the date range and match the text.  If the text or a date cannot be
+understood, the dialog says so and the table keeps its previous rows.
 
-How the fields combine
-----------------------
+Double click a row to select that commit in the graph.
 
-* Different fields are combined with AND.  A commit must match every
-  field that is filled in.
-* Within one field, the patterns are combined with OR.  For example,
-  ``Alice\|Bob`` in Author selects the commits by Alice or by Bob.
-* The message pattern is a basic regular expression, as in gitk.  The
-  characters ``( ) { } | + ?`` are literal, and ``\( \) \{ \} \| \+ \?``
-  are special.  ``\<`` and ``\>`` match word boundaries.
-* Matching is case sensitive.  ``bug`` does not match ``Bug``.
-* "Matches no commit message" inverts only the message match.  It has no
-  effect on the other fields.
+Clear the fields to show all the commits again.
 
-Commits that are not selected are left out of the tree.  A selected commit
-is connected to the nearest selected ancestors, so the selected commits stay
-in one graph.  Gitk leaves them unconnected instead.
+Search Branches and Tags
+------------------------
 
-Filters are not saved
----------------------
+Search > Search branches and Search > Search tags use the same fields, with
+these differences:
 
-A filter applies only to the current session.  The filtered tree and its
-branch information are built from the filter and are not saved.  The title
-bar shows ``(filtered)`` while a filter is in effect.  Opening a repository
-clears the filter.  Clear the filter with the Clear button in the dialog.
+* Name: the name of the branch or tag.  It is checked by default, and the
+  other fields are matched against the commit the branch or tag points to.
+* A branch or tag whose commit is not in the tree is matched by its name only.
+  The date range does not match such a row.
+* Double click a row to select its commit in the graph.
 
-Limitations
------------
-
-* Relative dates such as ``2 weeks ago`` are not supported.  Use an
-  absolute date.
-* A date without a time uses the current time of day, as git does.  To
-  select a whole day, give the time explicitly, for example
-  ``2021-06-01 00:00`` to ``2021-06-01 23:59:59``.
-* Dates are read in the local time zone.
-* The filter does not limit the commits to a file or a directory, and it
-  does not simplify the history the way gitk does for paths.
+As for commits, the text only filters the rows of the table.  The graph is not
+changed.
