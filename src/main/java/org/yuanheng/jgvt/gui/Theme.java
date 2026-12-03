@@ -23,6 +23,7 @@ import javax.swing.UnsupportedLookAndFeelException;
 
 import org.yuanheng.jgvt.Debug;
 import org.yuanheng.jgvt.Defaults;
+import org.yuanheng.jgvt.SyntaxHighlighter;
 
 import com.formdev.flatlaf.FlatDarculaLaf;
 import com.formdev.flatlaf.FlatDarkLaf;
@@ -197,6 +198,27 @@ public final class Theme
 	public static Color getDeletedForeground ()
 	{
 		return isDark () ? new Color (0xff6b6b) : Defaults.COLOR_DELETED;
+	}
+
+	/**
+	 * @return	the text color of a syntax token, or null for the default text color.
+	 */
+	public static Color getSyntaxColor (SyntaxHighlighter.TokenType type)
+	{
+		boolean dark = isDark ();
+		switch (type)
+		{
+			case KEYWORD:
+				return dark ? new Color (0xcc7832) : new Color (0x0033b3);
+			case STRING:
+				return dark ? new Color (0x6a8759) : new Color (0x067d17);
+			case COMMENT:
+				return new Color (0x808080);
+			case NUMBER:
+				return dark ? new Color (0x6897bb) : new Color (0x1750eb);
+			default:
+				return null;
+		}
 	}
 
 	/** Text of an error message. */

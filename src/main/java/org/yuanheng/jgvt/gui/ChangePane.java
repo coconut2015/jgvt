@@ -18,12 +18,14 @@ package org.yuanheng.jgvt.gui;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.FlowLayout;
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.event.ActionListener;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -34,14 +36,21 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
+import javax.swing.JTextPane;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.DefaultStyledDocument;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.ChangeInfo;
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.FileContent;
+import org.yuanheng.jgvt.SyntaxHighlighter;
 import org.yuanheng.jgvt.gui.changetree.ChangeTree;
 import org.yuanheng.jgvt.gui.changetree.ChangeTreeBlob;
 import org.yuanheng.jgvt.gui.changetree.ChangeTreeFiles;
@@ -78,7 +87,7 @@ class ChangePane extends JPanel
 	private CardLayout m_cardLayout;
 	private JPanel m_cards;
 	private JLabel m_fileLabel;
-	private JTextArea m_textArea;
+	private JTextPane m_textPane;
 	/** true for the Tree view, false for the Patch view. */
 	private boolean m_treeView;
 	/** the changes of the commit, which the Tree view counts lines from. */
@@ -224,7 +233,7 @@ class ChangePane extends JPanel
 		}
 		else
 		{
-			showText (node.toString (), "Select a file to show its content.");
+			showText (node.toString (), "Select a file to show its content.", null);
 		}
 	}
 
@@ -257,15 +266,104 @@ class ChangePane extends JPanel
 			return;
 		}
 		String text = content.getText ();
-		showText (content.getPath (), text != null ? text : content.getMessage ());
+		if (text != null)
+		{
+			showText (content.getPath (), text, blob.getPath ());
+		}
+		else
+		{
+			showText (content.getPath (), content.getMessage (), null);
+		}
 	}
 
-	private void showText (String label, String text)
+	/**
+	 * Shows text in the Tree view.  The text is colored if its path has a
+	 * language that is known.
+	 *
+	 * @param	label
+	 * 			the name shown above the text.
+	 * @param	text
+	 * 			the text.
+	 * @param	path
+	 * 			the path of the file, or null for text that is not a file.
+	 */
+	private void showText (String label, String text, String path)
 	{
 		m_fileLabel.setText (label);
-		m_textArea.setText (text);
-		m_textArea.setCaretPosition (0);
+		String code = expandTabs (text);
+		// a new document, so that the colors of the previous file are not kept
+		m_textPane.setDocument (new DefaultStyledDocument ());
+		m_textPane.setText (code);
+		SyntaxHighlighter.Language language = path == null ? null : SyntaxHighlighter.Language.forPath (path);
+		StyledDocument doc = m_textPane.getStyledDocument ();
+		// every character gets an explicit color, so the text does not depend on
+		// the default color of the pane: the color is the one of a text area
+		Color plain = UIManager.getColor ("TextArea.foreground");
+		if (plain != null)
+		{
+			doc.setCharacterAttributes (0, doc.getLength (), createStyle (plain), true);
+		}
+		if (language != null)
+		{
+			EnumMap<SyntaxHighlighter.TokenType, AttributeSet> styles =
+					new EnumMap<SyntaxHighlighter.TokenType, AttributeSet> (SyntaxHighlighter.TokenType.class);
+			for (SyntaxHighlighter.Span span : SyntaxHighlighter.tokenize (code, language))
+			{
+				Color color = Theme.getSyntaxColor (span.getType ());
+				if (color == null)
+					continue;
+				AttributeSet style = styles.get (span.getType ());
+				if (style == null)
+				{
+					style = createStyle (color);
+					styles.put (span.getType (), style);
+				}
+				doc.setCharacterAttributes (span.getStart (), span.getEnd () - span.getStart (), style, true);
+			}
+		}
+		m_textPane.setCaretPosition (0);
 		m_cardLayout.show (m_cards, CARD_TEXT);
+	}
+
+	private static AttributeSet createStyle (Color color)
+	{
+		SimpleAttributeSet attrs = new SimpleAttributeSet ();
+		StyleConstants.setForeground (attrs, color);
+		return attrs;
+	}
+
+	/**
+	 * @return	the text with each tab replaced by spaces up to the next tab stop,
+	 * 			every 8 columns.
+	 */
+	private static String expandTabs (String text)
+	{
+		if (text.indexOf ('\t') < 0)
+			return text;
+		StringBuilder builder = new StringBuilder ();
+		int column = 0;
+		for (int i = 0; i < text.length (); ++i)
+		{
+			char c = text.charAt (i);
+			if (c == '\t')
+			{
+				int spaces = 8 - column % 8;
+				for (int s = 0; s < spaces; ++s)
+					builder.append (' ');
+				column += spaces;
+			}
+			else if (c == '\n')
+			{
+				builder.append (c);
+				column = 0;
+			}
+			else
+			{
+				builder.append (c);
+				++column;
+			}
+		}
+		return builder.toString ();
 	}
 
 	/**
@@ -302,13 +400,22 @@ class ChangePane extends JPanel
 	{
 		m_fileLabel = new JLabel (" ");
 		m_fileLabel.setBorder (BorderFactory.createEmptyBorder (2, 4, 2, 4));
-		m_textArea = new JTextArea ();
-		m_textArea.setEditable (false);
-		m_textArea.setTabSize (8);
-		m_textArea.setFont (new Font (Font.MONOSPACED, Font.PLAIN, m_textArea.getFont ().getSize ()));
+		m_textPane = new JTextPane ()
+		{
+			private static final long serialVersionUID = 4316716186438617315L;
+
+			@Override
+			public boolean getScrollableTracksViewportWidth ()
+			{
+				// long lines scroll sideways, as they do in a text area without wrapping
+				return false;
+			}
+		};
+		m_textPane.setEditable (false);
+		m_textPane.setFont (new Font (Font.MONOSPACED, Font.PLAIN, m_textPane.getFont ().getSize ()));
 		JPanel card = new JPanel (new BorderLayout ());
 		card.add (m_fileLabel, BorderLayout.NORTH);
-		card.add (new JScrollPane (m_textArea), BorderLayout.CENTER);
+		card.add (new JScrollPane (m_textPane), BorderLayout.CENTER);
 		return card;
 	}
 
