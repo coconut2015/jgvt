@@ -17,7 +17,10 @@ package org.yuanheng.jgvt.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Container;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
@@ -681,6 +684,7 @@ public class GUI
 		setupActions ();
 		createMenuBar ();
 		m_frame.getRootPane ().setJMenuBar (m_menuBar);
+		installCompareShortcut ();
 
 		Container contentPane = m_frame.getContentPane ();
 		contentPane.setLayout (new BorderLayout ());
@@ -878,6 +882,34 @@ public class GUI
 		m_zoomResetAction2.putValue (Action.SMALL_ICON, icons.ZOOMRESET_SMALL);
 		m_aboutAction.putValue (Action.SMALL_ICON, icons.ABOUT);
 		m_aboutAction2.putValue (Action.SMALL_ICON, icons.ABOUT_SMALL);
+	}
+
+	/**
+	 * Makes Ctrl+C compare the selected commit with the remembered one.  A menu
+	 * accelerator is not enough: a focused table, tree or graph may take the key
+	 * first.  Text fields keep Ctrl+C for copying text.
+	 */
+	private void installCompareShortcut ()
+	{
+		KeyboardFocusManager.getCurrentKeyboardFocusManager ().addKeyEventDispatcher (new KeyEventDispatcher ()
+		{
+			@Override
+			public boolean dispatchKeyEvent (KeyEvent e)
+			{
+				if (e.getID () != KeyEvent.KEY_PRESSED || e.getKeyCode () != KeyEvent.VK_C ||
+					e.getModifiersEx () != InputEvent.CTRL_DOWN_MASK)
+					return false;
+				Component c = e.getComponent ();
+				if (c == null || c instanceof javax.swing.text.JTextComponent)
+					return false;
+				if (SwingUtilities.getWindowAncestor (c) != m_frame)
+					return false;
+				if (!m_compareRememberAction.isEnabled () || !m_controller.hasRememberNode ())
+					return false;
+				m_compareRememberAction.actionPerformed (null);
+				return true;
+			}
+		});
 	}
 
 	private void createMenuBar ()
