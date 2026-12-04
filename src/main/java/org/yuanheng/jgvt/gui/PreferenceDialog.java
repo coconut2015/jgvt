@@ -46,8 +46,8 @@ class PreferenceDialog extends JDialog
 	public static String[] SAVE_STRINGS = { Messages.get ("save.userHome"), "GIT_DIR", "Repo" };
 
 	/** the languages that can be chosen: the codes are saved, the labels are shown. */
-	private static final String[] LANGUAGE_CODES = { Messages.SYSTEM, Messages.EN, Messages.ZH_CN };
-	private static final String[] LANGUAGE_LABELS = { Messages.get ("language.system"), Messages.get ("language.en"), Messages.get ("language.zh") };
+	private static final String[] LANGUAGE_CODES = { Messages.EN, Messages.ZH_CN };
+	private static final String[] LANGUAGE_LABELS = { Messages.get ("language.en"), Messages.get ("language.zh") };
 
 	/** the palettes that can be edited: "light" and "dark". */
 	private static final String[] PALETTE_THEMES = { "light", "dark" };
@@ -75,7 +75,7 @@ class PreferenceDialog extends JDialog
 	private JComboBox<String> m_saveToInput;
 	private JComboBox<String> m_languageInput;
 	/** the language saved when the dialog was opened: a code of LANGUAGE_CODES. */
-	private String m_savedLanguage = Messages.SYSTEM;
+	private String m_savedLanguage = Messages.EN;
 
 	private Action m_restoreDefaultsAction = new AbstractAction (Messages.get ("action.restoreDefaults"))
 	{
@@ -322,11 +322,11 @@ class PreferenceDialog extends JDialog
 		m_orderedRowsInput.setSelected (Main.pref.getOrderedRows ());
 		m_exportNodesInput.setValue (Main.pref.getExportNodes ());
 		m_themeInput.setSelectedItem (Theme.Choice.find (Main.pref.getTheme ()));
-		m_savedLanguage = UiState.getString (Messages.SETTING_KEY, Messages.SYSTEM);
+		m_savedLanguage = UiState.getString (Messages.SETTING_KEY, Messages.EN);
 		m_languageInput.setSelectedIndex (languageIndex (m_savedLanguage));
 	}
 
-	/** @return	the index of a language code in LANGUAGE_CODES, or 0 (system) if it is unknown. */
+	/** @return	the index of a language code in LANGUAGE_CODES, or 0 (English) if it is unknown. */
 	private static int languageIndex (String code)
 	{
 		for (int i = 0; i < LANGUAGE_CODES.length; ++i)

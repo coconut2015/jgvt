@@ -61,6 +61,12 @@ public class TestMessages
 	{
 		try
 		{
+			// English is the default: a missing or empty setting is English
+			Messages.setLanguage (null);
+			Assert.assertEquals (Messages.EN, Messages.getLanguage ());
+			Messages.setLanguage ("");
+			Assert.assertEquals (Messages.EN, Messages.getLanguage ());
+
 			Messages.setLanguage (Messages.EN);
 			Assert.assertEquals (Messages.EN, Messages.getLanguage ());
 			Assert.assertEquals ("Exit", Messages.get ("action.exit"));

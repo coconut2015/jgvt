@@ -41,10 +41,9 @@ public final class Messages
 {
 	/** the key of the language in jgvt-ui.properties. */
 	public final static String SETTING_KEY = "language";
-	/** the language that follows the system language. */
-	public final static String SYSTEM = "";
 	/** the language code of Simplified Chinese, as saved in the settings. */
 	public final static String ZH_CN = "zh_CN";
+	/** the language code of English, the default. */
 	public final static String EN = "en";
 
 	private final static String DIR = "/org/yuanheng/jgvt/";
@@ -88,17 +87,12 @@ public final class Messages
 	 * Chooses the language of the text.  Call it before the windows are created.
 	 *
 	 * @param	language
-	 *			{@link #SYSTEM} to follow the system language, {@link #EN}, or
-	 *			{@link #ZH_CN}.
+	 *			{@link #EN} or {@link #ZH_CN}.  Anything else, including an
+	 *			empty setting, means English.
 	 */
 	public static synchronized void setLanguage (String language)
 	{
-		String choice = language == null ? SYSTEM : language.trim ();
-		if (choice.length () == 0)
-		{
-			// Simplified Chinese for any Chinese system language; English otherwise
-			choice = Locale.getDefault ().getLanguage ().equals ("zh") ? ZH_CN : EN;
-		}
+		String choice = ZH_CN.equals (language) ? ZH_CN : EN;
 		s_language = choice;
 		s_translation = ZH_CN.equals (choice) ? load (CHINESE_FILE) : new HashMap<String, String> ();
 	}

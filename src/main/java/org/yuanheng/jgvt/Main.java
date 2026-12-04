@@ -73,7 +73,7 @@ public class Main
 		Logger.getGlobal ().setLevel (Level.OFF);;
 
 		// the language is chosen before any text is made, including the load
-		Messages.setLanguage (UiState.getString (Messages.SETTING_KEY, Messages.SYSTEM));
+		Messages.setLanguage (UiState.getString (Messages.SETTING_KEY, Messages.EN));
 
 		GitRepo gitRepo = null;
 		File dir = null;
