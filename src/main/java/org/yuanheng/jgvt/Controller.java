@@ -167,6 +167,10 @@ public class Controller
 			m_gui.setFiltered (false);
 		}
 		m_dir = gitRepo == null ? null : gitRepo.getRoot ();
+		if (gitRepo != null)
+		{
+			RecentRepos.add (gitRepo.getRoot ().getPath (), gitRepo.getSourceUrl ());
+		}
 		// set here, before the load is started on the event thread
 		m_file = file;
 		m_selectedNode = null;

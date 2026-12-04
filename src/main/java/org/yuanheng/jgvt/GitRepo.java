@@ -677,6 +677,15 @@ public class GitRepo implements AutoCloseable
 	}
 
 	/**
+	 * @return	the URL the repository was cloned from, or null for a repository
+	 *			opened from disk.
+	 */
+	public String getSourceUrl ()
+	{
+		return m_sourceUrl;
+	}
+
+	/**
 	 * @return	the URL the repository was cloned from, or its root
 	 *			directory for a repository opened from disk.
 	 */

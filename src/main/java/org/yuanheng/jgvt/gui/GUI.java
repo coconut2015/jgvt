@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
+import javax.swing.event.MenuEvent;
+import javax.swing.event.MenuListener;
 import javax.swing.filechooser.FileFilter;
 
 import org.eclipse.jgit.lib.ObjectId;
@@ -36,6 +38,7 @@ import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Debug;
 import org.yuanheng.jgvt.GitRepo;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.RecentRepos;
 import org.yuanheng.jgvt.export.*;
 import org.yuanheng.jgvt.gui.graph.GVTGraph;
 import org.yuanheng.jgvt.gui.graph.GVTGraphComponent;
@@ -55,6 +58,7 @@ public class GUI
 	private final Controller m_controller;
 	private final JFrame m_frame;
 	private JMenuBar m_menuBar;
+	private JMenu m_recentMenu;
 	private JToolBar m_toolBar;
 	private final StatusBar m_statusBar;
 	private GVTGraph m_graph;
@@ -782,7 +786,54 @@ public class GUI
 		if (chooser.showOpenDialog (m_frame) != JFileChooser.APPROVE_OPTION)
 			return;
 
-		File dir = chooser.getSelectedFile ();
+		openDirectory (chooser.getSelectedFile ());
+	}
+
+	/** fills the Recent Repositories menu with the list as it is now. */
+	private void updateRecentMenu ()
+	{
+		m_recentMenu.removeAll ();
+		List<String> entries = RecentRepos.getEntries ();
+		if (entries.isEmpty ())
+		{
+			JMenuItem none = new JMenuItem ("(none)");
+			none.setEnabled (false);
+			m_recentMenu.add (none);
+		}
+		for (String entry : entries)
+		{
+			JMenuItem item = new JMenuItem (RecentRepos.valueOf (entry));
+			item.addActionListener (e -> openRecent (entry));
+			m_recentMenu.add (item);
+		}
+		m_recentMenu.addSeparator ();
+		JMenuItem clear = new JMenuItem ("Clear Recent Repositories");
+		clear.setEnabled (!entries.isEmpty ());
+		clear.addActionListener (e -> RecentRepos.clear ());
+		m_recentMenu.add (clear);
+	}
+
+	/** opens a directory or clones a URL from the Recent Repositories menu. */
+	private void openRecent (String entry)
+	{
+		String value = RecentRepos.valueOf (entry);
+		if (RecentRepos.isUrl (entry))
+		{
+			cloneRepository (value);
+			return;
+		}
+		File dir = new File (value);
+		if (!dir.isDirectory ())
+		{
+			RecentRepos.remove (entry);
+			JOptionPane.showMessageDialog (m_frame, "The repository no longer exists:\n" + value, "Error", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		openDirectory (dir);
+	}
+
+	private void openDirectory (File dir)
+	{
 		GitRepo gitRepo;
 		try
 		{
@@ -814,10 +865,15 @@ public class GUI
 
 	private void openUrl ()
 	{
-		String url = JOptionPane.showInputDialog (m_frame, "Repository URL or local path:", "Open URL", JOptionPane.PLAIN_MESSAGE);
-		if (url == null)
+		// editable, so that a new URL can be typed; the earlier URLs are offered
+		JComboBox<String> input = new JComboBox<String> (RecentRepos.getUrls ().toArray (new String[0]));
+		input.setEditable (true);
+		int result = JOptionPane.showConfirmDialog (m_frame, new Object[] { "Repository URL or local path:", input },
+													"Open URL", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+		if (result != JOptionPane.OK_OPTION)
 			return;
-		url = url.trim ();
+		Object item = input.getEditor ().getItem ();
+		String url = item == null ? "" : item.toString ().trim ();
 		if (url.length () == 0)
 			return;
 		cloneRepository (url);
@@ -949,6 +1005,26 @@ public class GUI
 		menu.setMnemonic ('F');
 		menu.add (new JMenuItem (m_openRepoAction));
 		menu.add (new JMenuItem (m_openUrlAction));
+		m_recentMenu = new JMenu ("Recent Repositories");
+		m_recentMenu.addMenuListener (new MenuListener ()
+		{
+			@Override
+			public void menuSelected (MenuEvent e)
+			{
+				updateRecentMenu ();
+			}
+
+			@Override
+			public void menuDeselected (MenuEvent e)
+			{
+			}
+
+			@Override
+			public void menuCanceled (MenuEvent e)
+			{
+			}
+		});
+		menu.add (m_recentMenu);
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_exportAction2));
 		menu.addSeparator ();

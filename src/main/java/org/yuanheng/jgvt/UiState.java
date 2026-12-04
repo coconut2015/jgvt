@@ -75,6 +75,24 @@ public final class UiState
 	}
 
 	/**
+	 * @return	the saved text, or the default if it is not saved.  Line breaks
+	 *			in the text are kept.
+	 */
+	public static synchronized String getString (String key, String defaultValue)
+	{
+		String value = load ().getProperty (key);
+		return value == null ? defaultValue : value;
+	}
+
+	/**
+	 * Saves a text.  A null value removes the key.
+	 */
+	public static synchronized void setString (String key, String value)
+	{
+		store (key, value);
+	}
+
+	/**
 	 * Saves the value of a toggle.  The file is read again first, so that the
 	 * other toggles are kept.
 	 */
