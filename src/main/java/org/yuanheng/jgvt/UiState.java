@@ -1,0 +1,90 @@
+/*
+ * Copyright (c) 2026 Heng Yuan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.yuanheng.jgvt;
+
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Properties;
+
+/**
+ * The toggles of the windows and the search options, such as the line numbers
+ * and the fields searched.  They are kept in their own file in the user's
+ * directory, not in the repository settings, so they are the same for every
+ * repository.  Each change is written at once.
+ *
+ * @author	Heng Yuan
+ */
+public final class UiState
+{
+	private final static String FILE_NAME = "jgvt-ui.properties";
+
+	private UiState ()
+	{
+	}
+
+	private static File getFile ()
+	{
+		return new File (Utils.getUserDirectory (), FILE_NAME);
+	}
+
+	/**
+	 * @return	the saved value of a toggle, or the default if it is not saved.
+	 */
+	public static synchronized boolean getBoolean (String key, boolean defaultValue)
+	{
+		String value = load ().getProperty (key);
+		return value == null ? defaultValue : Boolean.parseBoolean (value.trim ());
+	}
+
+	/**
+	 * Saves the value of a toggle.  The file is read again first, so that the
+	 * other toggles are kept.
+	 */
+	public static synchronized void setBoolean (String key, boolean value)
+	{
+		Properties properties = load ();
+		properties.setProperty (key, String.valueOf (value));
+		File file = getFile ();
+		try (FileWriter writer = new FileWriter (file))
+		{
+			properties.store (writer, "jgvt interface settings");
+		}
+		catch (IOException ex)
+		{
+			Debug.printStackTrace (ex);
+		}
+	}
+
+	private static Properties load ()
+	{
+		Properties properties = new Properties ();
+		File file = getFile ();
+		if (file.isFile ())
+		{
+			try (FileReader reader = new FileReader (file))
+			{
+				properties.load (reader);
+			}
+			catch (IOException ex)
+			{
+				// a broken file is replaced by the next save
+			}
+		}
+		return properties;
+	}
+}

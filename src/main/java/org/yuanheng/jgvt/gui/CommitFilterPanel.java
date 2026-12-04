@@ -26,6 +26,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import org.yuanheng.jgvt.CommitFilter;
+import org.yuanheng.jgvt.UiState;
 
 import com.jgoodies.forms.layout.CellConstraints;
 import com.jgoodies.forms.layout.FormLayout;
@@ -124,11 +125,20 @@ class CommitFilterPanel extends JPanel
 		m_input.getDocument ().addDocumentListener (m_documentListener);
 		m_since.getDocument ().addDocumentListener (m_documentListener);
 		m_until.getDocument ().addDocumentListener (m_documentListener);
+		// the options are remembered, so they are the same the next time
+		restore (m_author, "search.author", true);
+		restore (m_committer, "search.committer", true);
+		restore (m_message, "search.message", true);
+		restore (m_matchCase, "search.matchCase", false);
+		restore (m_invert, "search.invert", false);
 		JCheckBox[] boxes = { m_author, m_committer, m_message, m_matchCase, m_invert };
 		for (JCheckBox box : boxes)
 			box.addActionListener (m_actionListener);
 		if (m_name != null)
+		{
+			restore (m_name, "search.name", true);
 			m_name.addActionListener (m_actionListener);
+		}
 
 		JPanel fields = new JPanel (new FlowLayout (FlowLayout.LEFT, 0, 0));
 		if (m_name != null)
@@ -190,15 +200,18 @@ class CommitFilterPanel extends JPanel
 		m_input.setText ("");
 		m_since.setText ("");
 		m_until.setText ("");
-		m_author.setSelected (true);
-		m_committer.setSelected (true);
-		m_message.setSelected (true);
-		if (m_name != null)
-			m_name.setSelected (true);
-		m_matchCase.setSelected (false);
-		m_invert.setSelected (false);
+		// the fields and options are kept: they are preferences
 		m_status.setText (" ");
 		m_listener.filterChanged (null);
+	}
+
+	/**
+	 * Sets a check box from the saved option, and saves each change of it.
+	 */
+	private static void restore (JCheckBox box, String key, boolean defaultValue)
+	{
+		box.setSelected (UiState.getBoolean (key, defaultValue));
+		box.addActionListener (e -> UiState.setBoolean (key, box.isSelected ()));
 	}
 
 	/** restarts the delay; the listener is told once the input is quiet. */

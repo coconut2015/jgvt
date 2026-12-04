@@ -36,6 +36,7 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.Blame;
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.UiState;
 import org.yuanheng.jgvt.Debug;
 
 import com.jgoodies.forms.factories.Paddings;
@@ -65,6 +66,9 @@ class BlameWindow extends JFrame
 			m_row = row;
 		}
 	}
+
+	/** the saved toggle of the line numbers. */
+	private static final String KEY_LINE_NUMBERS = "blame.lineNumbers";
 
 	private final Controller m_controller;
 	private final JButton m_backButton = new JButton ();
@@ -121,7 +125,14 @@ class BlameWindow extends JFrame
 
 		JCheckBox numbers = new JCheckBox ("Line numbers");
 		numbers.setToolTipText ("Show the line numbers");
-		numbers.addActionListener (e -> m_pane.setShowLineNumbers (numbers.isSelected ()));
+		boolean showNumbers = UiState.getBoolean (KEY_LINE_NUMBERS, false);
+		numbers.setSelected (showNumbers);
+		m_pane.setShowLineNumbers (showNumbers);
+		numbers.addActionListener (e ->
+		{
+			m_pane.setShowLineNumbers (numbers.isSelected ());
+			UiState.setBoolean (KEY_LINE_NUMBERS, numbers.isSelected ());
+		});
 		top.add (numbers, BorderLayout.EAST);
 
 		setSize (720, 520);

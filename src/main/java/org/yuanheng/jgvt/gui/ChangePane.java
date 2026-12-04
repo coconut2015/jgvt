@@ -57,6 +57,7 @@ import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.FileContent;
 import org.yuanheng.jgvt.SyntaxHighlighter;
+import org.yuanheng.jgvt.UiState;
 import org.yuanheng.jgvt.gui.changetree.ChangeTree;
 import org.yuanheng.jgvt.gui.changetree.ChangeTreeBlob;
 import org.yuanheng.jgvt.gui.changetree.ChangeTreeFiles;
@@ -79,6 +80,9 @@ class ChangePane extends JPanel
 
 	private static final String CARD_HTML = "html";
 	private static final String CARD_TEXT = "text";
+	/** the saved toggles: the Tree view and the line numbers of its file. */
+	private static final String KEY_TREE_VIEW = "changes.treeView";
+	private static final String KEY_TREE_LINE_NUMBERS = "tree.lineNumbers";
 	private static final String CARD_CHANGES = "changes";
 	private static final String CARD_ALL = "all";
 
@@ -210,9 +214,18 @@ class ChangePane extends JPanel
 		ButtonGroup group = new ButtonGroup ();
 		group.add (patchButton);
 		group.add (treeButton);
-		ActionListener listener = e -> setTreeView (treeButton.isSelected ());
+		ActionListener listener = e ->
+		{
+			setTreeView (treeButton.isSelected ());
+			UiState.setBoolean (KEY_TREE_VIEW, treeButton.isSelected ());
+		};
 		patchButton.addActionListener (listener);
 		treeButton.addActionListener (listener);
+		if (UiState.getBoolean (KEY_TREE_VIEW, false))
+		{
+			treeButton.setSelected (true);
+			setTreeView (true);
+		}
 
 		JPanel bar = new JPanel (new FlowLayout (FlowLayout.LEFT, 4, 2));
 		bar.add (new JLabel ("View:"));
@@ -473,7 +486,14 @@ class ChangePane extends JPanel
 		m_textScroll = new JScrollPane (m_textPane);
 		JCheckBox numbers = new JCheckBox ("Line numbers");
 		numbers.setToolTipText ("Show the line numbers of the file");
-		numbers.addActionListener (e -> showLineNumbers (numbers.isSelected ()));
+		boolean showNumbers = UiState.getBoolean (KEY_TREE_LINE_NUMBERS, false);
+		numbers.setSelected (showNumbers);
+		showLineNumbers (showNumbers);
+		numbers.addActionListener (e ->
+		{
+			showLineNumbers (numbers.isSelected ());
+			UiState.setBoolean (KEY_TREE_LINE_NUMBERS, numbers.isSelected ());
+		});
 		JPanel top = new JPanel (new BorderLayout ());
 		top.add (m_fileLabel, BorderLayout.CENTER);
 		top.add (numbers, BorderLayout.EAST);
