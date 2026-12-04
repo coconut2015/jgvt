@@ -45,6 +45,10 @@ public class RelationNode implements Comparable<RelationNode>
 	private RelationBranch m_relationBranch;
 	/** The parent on the main line according to the merge message, or null. */
 	private RelationNode m_mainParent;
+	/** true while a file is shown and this commit did not change the file. */
+	private boolean m_fileUnchanged;
+	/** true while a file is shown and this commit is its first change in a connected part. */
+	private boolean m_fileFirst;
 	private final HashMap<RelationNode, RelationType> m_relationMap;
 
 	RelationNode (RevCommit commit)
@@ -235,6 +239,34 @@ public class RelationNode implements Comparable<RelationNode>
 	void setMainParent (RelationNode parent)
 	{
 		m_mainParent = parent;
+	}
+
+	/**
+	 * @return	true if this commit is kept in a file history without changing
+	 *			the file.  It is drawn in gray.
+	 */
+	public boolean isFileUnchanged ()
+	{
+		return m_fileUnchanged;
+	}
+
+	public void setFileUnchanged (boolean b)
+	{
+		m_fileUnchanged = b;
+	}
+
+	/**
+	 * @return	true while a file is shown and this commit is the first change of
+	 *			the file in its connected part of the graph.  It is drawn in green.
+	 */
+	public boolean isFileFirst ()
+	{
+		return m_fileFirst;
+	}
+
+	public void setFileFirst (boolean b)
+	{
+		m_fileFirst = b;
 	}
 
 	public boolean moveParentToFront (RelationNode parent)

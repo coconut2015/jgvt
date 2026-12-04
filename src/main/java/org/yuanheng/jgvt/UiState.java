@@ -15,6 +15,7 @@
  */
 package org.yuanheng.jgvt;
 
+import java.awt.Color;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
@@ -52,13 +53,63 @@ public final class UiState
 	}
 
 	/**
+	 * @return	the saved color, given as "#rrggbb" or "rrggbb", or the default if
+	 *			it is not saved or not valid.
+	 */
+	public static synchronized Color getColor (String key, Color defaultValue)
+	{
+		String value = load ().getProperty (key);
+		if (value == null)
+			return defaultValue;
+		String hex = value.trim ();
+		if (hex.startsWith ("#"))
+			hex = hex.substring (1);
+		try
+		{
+			return new Color (Integer.parseInt (hex, 16));
+		}
+		catch (NumberFormatException ex)
+		{
+			return defaultValue;
+		}
+	}
+
+	/**
 	 * Saves the value of a toggle.  The file is read again first, so that the
 	 * other toggles are kept.
 	 */
 	public static synchronized void setBoolean (String key, boolean value)
 	{
+		store (key, String.valueOf (value));
+	}
+
+	/**
+	 * Saves a color as "#rrggbb".
+	 */
+	public static synchronized void setColor (String key, Color color)
+	{
+		store (key, String.format ("#%06x", color.getRGB () & 0xffffff));
+	}
+
+	/**
+	 * Removes a saved value, so that the default is used again.
+	 */
+	public static synchronized void removeKey (String key)
+	{
+		store (key, null);
+	}
+
+	/**
+	 * @param	value
+	 *			the value to save, or null to remove the key.
+	 */
+	private static void store (String key, String value)
+	{
 		Properties properties = load ();
-		properties.setProperty (key, String.valueOf (value));
+		if (value == null)
+			properties.remove (key);
+		else
+			properties.setProperty (key, value);
 		File file = getFile ();
 		try (FileWriter writer = new FileWriter (file))
 		{

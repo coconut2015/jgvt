@@ -111,6 +111,7 @@ class ChangePane extends JPanel
 	private ChangeTreeNode m_shownNode;
 	private final JPopupMenu m_popup = new JPopupMenu ();
 	private final JMenuItem m_blameItem = new JMenuItem ("Blame");
+	private final JMenuItem m_historyItem = new JMenuItem ("Show file history");
 	/** the file that the popup menu is for, or null. */
 	private String m_blamePath;
 
@@ -152,6 +153,12 @@ class ChangePane extends JPanel
 		{
 			if (m_blamePath != null && m_treeCommit != null)
 				m_controller.showBlame (m_blamePath, m_treeCommit.getId ());
+		});
+		m_popup.add (m_historyItem);
+		m_historyItem.addActionListener (e ->
+		{
+			if (m_blamePath != null && m_treeCommit != null)
+				m_controller.showFileHistory (m_blamePath, m_treeCommit.getId ());
 		});
 		createHtmlPane ();
 
@@ -199,6 +206,7 @@ class ChangePane extends JPanel
 		ChangeTreeNode node = tree.getSelectedNode ();
 		m_blamePath = node == null ? null : node.getBlamePath ();
 		m_blameItem.setEnabled (m_blamePath != null && m_treeCommit != null);
+		m_historyItem.setEnabled (m_blamePath != null && m_treeCommit != null);
 		m_popup.show (tree, e.getX (), e.getY ());
 	}
 

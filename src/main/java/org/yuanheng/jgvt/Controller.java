@@ -19,13 +19,19 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
 
 import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
@@ -33,6 +39,7 @@ import javax.swing.event.HyperlinkListener;
 
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.lib.Ref;
 import org.yuanheng.jgvt.gui.GUI;
 import org.yuanheng.jgvt.gui.ListInfo;
@@ -119,8 +126,19 @@ public class Controller
 	 */
 	public void setRepo (GitRepo gitRepo, List<String> importantBranchNames)
 	{
+		setRepo (gitRepo, importantBranchNames, null);
+	}
+
+	/**
+	 * Opens a repository, showing only the commits of a file.
+	 *
+	 * @param	file
+	 *			the file to show the history of, or null for the whole repository.
+	 */
+	public void setRepo (GitRepo gitRepo, List<String> importantBranchNames, File file)
+	{
 		setImportantBranchNames (importantBranchNames);
-		openRepo (gitRepo, Main.pref.getAutoFetch ());
+		openRepo (gitRepo, Main.pref.getAutoFetch (), file);
 	}
 
 	/**
@@ -136,6 +154,11 @@ public class Controller
 	 */
 	public void openRepo (GitRepo gitRepo, boolean fetchAfterLoad)
 	{
+		openRepo (gitRepo, fetchAfterLoad, null);
+	}
+
+	private void openRepo (GitRepo gitRepo, boolean fetchAfterLoad, File file)
+	{
 		final GitRepo oldRepo = m_gitRepo;
 		m_gitRepo = gitRepo;
 		m_filter = null;
@@ -144,7 +167,8 @@ public class Controller
 			m_gui.setFiltered (false);
 		}
 		m_dir = gitRepo == null ? null : gitRepo.getRoot ();
-		m_file = null;
+		// set here, before the load is started on the event thread
+		m_file = file;
 		m_selectedNode = null;
 		m_fetchAfterLoad = fetchAfterLoad;
 		Main.pref = Preference.getPreference (gitRepo);
@@ -368,7 +392,6 @@ public class Controller
 
 		// take snapshots of the state used by the loading thread
 		final GitRepo gitRepo = m_gitRepo;
-		final File file = m_file;
 		final CommitFilter filter = m_filter;
 		final List<String> importantBranchNames = new ArrayList<String> (m_importantBranchNames);
 		final RelationEditList editList = (RelationEditList) Main.editList.clone ();
@@ -387,7 +410,7 @@ public class Controller
 				gitRepo.clearRefCaches ();
 				BranchLog log = new BranchLog ();
 				RelationTreeFactory treeFactory = new RelationTreeFactory (gitRepo, importantBranchNames);
-				RelationTree tree = treeFactory.generateTree (gitRepo.getCommitLogs (file, filter), editList, log, m_loadProgress);
+				RelationTree tree = treeFactory.generateTree (gitRepo.getCommitLogs (null, filter), editList, log, m_loadProgress);
 				m_loadProgress.progress ("Building graph", 0, 0);
 				Consumer<GVTGraph> graph = GVTGraphFactory.prepareGraphModel (tree);
 				SwingUtilities.invokeLater (() -> loadFinished (gitRepo, tree, log, graph, first));
@@ -437,6 +460,11 @@ public class Controller
 				m_selectedNode = null;
 		}
 		m_gui.hideLoadProgress ();
+		if (gitRepo == m_gitRepo)
+		{
+			// a new tree has no marks yet
+			markFile ();
+		}
 
 		if (first && m_fetchAfterLoad && gitRepo == m_gitRepo)
 		{
@@ -588,6 +616,206 @@ public class Controller
 		if (gitRepo == m_gitRepo && summary.changed)
 		{
 			startLoad (false);
+		}
+	}
+
+	/**
+	 * Shows the commits that changed a file.  The graph is the whole history;
+	 * the commits that did not change the file are drawn gray.
+	 *
+	 * @param	path
+	 *			the path of the file, with "/" as the separator.
+	 * @param	commit
+	 *			the commit to select.
+	 */
+	public void showFileHistory (String path, ObjectId commit)
+	{
+		if (m_gitRepo == null)
+			return;
+		m_file = new File (m_gitRepo.getRoot (), path);
+		updateTitle ();
+		markFile ();
+		if (commit != null && isInGraph (commit))
+		{
+			select (commit.name (), true);
+		}
+	}
+
+	/**
+	 * Stops showing the commits of a file: every commit is drawn as usual again.
+	 */
+	public void cancelFileHistory ()
+	{
+		if (m_file == null)
+			return;
+		m_file = null;
+		updateTitle ();
+		if (m_tree != null)
+		{
+			for (RelationNode node : m_tree.getNodes ())
+			{
+				node.setFileUnchanged (false);
+				node.setFileFirst (false);
+			}
+		}
+		repaintGraph ();
+	}
+
+	/**
+	 * Finds which commits changed the file, on the loading thread, and then
+	 * marks the commits of the tree that did not.
+	 */
+	private void markFile ()
+	{
+		if (m_file == null || m_tree == null || m_gitRepo == null)
+			return;
+		final File file = m_file;
+		final GitRepo gitRepo = m_gitRepo;
+		final RelationTree tree = m_tree;
+		final List<RevCommit> commits = new ArrayList<RevCommit> ();
+		for (RelationNode node : tree.getNodes ())
+			commits.add (node.getCommit ());
+		m_loader.execute (() ->
+		{
+			try
+			{
+				Set<ObjectId> changed = gitRepo.getFileChanges (file, commits);
+				Set<ObjectId> first = findFirstChanges (tree, changed);
+				SwingUtilities.invokeLater (() -> applyMarks (gitRepo, tree, file, changed, first));
+			}
+			catch (IOException ex)
+			{
+				Debug.printStackTrace (ex);
+			}
+		});
+	}
+
+	/** Marks the commits of a tree, unless the file or the tree has changed since. */
+	private void applyMarks (GitRepo gitRepo, RelationTree tree, File file, Set<ObjectId> changed, Set<ObjectId> first)
+	{
+		if (tree != m_tree || gitRepo != m_gitRepo || !file.equals (m_file))
+			return;
+		for (RelationNode node : tree.getNodes ())
+		{
+			ObjectId id = node.getCommit ().getId ();
+			node.setFileUnchanged (!changed.contains (id));
+			node.setFileFirst (first.contains (id));
+		}
+		repaintGraph ();
+	}
+
+	/**
+	 * Finds the first change of a file in each connected part of the graph.  The
+	 * parts are the sets of commits linked by parent relations, so unrelated
+	 * branches each have their own first change.  The first change is the
+	 * oldest by commit time.
+	 *
+	 * @param	tree
+	 *			the whole tree.
+	 * @param	changed
+	 *			the commits that changed the file.
+	 * @return	the first change of each part that has one.
+	 */
+	static Set<ObjectId> findFirstChanges (RelationTree tree, Set<ObjectId> changed)
+	{
+		Map<RelationNode, RelationNode> link = new IdentityHashMap<RelationNode, RelationNode> ();
+		for (RelationNode node : tree.getNodes ())
+		{
+			link.put (node, node);
+		}
+		for (RelationNode node : tree.getNodes ())
+		{
+			for (RelationNode parent : node.getParents ())
+			{
+				union (link, node, parent);
+			}
+		}
+
+		// a change with a changed ancestor is not the first one
+		Map<RelationNode, Boolean> hasChangedAncestor = new IdentityHashMap<RelationNode, Boolean> ();
+		for (RelationNode start : tree.getNodes ())
+		{
+			Deque<RelationNode> stack = new ArrayDeque<RelationNode> ();
+			stack.push (start);
+			while (!stack.isEmpty ())
+			{
+				RelationNode node = stack.peek ();
+				if (hasChangedAncestor.containsKey (node))
+				{
+					stack.pop ();
+					continue;
+				}
+				boolean ready = true;
+				for (RelationNode parent : node.getParents ())
+				{
+					if (!hasChangedAncestor.containsKey (parent))
+					{
+						stack.push (parent);
+						ready = false;
+					}
+				}
+				if (ready)
+				{
+					boolean found = false;
+					for (RelationNode parent : node.getParents ())
+					{
+						found |= changed.contains (parent.getCommit ().getId ()) || hasChangedAncestor.get (parent);
+					}
+					hasChangedAncestor.put (node, found);
+					stack.pop ();
+				}
+			}
+		}
+
+		Map<RelationNode, RelationNode> oldest = new IdentityHashMap<RelationNode, RelationNode> ();
+		for (RelationNode node : tree.getNodes ())
+		{
+			if (!changed.contains (node.getCommit ().getId ()) || hasChangedAncestor.get (node))
+				continue;
+			RelationNode root = find (link, node);
+			RelationNode best = oldest.get (root);
+			if (best == null || node.getCommit ().getCommitTime () < best.getCommit ().getCommitTime ())
+			{
+				oldest.put (root, node);
+			}
+		}
+
+		Set<ObjectId> first = new HashSet<ObjectId> ();
+		for (RelationNode node : oldest.values ())
+		{
+			first.add (node.getCommit ().getId ());
+		}
+		return first;
+	}
+
+	private static RelationNode find (Map<RelationNode, RelationNode> link, RelationNode node)
+	{
+		RelationNode root = node;
+		while (link.get (root) != root)
+			root = link.get (root);
+		// point the nodes on the way to the root directly at it
+		while (link.get (node) != root)
+		{
+			RelationNode next = link.get (node);
+			link.put (node, root);
+			node = next;
+		}
+		return root;
+	}
+
+	private static void union (Map<RelationNode, RelationNode> link, RelationNode a, RelationNode b)
+	{
+		RelationNode ra = find (link, a);
+		RelationNode rb = find (link, b);
+		if (ra != rb)
+			link.put (rb, ra);
+	}
+
+	private void repaintGraph ()
+	{
+		if (m_gui != null)
+		{
+			m_gui.getGraphComponent ().repaint ();
 		}
 	}
 

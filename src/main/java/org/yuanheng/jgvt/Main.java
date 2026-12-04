@@ -118,7 +118,8 @@ public class Main
 			if (args.length > 0)
 			{
 				explicitDir = true;
-				file = new File (args[0]);
+				// absolute, so that the search for the repository goes up to its root
+				file = new File (args[0]).getCanonicalFile ();
 				if (file.exists ())
 				{
 					if (file.isDirectory ())
@@ -186,7 +187,7 @@ public class Main
 		Controller controller = new Controller ();
 		if (gitRepo != null)
 		{
-			controller.setRepo (gitRepo, importantBranchNames);
+			controller.setRepo (gitRepo, importantBranchNames, file);
 		}
 		else
 		{

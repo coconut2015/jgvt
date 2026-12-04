@@ -19,6 +19,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.FlowLayout;
 import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.*;
@@ -213,6 +214,24 @@ public class GUI
 		public void actionPerformed (ActionEvent e)
 		{
 			m_controller.startFetch ();
+		}
+	};
+
+	private final JLabel m_fileBarLabel = new JLabel (" ");
+	private final JPanel m_fileBar = new JPanel (new FlowLayout (FlowLayout.LEFT, 8, 4));
+
+	private Action m_cancelFileAction = new AbstractAction ("Cancel file history")
+	{
+		private static final long serialVersionUID = 6197630154226841913L;
+
+		{
+			setEnabled (false);
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			m_controller.cancelFileHistory ();
 		}
 	};
 
@@ -691,7 +710,13 @@ public class GUI
 		contentPane.setLayout (new BorderLayout ());
 
 		createToolBar ();
-		contentPane.add (m_toolBar, BorderLayout.NORTH);
+		m_fileBar.add (m_fileBarLabel);
+		m_fileBar.add (new JButton (m_cancelFileAction));
+		m_fileBar.setVisible (false);
+		JPanel north = new JPanel (new BorderLayout ());
+		north.add (m_toolBar, BorderLayout.NORTH);
+		north.add (m_fileBar, BorderLayout.SOUTH);
+		contentPane.add (north, BorderLayout.NORTH);
 
 		m_statusBar = new StatusBar ();
 
@@ -938,6 +963,8 @@ public class GUI
 		menu.add (new JMenuItem (m_fetchAction));
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_editListAction));
+		menu.addSeparator ();
+		menu.add (new JMenuItem (m_cancelFileAction));
 		m_menuBar.add (menu);
 
 		menu = new JMenu ("Search");
@@ -1131,6 +1158,10 @@ public class GUI
 	public void setFile (String file)
 	{
 		m_file = file;
+		boolean shown = file != null && file.length () > 0;
+		m_cancelFileAction.setEnabled (shown);
+		m_fileBarLabel.setText (shown ? "Showing the commits that changed " + file + ". The other commits are gray." : " ");
+		m_fileBar.setVisible (shown);
 		m_statusBar.setFile (file);
 		m_frame.setTitle (computeTitle ());
 	}

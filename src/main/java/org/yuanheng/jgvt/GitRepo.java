@@ -21,8 +21,10 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 import org.eclipse.jgit.api.Git;
@@ -42,6 +44,7 @@ import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevTree;
 import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.treewalk.TreeWalk;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.eclipse.jgit.transport.FetchResult;
 import org.eclipse.jgit.util.io.NullOutputStream;
@@ -226,6 +229,58 @@ public class GitRepo implements AutoCloseable
 			   name.startsWith (Constants.R_TAGS);
 	}
 
+	/**
+	 * Finds the commits that changed a file.  A commit changed the file when
+	 * the file differs from its version in all of the commit's parents, as in
+	 * git.  A commit where the file was deleted counts as a change.
+	 *
+	 * @param	file
+	 *			the file, in the working tree.
+	 * @param	commits
+	 *			the commits to check.
+	 * @return	the ids of the commits that changed the file.
+	 */
+	public Set<ObjectId> getFileChanges (File file, Iterable<RevCommit> commits) throws IOException
+	{
+		String path = Utils.getRelativePath (file, m_root).toString ().replace (File.separatorChar, '/');
+		Set<ObjectId> changed = new HashSet<ObjectId> ();
+		Map<ObjectId, ObjectId> blobs = new HashMap<ObjectId, ObjectId> ();
+		try (RevWalk walk = new RevWalk (m_repo))
+		{
+			for (RevCommit commit : commits)
+			{
+				ObjectId blob = getBlob (walk, path, blobs, commit.getId ());
+				int count = commit.getParentCount ();
+				boolean same = false;
+				for (int i = 0; i < count && !same; ++i)
+				{
+					ObjectId parentBlob = getBlob (walk, path, blobs, commit.getParent (i).getId ());
+					same = blob == null ? parentBlob == null : blob.equals (parentBlob);
+				}
+				if (count == 0 ? blob != null : !same)
+					changed.add (commit.getId ());
+			}
+		}
+		return changed;
+	}
+
+	/**
+	 * @return	the blob of the file in a commit, or null if the file is not there.
+	 */
+	private static ObjectId getBlob (RevWalk walk, String path, Map<ObjectId, ObjectId> blobs, ObjectId id) throws IOException
+	{
+		if (blobs.containsKey (id))
+			return blobs.get (id);
+		RevCommit commit = walk.parseCommit (id);
+		ObjectId blob;
+		try (TreeWalk tw = TreeWalk.forPath (walk.getObjectReader (), path, commit.getTree ()))
+		{
+			blob = tw == null ? null : tw.getObjectId (0);
+		}
+		blobs.put (id, blob);
+		return blob;
+	}
+
 	public Iterable<RevCommit> getCommitLogs (File file) throws GitAPIException, IOException
 	{
 		return getCommitLogs (file, null);
@@ -276,7 +331,8 @@ public class GitRepo implements AutoCloseable
 		}
 		if (file != null)
 		{
-			log.addPath (Utils.getRelativePath (file, m_root).toString ());
+			// git paths use "/", also on Windows
+			log.addPath (Utils.getRelativePath (file, m_root).toString ().replace (File.separatorChar, '/'));
 		}
 
 		Iterable<RevCommit> commits = log.call ();

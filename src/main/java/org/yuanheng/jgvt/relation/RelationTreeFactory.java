@@ -183,7 +183,15 @@ public class RelationTreeFactory
 		// relationship.
 		listener.progress ("Reading commits", 0, 0);
 		tree.addNodes (commitLogs, m_gitRepo, listener);
+		return finishTree (tree, editList, log, listener);
+	}
 
+	/**
+	 * Finds the merge hints, the start node and the branches of a tree whose
+	 * nodes and parents are set.
+	 */
+	private RelationTree finishTree (RelationTree tree, RelationEditList editList, BranchLog log, ProgressListener listener) throws GitAPIException, IOException
+	{
 		if (tree.getNodes ().size () == 0)
 		{
 			return tree;

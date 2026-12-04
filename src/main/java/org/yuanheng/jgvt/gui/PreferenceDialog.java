@@ -16,7 +16,11 @@
 package org.yuanheng.jgvt.gui;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.swing.*;
 
@@ -24,6 +28,8 @@ import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Defaults;
 import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.Preference;
+import org.yuanheng.jgvt.UiState;
+import org.yuanheng.jgvt.gui.graph.GVTPalette;
 
 import com.jgoodies.forms.builder.ButtonBarBuilder;
 import com.jgoodies.forms.builder.FormBuilder;
@@ -38,6 +44,11 @@ class PreferenceDialog extends JDialog
 
 	public static String[] SAVE_STRINGS = { "User home", "GIT_DIR", "Repo" };
 
+	/** the palettes that can be edited: "light" and "dark". */
+	private static final String[] PALETTE_THEMES = { "light", "dark" };
+	/** the labels of the colors named in GVTPalette.NAMES. */
+	private static final String[] COLOR_LABELS = { "Commit fill", "Hash text", "First change of file", "Commit without the file change" };
+
 	private final Controller m_controller;
 	private JSpinner m_abbrevLenInput;
 	private JSpinner m_branchSpacingInput;
@@ -49,6 +60,12 @@ class PreferenceDialog extends JDialog
 	private JCheckBox m_orderedRowsInput;
 	private JComboBox<Theme.Choice> m_themeInput;
 	private boolean m_themeChanged;
+	private JComboBox<String> m_paletteInput;
+	/** the colors being edited, keyed by GVTPalette.key. */
+	private final Map<String, Color> m_colors = new HashMap<String, Color> ();
+	/** the colors in use when the dialog was opened, keyed by GVTPalette.key. */
+	private final Map<String, Color> m_savedColors = new HashMap<String, Color> ();
+	private final JButton[] m_colorButtons = new JButton[GVTPalette.NAMES.length];
 	private JComboBox<String> m_saveToInput;
 
 	private Action m_restoreDefaultsAction = new AbstractAction ("Restore Defaults")
@@ -67,6 +84,15 @@ class PreferenceDialog extends JDialog
 			m_autoFetchInput.setSelected (Defaults.AUTO_FETCH);
 			m_orderedRowsInput.setSelected (Defaults.ORDERED_ROWS);
 			m_themeInput.setSelectedItem (Theme.Choice.find (Defaults.THEME));
+			for (String theme : PALETTE_THEMES)
+			{
+				GVTPalette palette = GVTPalette.get (theme);
+				for (String name : GVTPalette.NAMES)
+				{
+					m_colors.put (GVTPalette.key (theme, name), palette.getDefault (name));
+				}
+			}
+			showColors ();
 		}
 	};
 
@@ -78,11 +104,21 @@ class PreferenceDialog extends JDialog
 		public void actionPerformed (ActionEvent e)
 		{
 			boolean changed = storePreference ();
+			boolean colorsChanged = storeColors ();
 			dispose ();
+			if (colorsChanged)
+			{
+				// the palettes are read again before anything is repainted
+				GVTPalette.reloadAll ();
+			}
 			if (m_themeChanged)
 			{
 				final String theme = Main.pref.getTheme ();
 				SwingUtilities.invokeLater (() -> { Theme.change (theme); });
+			}
+			else if (colorsChanged)
+			{
+				SwingUtilities.invokeLater (() -> { Theme.refresh (); });
 			}
 			if (changed)
 			{
@@ -116,7 +152,7 @@ class PreferenceDialog extends JDialog
 
 		FormBuilder builder = FormBuilder.create ()
 				.columns("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
-				.rows("pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref, $lg, pref");
+				.rows(rows (25));
 
 		{
 			builder.add ("SHA1 Abbreviation Length:").xy (1, 1);
@@ -181,9 +217,36 @@ class PreferenceDialog extends JDialog
 		}
 
 		{
-			builder.add ("Save to:").xy (1, 15);
+			builder.add ("Graph colors:").xy (1, 15);
+			m_paletteInput = new JComboBox<String> (PALETTE_THEMES);
+			m_paletteInput.setToolTipText ("The colors of the graph and the blame view in the light or dark theme.");
+			m_paletteInput.addActionListener (e -> showColors ());
+			builder.add (m_paletteInput).xy (3, 15);
+		}
+
+		for (int i = 0; i < GVTPalette.NAMES.length; ++i)
+		{
+			final String name = GVTPalette.NAMES[i];
+			final String label = COLOR_LABELS[i];
+			JButton button = new JButton ();
+			button.setToolTipText ("Choose the color");
+			button.addActionListener (e -> chooseColor (name, label));
+			JButton reset = new JButton ("Default");
+			reset.setToolTipText ("Use the default color");
+			reset.addActionListener (e -> resetColor (name));
+			JPanel panel = new JPanel (new FlowLayout (FlowLayout.LEFT, 4, 0));
+			panel.add (button);
+			panel.add (reset);
+			m_colorButtons[i] = button;
+
+			builder.add (label + ":").xy (1, 17 + 2 * i);
+			builder.add (panel).xy (3, 17 + 2 * i);
+		}
+
+		{
+			builder.add ("Save to:").xy (1, 25);
 			m_saveToInput = new JComboBox<String> (SAVE_STRINGS);
-			builder.add (m_saveToInput).xy (3, 15);
+			builder.add (m_saveToInput).xy (3, 25);
 		}
 
 		contentPane.add (builder.getPanel (), BorderLayout.CENTER);
@@ -202,9 +265,25 @@ class PreferenceDialog extends JDialog
 		}
 
 		loadPreference ();
+		loadColors ();
 		pack ();
 		setResizable (false);
 		setLocationRelativeTo (parent);
+	}
+
+	/**
+	 * @return	the rows of the form: count rows, separated by gaps.
+	 */
+	private static String rows (int count)
+	{
+		StringBuilder sb = new StringBuilder ();
+		for (int i = 0; i < count; ++i)
+		{
+			if (i > 0)
+				sb.append (", $lg, ");
+			sb.append ("pref");
+		}
+		return sb.toString ();
 	}
 
 	private void loadPreference ()
@@ -220,6 +299,99 @@ class PreferenceDialog extends JDialog
 		m_themeInput.setSelectedItem (Theme.Choice.find (Main.pref.getTheme ()));
 	}
 
+	private void loadColors ()
+	{
+		for (String theme : PALETTE_THEMES)
+		{
+			GVTPalette palette = GVTPalette.get (theme);
+			for (String name : GVTPalette.NAMES)
+			{
+				String key = GVTPalette.key (theme, name);
+				m_savedColors.put (key, palette.getColor (name));
+				m_colors.put (key, palette.getColor (name));
+			}
+		}
+		m_paletteInput.setSelectedItem (Theme.isDark () ? "dark" : "light");
+		showColors ();
+	}
+
+	/** @return	the palette being edited: "light" or "dark". */
+	private String currentPalette ()
+	{
+		return (String) m_paletteInput.getSelectedItem ();
+	}
+
+	/** shows the colors of the palette being edited on the buttons. */
+	private void showColors ()
+	{
+		String theme = currentPalette ();
+		for (int i = 0; i < GVTPalette.NAMES.length; ++i)
+		{
+			Color color = m_colors.get (GVTPalette.key (theme, GVTPalette.NAMES[i]));
+			JButton button = m_colorButtons[i];
+			button.setText (hex (color));
+			button.setBackground (color);
+			button.setForeground (isDarkColor (color) ? Color.WHITE : Color.BLACK);
+		}
+	}
+
+	private void chooseColor (String name, String label)
+	{
+		String key = GVTPalette.key (currentPalette (), name);
+		Color color = JColorChooser.showDialog (this, label + " color", m_colors.get (key));
+		if (color != null)
+		{
+			m_colors.put (key, color);
+			showColors ();
+		}
+	}
+
+	private void resetColor (String name)
+	{
+		String theme = currentPalette ();
+		m_colors.put (GVTPalette.key (theme, name), GVTPalette.get (theme).getDefault (name));
+		showColors ();
+	}
+
+	private static String hex (Color color)
+	{
+		return String.format ("#%06x", color.getRGB () & 0xffffff);
+	}
+
+	private static boolean isDarkColor (Color color)
+	{
+		double luma = 0.299 * color.getRed () + 0.587 * color.getGreen () + 0.114 * color.getBlue ();
+		return luma < 128;
+	}
+
+	/**
+	 * Saves the colors that were changed.  A color that is the default is
+	 * removed, so that the default is used if it changes in a later version.
+	 *
+	 * @return	true if a color was changed.
+	 */
+	private boolean storeColors ()
+	{
+		boolean changed = false;
+		for (String theme : PALETTE_THEMES)
+		{
+			GVTPalette palette = GVTPalette.get (theme);
+			for (String name : GVTPalette.NAMES)
+			{
+				String key = GVTPalette.key (theme, name);
+				Color color = m_colors.get (key);
+				if (color.equals (m_savedColors.get (key)))
+					continue;
+				changed = true;
+				if (color.equals (palette.getDefault (name)))
+					UiState.removeKey (key);
+				else
+					UiState.setColor (key, color);
+			}
+		}
+		return changed;
+	}
+
 	private boolean save (Preference pref, int index)
 	{
 		Preference.SaveType saveType;
@@ -231,7 +403,7 @@ class PreferenceDialog extends JDialog
 		{
 			saveType = Preference.SaveType.GitDir;
 		}
-		else if (index == 0)
+		else if (index == 2)
 		{
 			saveType = Preference.SaveType.Repo;
 		}

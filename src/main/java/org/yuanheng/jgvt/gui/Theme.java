@@ -16,6 +16,7 @@
 package org.yuanheng.jgvt.gui;
 
 import java.awt.Color;
+import java.awt.Window;
 
 import javax.swing.LookAndFeel;
 import javax.swing.UIManager;
@@ -148,7 +149,21 @@ public final class Theme
 	public static void change (String name)
 	{
 		apply (name);
+		refresh ();
+	}
+
+	/**
+	 * Updates all windows, so that the components pick up the colors that are
+	 * read in updateUI (), and repaints them, so that the graph and the other
+	 * painted colors are updated.
+	 */
+	public static void refresh ()
+	{
 		FlatLaf.updateUI ();
+		for (Window window : Window.getWindows ())
+		{
+			window.repaint ();
+		}
 	}
 
 	public static Choice getCurrent ()

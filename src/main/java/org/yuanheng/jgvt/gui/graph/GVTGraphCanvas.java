@@ -26,6 +26,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 
 import org.yuanheng.jgvt.gui.WrappingToolTip;
+import org.yuanheng.jgvt.relation.RelationNode;
 
 /**
  * The component that paints the graph.
@@ -428,12 +429,20 @@ class GVTGraphCanvas extends JComponent
 			}
 		}
 
-		g.setColor (palette.vertexFill);
+		// while a file is shown: its first change and the commits that did not
+		// change it have their own colors
 		for (int k = 0; k < numVisible; ++k)
 		{
 			int i = nodes[k];
 			if (i == selected)
 				continue;
+			RelationNode node = graph.getNode (i);
+			Color fill = palette.vertexFill;
+			if (node.isFileFirst ())
+				fill = palette.fileFirst;
+			else if (node.isFileUnchanged ())
+				fill = palette.fileUnchanged;
+			g.setColor (fill);
 			fillNode (g, graph.getX (i), graph.getY (i), nodeW, nodeH, detailed);
 		}
 		boolean selectedVisible = false;
