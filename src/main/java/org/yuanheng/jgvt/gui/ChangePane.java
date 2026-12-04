@@ -24,6 +24,9 @@ import java.awt.event.ActionListener;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -31,8 +34,11 @@ import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JEditorPane;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -88,6 +94,8 @@ class ChangePane extends JPanel
 	private JPanel m_cards;
 	private JLabel m_fileLabel;
 	private JTextPane m_textPane;
+	private JScrollPane m_textScroll;
+	private LineNumbers m_lineNumbers;
 	/** true for the Tree view, false for the Patch view. */
 	private boolean m_treeView;
 	/** the changes of the commit, which the Tree view counts lines from. */
@@ -97,6 +105,25 @@ class ChangePane extends JPanel
 	private RevCommit m_listedCommit;
 	/** the node whose view is shown. */
 	private ChangeTreeNode m_shownNode;
+	private final JPopupMenu m_popup = new JPopupMenu ();
+	private final JMenuItem m_blameItem = new JMenuItem ("Blame");
+	/** the file that the popup menu is for, or null. */
+	private String m_blamePath;
+
+	private final MouseListener m_popupListener = new MouseAdapter ()
+	{
+		@Override
+		public void mousePressed (MouseEvent e)
+		{
+			showPopup (e);
+		}
+
+		@Override
+		public void mouseReleased (MouseEvent e)
+		{
+			showPopup (e);
+		}
+	};
 
 	private final ComponentListener m_resizeListener = new ComponentAdapter ()
 	{
@@ -114,6 +141,14 @@ class ChangePane extends JPanel
 		setLayout (new BorderLayout ());
 		m_changeTree = new ChangeTree (root);
 		m_allTree = new ChangeTree (new ChangeTreeFiles ());
+		m_changeTree.addMouseListener (m_popupListener);
+		m_allTree.addMouseListener (m_popupListener);
+		m_popup.add (m_blameItem);
+		m_blameItem.addActionListener (e ->
+		{
+			if (m_blamePath != null && m_treeCommit != null)
+				m_controller.showBlame (m_blamePath, m_treeCommit.getId ());
+		});
 		createHtmlPane ();
 
 		m_leftLayout = new CardLayout ();
@@ -143,6 +178,24 @@ class ChangePane extends JPanel
 			if (!e.getValueIsAdjusting () && m_treeView)
 				showSelectedNode ();
 		});
+	}
+
+	/**
+	 * Shows the popup menu of a tree for the row under the mouse.
+	 */
+	private void showPopup (MouseEvent e)
+	{
+		if (!e.isPopupTrigger ())
+			return;
+		ChangeTree tree = (ChangeTree) e.getSource ();
+		int row = tree.rowAtPoint (e.getPoint ());
+		if (row < 0)
+			return;
+		tree.setRowSelectionInterval (row, row);
+		ChangeTreeNode node = tree.getSelectedNode ();
+		m_blamePath = node == null ? null : node.getBlamePath ();
+		m_blameItem.setEnabled (m_blamePath != null && m_treeCommit != null);
+		m_popup.show (tree, e.getX (), e.getY ());
 	}
 
 	/**
@@ -322,6 +375,9 @@ class ChangePane extends JPanel
 			}
 		}
 		m_textPane.setCaretPosition (0);
+		// the number of lines may have changed
+		m_lineNumbers.revalidate ();
+		m_lineNumbers.repaint ();
 		m_cardLayout.show (m_cards, CARD_TEXT);
 	}
 
@@ -413,10 +469,30 @@ class ChangePane extends JPanel
 		};
 		m_textPane.setEditable (false);
 		m_textPane.setFont (new Font (Font.MONOSPACED, Font.PLAIN, m_textPane.getFont ().getSize ()));
+		m_lineNumbers = new LineNumbers (m_textPane);
+		m_textScroll = new JScrollPane (m_textPane);
+		JCheckBox numbers = new JCheckBox ("Line numbers");
+		numbers.setToolTipText ("Show the line numbers of the file");
+		numbers.addActionListener (e -> showLineNumbers (numbers.isSelected ()));
+		JPanel top = new JPanel (new BorderLayout ());
+		top.add (m_fileLabel, BorderLayout.CENTER);
+		top.add (numbers, BorderLayout.EAST);
 		JPanel card = new JPanel (new BorderLayout ());
-		card.add (m_fileLabel, BorderLayout.NORTH);
-		card.add (new JScrollPane (m_textPane), BorderLayout.CENTER);
+		card.add (top, BorderLayout.NORTH);
+		card.add (m_textScroll, BorderLayout.CENTER);
 		return card;
+	}
+
+	/**
+	 * Shows or hides the line numbers of the text view.
+	 *
+	 * @param	show
+	 * 			true to show the line numbers.
+	 */
+	private void showLineNumbers (boolean show)
+	{
+		m_textScroll.setRowHeaderView (show ? m_lineNumbers : null);
+		m_textScroll.revalidate ();
 	}
 
 	public Controller getController ()

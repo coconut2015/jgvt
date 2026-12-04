@@ -30,6 +30,7 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 import javax.swing.filechooser.FileFilter;
 
+import org.eclipse.jgit.lib.ObjectId;
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Debug;
 import org.yuanheng.jgvt.GitRepo;
@@ -1278,6 +1279,17 @@ public class GUI
 		DiffWindow dialog = new DiffWindow (m_controller, n1, n2);
 		dialog.setLocationRelativeTo (m_frame);
 		dialog.setVisible (true);
+	}
+
+	/**
+	 * Opens a non-modal window with the blame of a file.  Each call opens a
+	 * new window.
+	 */
+	public void showBlameWindow (String path, ObjectId commit)
+	{
+		BlameWindow window = new BlameWindow (m_controller, path, commit);
+		window.setLocationRelativeTo (m_frame);
+		window.setVisible (true);
 	}
 
 	public JFrame getFrame ()

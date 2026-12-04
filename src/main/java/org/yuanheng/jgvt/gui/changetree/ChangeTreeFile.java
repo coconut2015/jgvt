@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -61,6 +61,13 @@ class ChangeTreeFile extends ChangeTreeNode
 	public Integer getDeleted ()
 	{
 		return -m_info.getDeleted ();
+	}
+
+	@Override
+	public String getBlamePath ()
+	{
+		// a deleted file is not in the commit
+		return getChangeType () == ChangeType.DELETE ? null : getPath ();
 	}
 
 	public String getDirectory ()

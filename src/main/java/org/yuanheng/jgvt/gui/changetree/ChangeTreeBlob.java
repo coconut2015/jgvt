@@ -75,6 +75,12 @@ public class ChangeTreeBlob extends ChangeTreeNode
 	}
 
 	@Override
+	public String getBlamePath ()
+	{
+		return m_path;
+	}
+
+	@Override
 	public boolean getAllowsChildren ()
 	{
 		return false;

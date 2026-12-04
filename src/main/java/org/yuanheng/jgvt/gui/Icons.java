@@ -72,6 +72,8 @@ public class Icons
 	public final Icon ZOOMRESET_SMALL;
 	public final Icon ABOUT;
 	public final Icon ABOUT_SMALL;
+	public final Icon BACK;
+	public final Icon BACK_SMALL;
 
 	private Icons ()
 	{
@@ -135,6 +137,13 @@ public class Icons
 		Glyph aboutGlyph = new Glyph ().fill (Tint.BLUE, about);
 		ABOUT = aboutGlyph.icon (LARGE);
 		ABOUT_SMALL = aboutGlyph.icon (SMALL);
+
+		// a left arrow, the mirror of the arrow that opens a line's commit in the blame view
+		Glyph back = new Glyph ()
+			.stroke (Tint.FOREGROUND, 1.5f, new Line2D.Double (3, 8, 13, 8))
+			.stroke (Tint.FOREGROUND, 1.5f, path (7, 4, 3, 8, 7, 12));
+		BACK = back.icon (LARGE);
+		BACK_SMALL = back.icon (SMALL);
 	}
 
 	/**

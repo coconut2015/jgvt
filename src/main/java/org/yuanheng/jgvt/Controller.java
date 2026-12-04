@@ -632,6 +632,27 @@ public class Controller
 			select (node, center);
 	}
 
+	/**
+	 * @return	true if the commit is in the graph.
+	 */
+	public boolean isInGraph (ObjectId commit)
+	{
+		return m_tree != null && m_tree.getNode (commit) != null;
+	}
+
+	/**
+	 * Opens a window that shows the blame of a file as of a commit.
+	 *
+	 * @param	path
+	 * 			the path of the file in the commit.
+	 * @param	commit
+	 * 			the commit.
+	 */
+	public void showBlame (String path, ObjectId commit)
+	{
+		m_gui.showBlameWindow (path, commit);
+	}
+
 	public File getCurrentDirectory ()
 	{
 		return m_dir;

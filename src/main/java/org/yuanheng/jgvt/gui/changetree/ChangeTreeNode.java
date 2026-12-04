@@ -52,6 +52,15 @@ public abstract class ChangeTreeNode implements TreeNode
 		return null;
 	}
 
+	/**
+	 * @return	the path of the file to blame, or null if the node is not a file
+	 * 			that exists in the commit.
+	 */
+	public String getBlamePath ()
+	{
+		return null;
+	}
+
 	public void clear ()
 	{
 		if (m_children != null)
