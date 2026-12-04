@@ -122,10 +122,10 @@ public final class Blame
 			try (TreeWalk tw = TreeWalk.forPath (repo, path, revCommit.getTree ()))
 			{
 				if (tw == null)
-					return message (commit, path, "The file does not exist in this commit.");
+					return message (commit, path, Messages.get ("blame.noFile"));
 				FileContent content = FileContent.loadBlob (repo, path, tw.getObjectId (0), tw.getRawMode (0));
 				if (content.isBinary ())
-					return message (commit, path, "The file is binary.");
+					return message (commit, path, Messages.get ("blame.binary"));
 				if (content.getMessage () != null)
 					return message (commit, path, content.getMessage ());
 			}
@@ -137,7 +137,7 @@ public final class Blame
 		cmd.setFollowFileRenames (true);
 		BlameResult result = cmd.call ();
 		if (result == null)
-			return message (commit, path, "The file cannot be blamed.");
+			return message (commit, path, Messages.get ("blame.cannot"));
 		result.computeAll ();
 
 		RawText text = result.getResultContents ();

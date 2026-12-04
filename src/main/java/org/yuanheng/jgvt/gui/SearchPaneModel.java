@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +22,8 @@ import javax.swing.table.AbstractTableModel;
 
 import org.yuanheng.jgvt.relation.RelationNode;
 
+import org.yuanheng.jgvt.Messages;
+
 /**
  * @author	Heng Yuan
  */
@@ -39,7 +41,7 @@ public class SearchPaneModel extends AbstractTableModel
 	public final static int COL_COMMITTER_EMAIL = 7;
 	public final static int COL_COMMITTER_TIME = 8;
 
-	public static String[] COLUMN_NAMES = { "Commit", "Time", "Message", "Author", "Author Email", "Author Time", "Committer", "Committer Email", "Committer Time" };
+	public static String[] COLUMN_NAMES = { Messages.get ("column.commit"), Messages.get ("column.time"), Messages.get ("column.message"), Messages.get ("column.author"), Messages.get ("column.authorEmail"), Messages.get ("column.authorTime"), Messages.get ("column.committer"), Messages.get ("column.committerEmail"), Messages.get ("column.committerTime") };
 
 	private List<RelationNode> m_nodes;
 

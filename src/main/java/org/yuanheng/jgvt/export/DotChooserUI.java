@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,8 @@ import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 
 import com.jgoodies.forms.builder.FormBuilder;
+
+import org.yuanheng.jgvt.Messages;
 
 /**
  * @author	Heng Yuan
@@ -46,9 +48,9 @@ public class DotChooserUI extends JPanel implements ExportFileFilterUI
 				.rows("p, $lg, p")
 				.padding ("2dlu, 2dlu, 2dlu, 2dlu");
 		builder.panel (this);
-		builder.addLabel ("Abbrevation length:").xy (1, 1);
+		builder.addLabel (Messages.get ("dot.abbrevLength")).xy (1, 1);
 		builder.add (m_abbrevInput).xy (3, 1);
-		builder.addLabel ("Cluster branch:").xy (1, 3);
+		builder.addLabel (Messages.get ("dot.clusterBranch")).xy (1, 3);
 		builder.add (m_clusterBox).xy (3, 3);
 	}
 

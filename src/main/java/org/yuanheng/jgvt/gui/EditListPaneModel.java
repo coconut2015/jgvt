@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +22,8 @@ import org.yuanheng.jgvt.relation.RelationEditEvent;
 import org.yuanheng.jgvt.relation.RelationEditList;
 import org.yuanheng.jgvt.relation.RelationEditListener;
 
+import org.yuanheng.jgvt.Messages;
+
 /**
  * @author	Heng Yuan
  */
@@ -32,7 +34,7 @@ public class EditListPaneModel extends AbstractTableModel implements RelationEdi
 	public final static int COL_COMMIT = 0;
 	public final static int COL_JOIN = 1;
 
-	public static String[] COLUMN_NAMES = { "Commit", "Join Parent" };
+	public static String[] COLUMN_NAMES = { Messages.get ("column.commit"), Messages.get ("column.joinParent") };
 
 	private final RelationEditList m_list;
 

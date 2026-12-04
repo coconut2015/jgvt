@@ -24,6 +24,7 @@ import javax.swing.JToolTip;
 
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.gui.graph.GVTPalette;
 import org.yuanheng.jgvt.relation.RelationNode;
 
@@ -34,7 +35,7 @@ class RememberButton extends JButton
 {
 	private static final long serialVersionUID = 3494734178370113182L;
 
-	private final static String EMPTYSTRING = "Remembered";
+	private final static String EMPTYSTRING = Messages.get ("label.remembered");
 
 	private final Controller m_controller;
 	private RelationNode m_node;

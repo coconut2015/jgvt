@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +18,8 @@ package org.yuanheng.jgvt.gui;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+
+import org.yuanheng.jgvt.Messages;
 
 /**
  * @author	Heng Yuan
@@ -41,11 +43,11 @@ class StatusBar extends JPanel
 		m_fileField = new JTextField ();
 		m_fileField.setEditable (false);
 
-		add(new JLabel ("Repo:"));
+		add(new JLabel (Messages.get ("label.repo")));
 		add(m_rootField);
-		add(new JLabel ("Branch:"));
+		add(new JLabel (Messages.get ("label.branch")));
 		add(m_branchField);
-		add(new JLabel ("File:"));
+		add(new JLabel (Messages.get ("label.file")));
 		add(m_fileField);
 	}
 

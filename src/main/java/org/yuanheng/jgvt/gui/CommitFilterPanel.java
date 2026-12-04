@@ -26,6 +26,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import org.yuanheng.jgvt.CommitFilter;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.UiState;
 
 import com.jgoodies.forms.layout.CellConstraints;
@@ -60,11 +61,11 @@ class CommitFilterPanel extends JPanel
 	private final Listener m_listener;
 	private final JTextField m_input = new JTextField (30);
 	private final JCheckBox m_name;
-	private final JCheckBox m_author = new JCheckBox ("Author", true);
-	private final JCheckBox m_committer = new JCheckBox ("Committer", true);
-	private final JCheckBox m_message = new JCheckBox ("Message", true);
-	private final JCheckBox m_matchCase = new JCheckBox ("Match case");
-	private final JCheckBox m_invert = new JCheckBox ("Matches none of the fields");
+	private final JCheckBox m_author = new JCheckBox (Messages.get ("column.author"), true);
+	private final JCheckBox m_committer = new JCheckBox (Messages.get ("column.committer"), true);
+	private final JCheckBox m_message = new JCheckBox (Messages.get ("column.message"), true);
+	private final JCheckBox m_matchCase = new JCheckBox (Messages.get ("filter.matchCase"));
+	private final JCheckBox m_invert = new JCheckBox (Messages.get ("filter.invert"));
 	private final JTextField m_since = new JTextField (16);
 	private final JTextField m_until = new JTextField (16);
 	private final JLabel m_status = new JLabel (" ");
@@ -110,7 +111,7 @@ class CommitFilterPanel extends JPanel
 	public CommitFilterPanel (boolean names, Listener listener)
 	{
 		m_listener = listener;
-		m_name = names ? new JCheckBox ("Name", true) : null;
+		m_name = names ? new JCheckBox (Messages.get ("column.name"), true) : null;
 
 		m_timer = new Timer (DELAY, new ActionListener ()
 		{
@@ -158,9 +159,9 @@ class CommitFilterPanel extends JPanel
 		JPanel dates = new JPanel (new FormLayout (
 				"pref, 4dlu, max(60dlu;default):grow, 12dlu, pref, 4dlu, max(60dlu;default):grow",
 				"pref"));
-		dates.add (new JLabel ("Since:"), cc.xy (1, 1));
+		dates.add (new JLabel (Messages.get ("filter.since")), cc.xy (1, 1));
 		dates.add (m_since, cc.xy (3, 1));
-		dates.add (new JLabel ("Until:"), cc.xy (5, 1));
+		dates.add (new JLabel (Messages.get ("filter.until")), cc.xy (5, 1));
 		dates.add (m_until, cc.xy (7, 1));
 
 		Color red = UIManager.getColor ("Actions.Red");
@@ -170,15 +171,15 @@ class CommitFilterPanel extends JPanel
 		setLayout (new FormLayout (
 				"right:pref, 4dlu, default:grow",
 				"pref, 4dlu, pref, 4dlu, pref, 4dlu, pref, 4dlu, pref, 4dlu, pref"));
-		add (new JLabel ("Filter:"), cc.xy (1, 1));
+		add (new JLabel (Messages.get ("label.filter")), cc.xy (1, 1));
 		add (m_input, cc.xy (3, 1));
-		add (new JLabel ("Fields:"), cc.xy (1, 3));
+		add (new JLabel (Messages.get ("filter.fields")), cc.xy (1, 3));
 		add (fields, cc.xy (3, 3));
 		add (options, cc.xy (3, 5));
-		add (new JLabel ("Dates:"), cc.xy (1, 7));
+		add (new JLabel (Messages.get ("filter.dates")), cc.xy (1, 7));
 		add (dates, cc.xy (3, 7));
 		add (m_status, cc.xyw (1, 9, 3));
-		add (new JLabel ("Rows:"), cc.xy (1, 11));
+		add (new JLabel (Messages.get ("label.rows")), cc.xy (1, 11));
 		add (m_rowCountLabel, cc.xy (3, 11));
 	}
 

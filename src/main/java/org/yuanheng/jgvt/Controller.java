@@ -331,7 +331,7 @@ public class Controller
 			}
 		}
 
-		private volatile State m_state = new State ("Loading", 0, 0);
+		private volatile State m_state = new State (Messages.get ("task.loading"), 0, 0);
 
 		@Override
 		public void progress (String task, int done, int total)
@@ -405,7 +405,7 @@ public class Controller
 		final List<String> importantBranchNames = new ArrayList<String> (m_importantBranchNames);
 		final RelationEditList editList = (RelationEditList) Main.editList.clone ();
 
-		m_loadProgress.progress ("Loading", 0, 0);
+		m_loadProgress.progress (Messages.get ("task.loading"), 0, 0);
 		if (m_gui != null)
 		{
 			m_gui.showLoadProgress (m_loadProgress, first ? 0 : PROGRESS_DELAY);
@@ -421,7 +421,7 @@ public class Controller
 				RelationTreeFactory treeFactory = new RelationTreeFactory (gitRepo, importantBranchNames);
 				Iterable<RevCommit> commits = visible == null ? gitRepo.getCommitLogs (null, filter) : gitRepo.getCommitLogsIn (visible, filter);
 				RelationTree tree = treeFactory.generateTree (commits, editList, log, m_loadProgress);
-				m_loadProgress.progress ("Building graph", 0, 0);
+				m_loadProgress.progress (Messages.get ("task.building"), 0, 0);
 				Consumer<GVTGraph> graph = GVTGraphFactory.prepareGraphModel (tree);
 				SwingUtilities.invokeLater (() -> loadFinished (gitRepo, tree, log, graph, first));
 			}
@@ -499,7 +499,7 @@ public class Controller
 		}
 		m_gui.hideLoadProgress ();
 		Debug.printStackTrace (t);
-		m_gui.showError ("Unable to load the repository.", t);
+		m_gui.showError (Messages.get ("msg.unableLoad"), t);
 		startPendingLoad ();
 	}
 
@@ -555,7 +555,7 @@ public class Controller
 		m_visible = ids;
 		if (m_gui != null)
 		{
-			m_gui.setFilterMode ((children ? "the descendants of " : "the ancestors of ") + CommitUtils.getName (node));
+			m_gui.setFilterMode (Messages.get (children ? "filter.descendantsOf" : "filter.ancestorsOf", CommitUtils.getName (node)));
 		}
 		startLoad (false);
 	}

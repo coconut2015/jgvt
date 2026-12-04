@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +23,7 @@ import javax.swing.JPanel;
 
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.relation.RelationNode;
 
 import com.jgoodies.forms.factories.Paddings;
@@ -36,7 +37,7 @@ class DiffWindow extends JFrame
 
 	public DiffWindow (Controller controller, RelationNode n1, RelationNode n2)
 	{
-		setTitle ("jgvt diff: " + CommitUtils.getName (n1) + ".." + CommitUtils.getName (n2));
+		setTitle (Messages.get ("title.diff", CommitUtils.getName (n1), CommitUtils.getName (n2)));
 		setDefaultCloseOperation (JDialog.DISPOSE_ON_CLOSE);
 
 		JPanel contentPane = new JPanel (new BorderLayout ());

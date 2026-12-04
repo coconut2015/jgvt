@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,8 @@ import javax.swing.table.AbstractTableModel;
 import org.yuanheng.jgvt.relation.BranchLog;
 import org.yuanheng.jgvt.relation.RelationNode;
 
+import org.yuanheng.jgvt.Messages;
+
 /**
  * @author	Heng Yuan
  */
@@ -32,7 +34,7 @@ public class BranchLogModel extends AbstractTableModel
 	public final static int COL_ALGORITHM = 2;
 	public final static int COL_ITERATION = 3;
 
-	public static String[] COLUMN_NAMES = { "Index", "Commit", "Algorithm", "Iteration" };
+	public static String[] COLUMN_NAMES = { Messages.get ("column.index"), Messages.get ("column.commit"), Messages.get ("column.algorithm"), Messages.get ("column.iteration") };
 
 	private final BranchLog m_log;
 

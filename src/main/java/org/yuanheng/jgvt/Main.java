@@ -72,6 +72,9 @@ public class Main
 		// disable java.util.logging output
 		Logger.getGlobal ().setLevel (Level.OFF);;
 
+		// the language is chosen before any text is made, including the load
+		Messages.setLanguage (UiState.getString (Messages.SETTING_KEY, Messages.SYSTEM));
+
 		GitRepo gitRepo = null;
 		File dir = null;
 		File file = null;

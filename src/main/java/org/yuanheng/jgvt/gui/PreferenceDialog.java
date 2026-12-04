@@ -27,6 +27,7 @@ import javax.swing.*;
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Defaults;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.Preference;
 import org.yuanheng.jgvt.UiState;
 import org.yuanheng.jgvt.gui.graph.GVTPalette;
@@ -42,12 +43,16 @@ class PreferenceDialog extends JDialog
 {
 	private static final long serialVersionUID = -8240860562153506462L;
 
-	public static String[] SAVE_STRINGS = { "User home", "GIT_DIR", "Repo" };
+	public static String[] SAVE_STRINGS = { Messages.get ("save.userHome"), "GIT_DIR", "Repo" };
+
+	/** the languages that can be chosen: the codes are saved, the labels are shown. */
+	private static final String[] LANGUAGE_CODES = { Messages.SYSTEM, Messages.EN, Messages.ZH_CN };
+	private static final String[] LANGUAGE_LABELS = { Messages.get ("language.system"), Messages.get ("language.en"), Messages.get ("language.zh") };
 
 	/** the palettes that can be edited: "light" and "dark". */
 	private static final String[] PALETTE_THEMES = { "light", "dark" };
 	/** the labels of the colors named in GVTPalette.NAMES. */
-	private static final String[] COLOR_LABELS = { "Commit fill", "Hash text", "First change of file", "Commit without the file change" };
+	private static final String[] COLOR_LABELS = { Messages.get ("color.commitFill"), Messages.get ("color.hashText"), Messages.get ("color.firstChange"), Messages.get ("color.noChange") };
 
 	private final Controller m_controller;
 	private JSpinner m_abbrevLenInput;
@@ -68,8 +73,11 @@ class PreferenceDialog extends JDialog
 	private final Map<String, Color> m_savedColors = new HashMap<String, Color> ();
 	private final JButton[] m_colorButtons = new JButton[GVTPalette.NAMES.length];
 	private JComboBox<String> m_saveToInput;
+	private JComboBox<String> m_languageInput;
+	/** the language saved when the dialog was opened: a code of LANGUAGE_CODES. */
+	private String m_savedLanguage = Messages.SYSTEM;
 
-	private Action m_restoreDefaultsAction = new AbstractAction ("Restore Defaults")
+	private Action m_restoreDefaultsAction = new AbstractAction (Messages.get ("action.restoreDefaults"))
 	{
 		private static final long serialVersionUID = 6953681480309633648L;
 
@@ -98,7 +106,7 @@ class PreferenceDialog extends JDialog
 		}
 	};
 
-	private Action m_saveAction = new AbstractAction ("Save and Close")
+	private Action m_saveAction = new AbstractAction (Messages.get ("action.saveClose"))
 	{
 		private static final long serialVersionUID = 650651225477308042L;
 
@@ -129,7 +137,7 @@ class PreferenceDialog extends JDialog
 		}
 	};
 
-	private Action m_cancelAction = new AbstractAction ("Cancel")
+	private Action m_cancelAction = new AbstractAction (Messages.get ("action.cancel"))
 	{
 		private static final long serialVersionUID = -1975408902527005349L;
 
@@ -143,7 +151,7 @@ class PreferenceDialog extends JDialog
 	public PreferenceDialog (Controller controller, JFrame parent)
 	{
 		super (parent);
-		setTitle ("Preferences");
+		setTitle (Messages.get ("title.preferences"));
 		setModal (true);
 
 		m_controller = controller;
@@ -154,74 +162,74 @@ class PreferenceDialog extends JDialog
 
 		FormBuilder builder = FormBuilder.create ()
 				.columns("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
-				.rows(rows (27));
+				.rows(rows (29));
 
 		{
-			builder.add ("SHA1 Abbreviation Length:").xy (1, 1);
+			builder.add (Messages.get ("pref.abbrevLength")).xy (1, 1);
 			SpinnerNumberModel model = new SpinnerNumberModel (1, 1, 48, 1);
 			m_abbrevLenInput = new JSpinner (model);
 			builder.add (m_abbrevLenInput).xy (3, 1);
 		}
 
 		{
-			builder.add ("Branch spacing:").xy (1, 3);
+			builder.add (Messages.get ("pref.branchSpacing")).xy (1, 3);
 			SpinnerNumberModel model = new SpinnerNumberModel (Defaults.MIN_BRANCH_SPACING, Defaults.MIN_BRANCH_SPACING, Defaults.MAX_BRANCH_SPACING, 10);
 			m_branchSpacingInput = new JSpinner (model);
 			builder.add (m_branchSpacingInput).xy (3, 3);
 		}
 
 		{
-			builder.add ("Child spacing:").xy (5, 3);
+			builder.add (Messages.get ("pref.childSpacing")).xy (5, 3);
 			SpinnerNumberModel model = new SpinnerNumberModel (Defaults.MIN_CHILD_SPACING, Defaults.MIN_CHILD_SPACING, Defaults.MAX_CHILD_SPACING, 10);
 			m_childSpacingInput = new JSpinner (model);
 			builder.add (m_childSpacingInput).xy (7, 3);
 		}
 
 		{
-			builder.add ("Start X:").xy (1, 5);
+			builder.add (Messages.get ("pref.startX")).xy (1, 5);
 			SpinnerNumberModel model = new SpinnerNumberModel (Defaults.MIN_START_X, Defaults.MIN_START_X, Defaults.MAX_START_X, 10);
 			m_startXInput = new JSpinner (model);
 			builder.add (m_startXInput).xy (3, 5);
 		}
 
 		{
-			builder.add ("Start Y:").xy (5, 5);
+			builder.add (Messages.get ("pref.startY")).xy (5, 5);
 			SpinnerNumberModel model = new SpinnerNumberModel (Defaults.MIN_START_Y, Defaults.MIN_START_Y, Defaults.MAX_START_Y, 10);
 			m_startYInput = new JSpinner (model);
 			builder.add (m_startYInput).xy (7, 5);
 		}
 
 		{
-			builder.add ("Trust Parent 0:").xy (1, 7);
+			builder.add (Messages.get ("pref.trustParent0")).xy (1, 7);
 			m_leftOnlyInput = new JCheckBox ((Icon)null, Defaults.LEFT_ONLY);
 			builder.add (m_leftOnlyInput).xy (3, 7);
 		}
 
 		{
-			builder.add ("Fetch Automatically:").xy (1, 9);
+			builder.add (Messages.get ("pref.fetchAuto")).xy (1, 9);
 			m_autoFetchInput = new JCheckBox ((Icon)null, Defaults.AUTO_FETCH);
-			m_autoFetchInput.setToolTipText ("Fetch from the remotes in the background when the repository is opened or refreshed.");
+			m_autoFetchInput.setToolTipText (Messages.get ("tip.prefFetch"));
 			builder.add (m_autoFetchInput).xy (3, 9);
 		}
 
 		{
-			builder.add ("Ordered Rows:").xy (1, 11);
+			builder.add (Messages.get ("pref.orderedRows")).xy (1, 11);
 			m_orderedRowsInput = new JCheckBox ((Icon)null, Defaults.ORDERED_ROWS);
-			m_orderedRowsInput.setToolTipText ("<html>Place each commit below all of its parents, so every arrow points downward.<br/>"
-											   + "The graph is taller.  When off, each branch takes consecutive rows (ClearCase style).</html>");
+			m_orderedRowsInput.setToolTipText (Messages.get ("tip.orderedRows1")
+											   + Messages.get ("tip.orderedRows2"));
 			builder.add (m_orderedRowsInput).xy (3, 11);
 		}
 
 		{
-			builder.add ("Theme:").xy (1, 13);
+			builder.add (Messages.get ("pref.theme")).xy (1, 13);
 			m_themeInput = new JComboBox<Theme.Choice> (Theme.Choice.values ());
 			builder.add (m_themeInput).xy (3, 13);
 		}
 
 		{
-			builder.add ("Graph colors:").xy (1, 15);
+			builder.add (Messages.get ("pref.graphColors")).xy (1, 15);
 			m_paletteInput = new JComboBox<String> (PALETTE_THEMES);
-			m_paletteInput.setToolTipText ("The colors of the graph and the blame view in the light or dark theme.");
+			m_paletteInput.setToolTipText (Messages.get ("tip.palette"));
 			m_paletteInput.addActionListener (e -> showColors ());
 			builder.add (m_paletteInput).xy (3, 15);
 		}
@@ -231,10 +239,10 @@ class PreferenceDialog extends JDialog
 			final String name = GVTPalette.NAMES[i];
 			final String label = COLOR_LABELS[i];
 			JButton button = new JButton ();
-			button.setToolTipText ("Choose the color");
+			button.setToolTipText (Messages.get ("tip.chooseColor"));
 			button.addActionListener (e -> chooseColor (name, label));
-			JButton reset = new JButton ("Default");
-			reset.setToolTipText ("Use the default color");
+			JButton reset = new JButton (Messages.get ("action.default"));
+			reset.setToolTipText (Messages.get ("tip.defaultColor"));
 			reset.addActionListener (e -> resetColor (name));
 			JPanel panel = new JPanel (new FlowLayout (FlowLayout.LEFT, 4, 0));
 			panel.add (button);
@@ -246,17 +254,23 @@ class PreferenceDialog extends JDialog
 		}
 
 		{
-			builder.add ("Graph export limit (commits):").xy (1, 25);
+			builder.add (Messages.get ("pref.exportLimit")).xy (1, 25);
 			SpinnerNumberModel model = new SpinnerNumberModel (Defaults.EXPORT_NODES, Defaults.MIN_EXPORT_NODES, Defaults.MAX_EXPORT_NODES, 1000);
 			m_exportNodesInput = new JSpinner (model);
-			m_exportNodesInput.setToolTipText ("An SVG or DOT export of a larger graph is refused.");
+			m_exportNodesInput.setToolTipText (Messages.get ("tip.exportLimit"));
 			builder.add (m_exportNodesInput).xy (3, 25);
 		}
 
 		{
-			builder.add ("Save to:").xy (1, 27);
+			builder.add (Messages.get ("pref.saveTo")).xy (1, 27);
 			m_saveToInput = new JComboBox<String> (SAVE_STRINGS);
 			builder.add (m_saveToInput).xy (3, 27);
+		}
+
+		{
+			builder.add (Messages.get ("pref.language")).xy (1, 29);
+			m_languageInput = new JComboBox<String> (LANGUAGE_LABELS);
+			builder.add (m_languageInput).xy (3, 29);
 		}
 
 		contentPane.add (builder.getPanel (), BorderLayout.CENTER);
@@ -308,6 +322,19 @@ class PreferenceDialog extends JDialog
 		m_orderedRowsInput.setSelected (Main.pref.getOrderedRows ());
 		m_exportNodesInput.setValue (Main.pref.getExportNodes ());
 		m_themeInput.setSelectedItem (Theme.Choice.find (Main.pref.getTheme ()));
+		m_savedLanguage = UiState.getString (Messages.SETTING_KEY, Messages.SYSTEM);
+		m_languageInput.setSelectedIndex (languageIndex (m_savedLanguage));
+	}
+
+	/** @return	the index of a language code in LANGUAGE_CODES, or 0 (system) if it is unknown. */
+	private static int languageIndex (String code)
+	{
+		for (int i = 0; i < LANGUAGE_CODES.length; ++i)
+		{
+			if (LANGUAGE_CODES[i].equals (code))
+				return i;
+		}
+		return 0;
 	}
 
 	private void loadColors ()
@@ -349,7 +376,7 @@ class PreferenceDialog extends JDialog
 	private void chooseColor (String name, String label)
 	{
 		String key = GVTPalette.key (currentPalette (), name);
-		Color color = JColorChooser.showDialog (this, label + " color", m_colors.get (key));
+		Color color = JColorChooser.showDialog (this, Messages.get ("title.colorChooser", label), m_colors.get (key));
 		if (color != null)
 		{
 			m_colors.put (key, color);
@@ -442,10 +469,18 @@ class PreferenceDialog extends JDialog
 		// does not change the graph, so it does not count as a change
 		Main.pref.setAutoFetch (m_autoFetchInput.isSelected ());
 
+		String language = LANGUAGE_CODES[m_languageInput.getSelectedIndex ()];
+		if (!language.equals (m_savedLanguage))
+		{
+			UiState.setString (Messages.SETTING_KEY, language);
+			// the text of the windows is chosen once, when jgvt starts
+			JOptionPane.showMessageDialog (getParent (), Messages.get ("pref.languageRestart"));
+		}
+
 		boolean saved = save (Main.pref, m_saveToInput.getSelectedIndex ());
 		if (!saved)
 		{
-			JOptionPane.showMessageDialog (getParent (), "Unable to save preferences.", "Error", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog (getParent (), Messages.get ("msg.unableSavePref"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 		}
 
 		return changed;

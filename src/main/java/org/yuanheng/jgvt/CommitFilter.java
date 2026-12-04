@@ -107,7 +107,7 @@ public class CommitFilter
 		m_until = blankToNull (until);
 
 		if (m_pattern != null && !name && !author && !committer && !message)
-			throw new IllegalArgumentException ("Select at least one field to filter");
+			throw new IllegalArgumentException (Messages.get ("filter.needField"));
 		m_regex = m_pattern == null ? null : compile (m_pattern, matchCase);
 		m_sinceMillis = parseDate (m_since, "since");
 		m_untilMillis = parseDate (m_until, "until");
@@ -129,7 +129,7 @@ public class CommitFilter
 		}
 		catch (java.util.regex.PatternSyntaxException ex)
 		{
-			throw new IllegalArgumentException ("Invalid pattern: " + basic);
+			throw new IllegalArgumentException (Messages.get ("filter.invalidPattern", basic));
 		}
 	}
 
@@ -150,7 +150,7 @@ public class CommitFilter
 		}
 		catch (DateTimeParseException ex)
 		{
-			throw new IllegalArgumentException ("Unrecognized " + field + " date: " + text + " (use yyyy-MM-dd HH:mm[:ss])");
+			throw new IllegalArgumentException (Messages.get ("filter.badDate", field, text));
 		}
 	}
 

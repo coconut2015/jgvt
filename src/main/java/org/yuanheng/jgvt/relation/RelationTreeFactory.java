@@ -26,6 +26,7 @@ import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.GitRepo;
+import org.yuanheng.jgvt.Messages;
 
 /**
  * @author	Heng Yuan
@@ -181,7 +182,7 @@ public class RelationTreeFactory
 
 		// First pass to construct the node graph to construct basic node
 		// relationship.
-		listener.progress ("Reading commits", 0, 0);
+		listener.progress (Messages.get ("task.readingCommits"), 0, 0);
 		tree.addNodes (commitLogs, m_gitRepo, listener);
 		return finishTree (tree, editList, log, listener);
 	}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -113,13 +113,13 @@ public class Utils
 				}
 				if (hasError)
 				{
-					JOptionPane.showMessageDialog (gui.getFrame (), "Error executing: " + cmd, "Error", JOptionPane.ERROR_MESSAGE);
+					JOptionPane.showMessageDialog (gui.getFrame (), Messages.get ("utils.execError", cmd), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 				}
 			}).start ();
 		}
 		catch (Exception ex)
 		{
-			JOptionPane.showMessageDialog (gui.getFrame (), "Unable to execute " + cmd, "Error", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog (gui.getFrame (), Messages.get ("utils.unableExec", cmd), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 		}
 	}
 }

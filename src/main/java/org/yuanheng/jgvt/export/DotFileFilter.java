@@ -19,6 +19,7 @@ import java.io.File;
 
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 
 /**
  * @author	Heng Yuan
@@ -32,7 +33,7 @@ public class DotFileFilter extends ExportFileFilter
 
 	public DotFileFilter ()
 	{
-		super (EXT, "Graphiz DOT Format");
+		super (EXT, Messages.get ("filter.dotName"));
 	}
 
 	public DotOptions getOptions ()

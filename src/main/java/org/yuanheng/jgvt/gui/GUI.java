@@ -39,6 +39,7 @@ import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Debug;
 import org.yuanheng.jgvt.GitRepo;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.RecentRepos;
 import org.yuanheng.jgvt.export.*;
 import org.yuanheng.jgvt.gui.graph.GVTGraph;
@@ -53,7 +54,7 @@ import org.yuanheng.jgvt.relation.RelationNode;
  */
 public class GUI
 {
-	private final static String TITLE = "Java Git Version Tree";
+	private final static String TITLE = Messages.get ("app.title");
 	private static int TOOLTIP_DELAY = 100;
 
 	private final Controller m_controller;
@@ -86,7 +87,7 @@ public class GUI
 	private String m_file;
 	private String m_repo;
 
-	private Action m_exitAction = new AbstractAction ("Exit")
+	private Action m_exitAction = new AbstractAction (Messages.get ("action.exit"))
 	{
 		private static final long serialVersionUID = 5063205298749002856L;
 
@@ -125,18 +126,18 @@ public class GUI
 				{
 					Debug.printStackTrace (ex);
 					String msg = ex.getMessage ();
-					JOptionPane.showMessageDialog (m_frame, msg, "Error", JOptionPane.ERROR_MESSAGE);
+					JOptionPane.showMessageDialog (m_frame, msg, Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 				}
 			}
 		}
 	};
 
-	private Action m_openRepoAction = new AbstractAction ("Open Repository...")
+	private Action m_openRepoAction = new AbstractAction (Messages.get ("action.openRepo"))
 	{
 		private static final long serialVersionUID = 6185236342251207433L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Open a git repository from a local directory");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("tip.openRepo"));
 			putValue (Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke (KeyEvent.VK_O, InputEvent.CTRL_MASK));
 		}
 
@@ -147,12 +148,12 @@ public class GUI
 		}
 	};
 
-	private Action m_openUrlAction = new AbstractAction ("Open URL...")
+	private Action m_openUrlAction = new AbstractAction (Messages.get ("action.openUrl"))
 	{
 		private static final long serialVersionUID = -3390212463478852817L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Clone a git repository from a URL into a temporary directory");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("tip.openUrl"));
 		}
 
 		@Override
@@ -162,7 +163,7 @@ public class GUI
 		}
 	};
 
-	private Action m_preferenceAction = new AbstractAction ("Preferences")
+	private Action m_preferenceAction = new AbstractAction (Messages.get ("action.preferences"))
 	{
 		private static final long serialVersionUID = -1756402293339927940L;
 
@@ -183,7 +184,7 @@ public class GUI
 		private static final long serialVersionUID = -3891179358209369117L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Export");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.export"));
 		}
 
 		@Override
@@ -193,7 +194,7 @@ public class GUI
 		}
 	};
 
-	private Action m_exportAction2 = new AbstractAction ("Export")
+	private Action m_exportAction2 = new AbstractAction (Messages.get ("action.export"))
 	{
 		private static final long serialVersionUID = -7051858706222087355L;
 
@@ -208,12 +209,12 @@ public class GUI
 		}
 	};
 
-	private Action m_exportVisibleAction = new AbstractAction ("Export Visible Graph...")
+	private Action m_exportVisibleAction = new AbstractAction (Messages.get ("action.exportVisible"))
 	{
 		private static final long serialVersionUID = 3412287654019833251L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Export the part of the graph on screen, as SVG or PNG");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("tip.exportVisible"));
 		}
 
 		@Override
@@ -223,12 +224,12 @@ public class GUI
 		}
 	};
 
-	private Action m_fetchAction = new AbstractAction ("Fetch from remotes")
+	private Action m_fetchAction = new AbstractAction (Messages.get ("action.fetch"))
 	{
 		private static final long serialVersionUID = -2716390147312876143L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Fetch from all remotes in the background, then refresh if anything changed");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("tip.fetch"));
 			putValue (Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke (KeyEvent.VK_F5, InputEvent.SHIFT_MASK));
 		}
 
@@ -242,7 +243,7 @@ public class GUI
 	private final JLabel m_fileBarLabel = new JLabel (" ");
 	private final JPanel m_fileBar = new JPanel (new FlowLayout (FlowLayout.LEFT, 8, 4));
 
-	private Action m_cancelFileAction = new AbstractAction ("Cancel file history")
+	private Action m_cancelFileAction = new AbstractAction (Messages.get ("action.cancelFile"))
 	{
 		private static final long serialVersionUID = 6197630154226841913L;
 
@@ -260,7 +261,7 @@ public class GUI
 	private final JLabel m_basedOnLabel = new JLabel (" ");
 	private final JPanel m_basedOnBar = new JPanel (new FlowLayout (FlowLayout.LEFT, 8, 4));
 
-	private Action m_showAllCommitsAction = new AbstractAction ("Exit filter mode")
+	private Action m_showAllCommitsAction = new AbstractAction (Messages.get ("action.exitFilter"))
 	{
 		private static final long serialVersionUID = -2259480343817446137L;
 
@@ -275,7 +276,7 @@ public class GUI
 		}
 	};
 
-	private Action m_refreshAction = new AbstractAction ("Refresh")
+	private Action m_refreshAction = new AbstractAction (Messages.get ("action.refresh"))
 	{
 		private static final long serialVersionUID = 3415698093054735622L;
 
@@ -291,7 +292,7 @@ public class GUI
 		}
 	};
 
-	private Action m_editListAction = new AbstractAction ("Show edit list")
+	private Action m_editListAction = new AbstractAction (Messages.get ("action.editList"))
 	{
 		private static final long serialVersionUID = -2363655691891537720L;
 
@@ -311,7 +312,7 @@ public class GUI
 		}
 	};
 
-	private Action m_branchLogAction = new AbstractAction ("Show branch discovery log")
+	private Action m_branchLogAction = new AbstractAction (Messages.get ("action.branchLog"))
 	{
 		private static final long serialVersionUID = 2439092079745308557L;
 
@@ -327,7 +328,7 @@ public class GUI
 		}
 	};
 
-	private Action m_rememberAction = new AbstractAction ("Remember selected")
+	private Action m_rememberAction = new AbstractAction (Messages.get ("action.remember"))
 	{
 		private static final long serialVersionUID = 3415698093054735622L;
 
@@ -341,12 +342,12 @@ public class GUI
 		{
 			if (!m_controller.remember ())
 			{
-				JOptionPane.showMessageDialog (m_frame, "No selected commit.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.noSelected"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	};
 
-	private Action m_clearRememberAction = new AbstractAction ("Clear remembered")
+	private Action m_clearRememberAction = new AbstractAction (Messages.get ("action.clearRemember"))
 	{
 		private static final long serialVersionUID = -1447129537275798612L;
 
@@ -361,7 +362,7 @@ public class GUI
 		}
 	};
 
-	private Action m_locateRememberAction = new AbstractAction ("Locate remembered")
+	private Action m_locateRememberAction = new AbstractAction (Messages.get ("action.locateRemember"))
 	{
 		private static final long serialVersionUID = -2363655691891537720L;
 
@@ -374,12 +375,12 @@ public class GUI
 		{
 			if (!m_controller.locateRemember ())
 			{
-				JOptionPane.showMessageDialog (m_frame, "No remembered commit.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.noRemembered"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	};
 
-	private Action m_compareRememberAction = new AbstractAction ("Compare selected to remembered")
+	private Action m_compareRememberAction = new AbstractAction (Messages.get ("action.compareRemember"))
 	{
 		private static final long serialVersionUID = 2439092079745308557L;
 
@@ -393,17 +394,17 @@ public class GUI
 		{
 			if (!m_controller.hasRememberNode ())
 			{
-				JOptionPane.showMessageDialog (m_frame, "No remembered commit.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.noRemembered"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 				return;
 			}
 			if (!m_controller.hasSelectedNode ())
 			{
-				JOptionPane.showMessageDialog (m_frame, "No selected commit.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.noSelected"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 				return;
 			}
 			if (!m_controller.compareToRemember ())
 			{
-				JOptionPane.showMessageDialog (m_frame, "Unable to compare.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableCompare"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	};
@@ -417,14 +418,14 @@ public class GUI
 			{
 				if (m_searchDialog == null)
 				{
-					m_searchDialog = new SearchDialog (m_frame, "Commits", m_controller);
+					m_searchDialog = new SearchDialog (m_frame, Messages.get ("title.commits"), m_controller);
 				}
 				m_searchDialog.setLocationRelativeTo (m_frame);
 				m_searchDialog.setVisible (true);
 			}
 			catch (Exception ex)
 			{
-				JOptionPane.showMessageDialog (m_frame, "Unable to get the commit list.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableCommitList"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	};
@@ -434,7 +435,7 @@ public class GUI
 		private static final long serialVersionUID = 5495164556562597316L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Search commits");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.searchCommits"));
 		}
 
 		@Override
@@ -444,7 +445,7 @@ public class GUI
 		}
 	};
 
-	private Action m_searchCommitAction2 = new AbstractAction ("Search commits")
+	private Action m_searchCommitAction2 = new AbstractAction (Messages.get ("action.searchCommits"))
 	{
 		private static final long serialVersionUID = -3123479739031644852L;
 
@@ -468,14 +469,14 @@ public class GUI
 			{
 				if (m_listBranchDialog == null)
 				{
-					m_listBranchDialog = new ListDialog (m_frame, "Branches", m_controller, m_controller.getBranchList ());
+					m_listBranchDialog = new ListDialog (m_frame, Messages.get ("title.branches"), m_controller, m_controller.getBranchList ());
 				}
 				m_listBranchDialog.setLocationRelativeTo (m_frame);
 				m_listBranchDialog.setVisible (true);
 			}
 			catch (Exception ex)
 			{
-				JOptionPane.showMessageDialog (m_frame, "Unable to get branch list.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableBranchList"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	};
@@ -485,7 +486,7 @@ public class GUI
 		private static final long serialVersionUID = -3081431635785233383L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Search branches");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.searchBranches"));
 		}
 
 		@Override
@@ -495,7 +496,7 @@ public class GUI
 		}
 	};
 
-	private Action m_searchBranchAction2 = new AbstractAction ("Search branches")
+	private Action m_searchBranchAction2 = new AbstractAction (Messages.get ("action.searchBranches"))
 	{
 		private static final long serialVersionUID = -1510278584367430303L;
 
@@ -519,14 +520,14 @@ public class GUI
 			{
 				if (m_listTagDialog == null)
 				{
-					m_listTagDialog = new ListDialog (m_frame, "Tags", m_controller, m_controller.getTagList ());
+					m_listTagDialog = new ListDialog (m_frame, Messages.get ("title.tags"), m_controller, m_controller.getTagList ());
 				}
 				m_listTagDialog.setLocationRelativeTo (m_frame);
 				m_listTagDialog.setVisible (true);
 			}
 			catch (Exception ex)
 			{
-				JOptionPane.showMessageDialog (m_frame, "Unable to get branch list.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableTagList"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	};
@@ -536,7 +537,7 @@ public class GUI
 		private static final long serialVersionUID = -5545585336599216782L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Search tags");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.searchTags"));
 		}
 
 		@Override
@@ -546,7 +547,7 @@ public class GUI
 		}
 	};
 
-	private Action m_searchTagAction2 = new AbstractAction ("Search tags")
+	private Action m_searchTagAction2 = new AbstractAction (Messages.get ("action.searchTags"))
 	{
 		private static final long serialVersionUID = -5229584358642625498L;
 
@@ -575,7 +576,7 @@ public class GUI
 		private static final long serialVersionUID = -7620237457388167152L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Zoom in");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.zoomIn"));
 		}
 
 		@Override
@@ -585,7 +586,7 @@ public class GUI
 		}
 	};
 
-	private Action m_zoomInAction2 = new AbstractAction ("Zoom in")
+	private Action m_zoomInAction2 = new AbstractAction (Messages.get ("action.zoomIn"))
 	{
 		private static final long serialVersionUID = -3438718584546464839L;
 
@@ -615,7 +616,7 @@ public class GUI
 		private static final long serialVersionUID = 1245038749655657265L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Zoom out");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.zoomOut"));
 		}
 
 		@Override
@@ -625,7 +626,7 @@ public class GUI
 		}
 	};
 
-	private Action m_zoomOutAction2 = new AbstractAction ("Zoom out")
+	private Action m_zoomOutAction2 = new AbstractAction (Messages.get ("action.zoomOut"))
 	{
 		private static final long serialVersionUID = -482961184150515444L;
 
@@ -655,7 +656,7 @@ public class GUI
 		private static final long serialVersionUID = -5649817480346963149L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Zoom reset");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.zoomReset"));
 		}
 
 		@Override
@@ -665,7 +666,7 @@ public class GUI
 		}
 	};
 
-	private Action m_zoomResetAction2 = new AbstractAction ("Zoom reset")
+	private Action m_zoomResetAction2 = new AbstractAction (Messages.get ("action.zoomReset"))
 	{
 		private static final long serialVersionUID = 8070169564849661643L;
 
@@ -697,7 +698,7 @@ public class GUI
 		private static final long serialVersionUID = 7089364664624793507L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "About");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.about"));
 		}
 
 		@Override
@@ -707,7 +708,7 @@ public class GUI
 		}
 	};
 
-	private Action m_aboutAction2 = new AbstractAction ("About")
+	private Action m_aboutAction2 = new AbstractAction (Messages.get ("action.about"))
 	{
 		private static final long serialVersionUID = -1495062852291512816L;
 
@@ -825,7 +826,7 @@ public class GUI
 	private void openRepository ()
 	{
 		JFileChooser chooser = new JFileChooser ();
-		chooser.setDialogTitle ("Open Repository");
+		chooser.setDialogTitle (Messages.get ("title.openRepo"));
 		chooser.setFileSelectionMode (JFileChooser.DIRECTORIES_ONLY);
 		if (chooser.showOpenDialog (m_frame) != JFileChooser.APPROVE_OPTION)
 			return;
@@ -840,10 +841,10 @@ public class GUI
 	private void exportVisible ()
 	{
 		JFileChooser chooser = new JFileChooser (Main.pref.getExportDirectory ());
-		chooser.setDialogTitle ("Export Visible Graph");
-		FileNameExtensionFilter svg = new FileNameExtensionFilter ("Scalable Vector Graphics (*.svg)", "svg");
-		FileNameExtensionFilter png = new FileNameExtensionFilter ("PNG image (*.png)", "png");
-		FileNameExtensionFilter dot = new FileNameExtensionFilter ("Graphviz DOT Format (*.dot)", "dot");
+		chooser.setDialogTitle (Messages.get ("title.exportVisible"));
+		FileNameExtensionFilter svg = new FileNameExtensionFilter (Messages.get ("filter.svg"), "svg");
+		FileNameExtensionFilter png = new FileNameExtensionFilter (Messages.get ("filter.png"), "png");
+		FileNameExtensionFilter dot = new FileNameExtensionFilter (Messages.get ("filter.dot"), "dot");
 		chooser.setAcceptAllFileFilterUsed (false);
 		chooser.addChoosableFileFilter (svg);
 		chooser.addChoosableFileFilter (dot);
@@ -879,7 +880,7 @@ public class GUI
 		catch (Exception ex)
 		{
 			Debug.printStackTrace (ex);
-			JOptionPane.showMessageDialog (m_frame, ex.getMessage (), "Error", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog (m_frame, ex.getMessage (), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -890,7 +891,7 @@ public class GUI
 		List<String> entries = RecentRepos.getEntries ();
 		if (entries.isEmpty ())
 		{
-			JMenuItem none = new JMenuItem ("(none)");
+			JMenuItem none = new JMenuItem (Messages.get ("msg.none"));
 			none.setEnabled (false);
 			m_recentMenu.add (none);
 		}
@@ -901,7 +902,7 @@ public class GUI
 			m_recentMenu.add (item);
 		}
 		m_recentMenu.addSeparator ();
-		JMenuItem clear = new JMenuItem ("Clear Recent Repositories");
+		JMenuItem clear = new JMenuItem (Messages.get ("action.clearRecent"));
 		clear.setEnabled (!entries.isEmpty ());
 		clear.addActionListener (e -> RecentRepos.clear ());
 		m_recentMenu.add (clear);
@@ -920,7 +921,7 @@ public class GUI
 		if (!dir.isDirectory ())
 		{
 			RecentRepos.remove (entry);
-			JOptionPane.showMessageDialog (m_frame, "The repository no longer exists:\n" + value, "Error", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.repoGone") + "\n" + value, Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 		openDirectory (dir);
@@ -935,7 +936,7 @@ public class GUI
 		}
 		catch (Exception ex)
 		{
-			JOptionPane.showMessageDialog (m_frame, "Not a git repository:\n" + dir.getPath (), "Error", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.notRepo") + "\n" + dir.getPath (), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 
@@ -962,8 +963,8 @@ public class GUI
 		// editable, so that a new URL can be typed; the earlier URLs are offered
 		JComboBox<String> input = new JComboBox<String> (RecentRepos.getUrls ().toArray (new String[0]));
 		input.setEditable (true);
-		int result = JOptionPane.showConfirmDialog (m_frame, new Object[] { "Repository URL or local path:", input },
-													"Open URL", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+		int result = JOptionPane.showConfirmDialog (m_frame, new Object[] { Messages.get ("label.repoUrl"), input },
+													Messages.get ("title.openUrl"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 		if (result != JOptionPane.OK_OPTION)
 			return;
 		Object item = input.getEditor ().getItem ();
@@ -980,13 +981,13 @@ public class GUI
 	private void cloneRepository (final String url)
 	{
 		final GitRepo.CloneMonitor monitor = new GitRepo.CloneMonitor ();
-		final JDialog dialog = new JDialog (m_frame, "Cloning", true);
+		final JDialog dialog = new JDialog (m_frame, Messages.get ("title.cloning"), true);
 		dialog.setDefaultCloseOperation (WindowConstants.DO_NOTHING_ON_CLOSE);
 
-		final JLabel status = new JLabel ("Cloning " + url);
+		final JLabel status = new JLabel (Messages.get ("msg.cloning", url));
 		JProgressBar bar = new JProgressBar ();
 		bar.setIndeterminate (true);
-		JButton cancel = new JButton ("Cancel");
+		JButton cancel = new JButton (Messages.get ("action.cancel"));
 		cancel.addActionListener (e -> monitor.cancel ());
 
 		JPanel content = new JPanel (new BorderLayout (8, 8));
@@ -1023,7 +1024,7 @@ public class GUI
 					if (monitor.isCancelled ())
 						return;
 					Throwable cause = ex.getCause () == null ? ex : ex.getCause ();
-					JOptionPane.showMessageDialog (m_frame, "Unable to open " + url + ":\n" + cause.getMessage (), "Error", JOptionPane.ERROR_MESSAGE);
+					JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableOpen", url) + ":\n" + cause.getMessage (), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 				}
 				catch (InterruptedException ex)
 				{
@@ -1095,11 +1096,11 @@ public class GUI
 		JMenu menu;
 		JMenu subMenu;
 
-		menu = new JMenu ("File");
+		menu = new JMenu (Messages.get ("menu.file"));
 		menu.setMnemonic ('F');
 		menu.add (new JMenuItem (m_openRepoAction));
 		menu.add (new JMenuItem (m_openUrlAction));
-		m_recentMenu = new JMenu ("Recent Repositories");
+		m_recentMenu = new JMenu (Messages.get ("menu.recent"));
 		m_recentMenu.addMenuListener (new MenuListener ()
 		{
 			@Override
@@ -1128,7 +1129,7 @@ public class GUI
 		menu.add (new JMenuItem (m_exitAction));
 		m_menuBar.add (menu);
 
-		menu = new JMenu ("Graph");
+		menu = new JMenu (Messages.get ("menu.graph"));
 		menu.setMnemonic ('G');
 		menu.add (new JMenuItem (m_refreshAction));
 		menu.add (new JMenuItem (m_fetchAction));
@@ -1139,14 +1140,14 @@ public class GUI
 		menu.add (new JMenuItem (m_showAllCommitsAction));
 		m_menuBar.add (menu);
 
-		menu = new JMenu ("Search");
+		menu = new JMenu (Messages.get ("menu.search"));
 		menu.setMnemonic ('R');
 		menu.add (new JMenuItem (m_searchCommitAction2));
 		menu.add (new JMenuItem (m_searchBranchAction2));
 		menu.add (new JMenuItem (m_searchTagAction2));
 		m_menuBar.add (menu);
 
-		menu = new JMenu ("Compare");
+		menu = new JMenu (Messages.get ("menu.compare"));
 		menu.setMnemonic ('C');
 		menu.add (new JMenuItem (m_rememberAction));
 		menu.add (new JMenuItem (m_clearRememberAction));
@@ -1154,16 +1155,16 @@ public class GUI
 		menu.add (new JMenuItem (m_compareRememberAction));
 		m_menuBar.add (menu);
 
-		menu = new JMenu ("Zoom");
+		menu = new JMenu (Messages.get ("menu.zoom"));
 		menu.setMnemonic ('Z');
 		menu.add (new JMenuItem (m_zoomInAction2));
 		menu.add (new JMenuItem (m_zoomOutAction2));
 		menu.add (new JMenuItem (m_zoomResetAction2));
 		m_menuBar.add (menu);
 
-		menu = new JMenu ("Help");
+		menu = new JMenu (Messages.get ("menu.help"));
 		menu.setMnemonic ('H');
-		subMenu = new JMenu ("Debug");
+		subMenu = new JMenu (Messages.get ("menu.debug"));
 		subMenu.add (new JMenuItem (m_branchLogAction));
 		menu.add (subMenu);
 		menu.add (new JMenuItem (m_aboutAction2));
@@ -1207,9 +1208,9 @@ public class GUI
 		m_fetchAction.setEnabled (!running);
 		if (running)
 		{
-			m_fetchLabel.setText ("Fetching\u2026");
+			m_fetchLabel.setText (Messages.get ("msg.fetching"));
 			m_fetchLabel.setForeground (UIManager.getColor ("Label.foreground"));
-			m_fetchLabel.setToolTipText ("Fetching from the remotes in the background");
+			m_fetchLabel.setToolTipText (Messages.get ("tip.fetching"));
 			m_fetchLabel.setVisible (true);
 		}
 		else if (errors != null && errors.size () > 0)
@@ -1219,7 +1220,7 @@ public class GUI
 			{
 				builder.append (escapeHtml (error)).append ("<br/>");
 			}
-			m_fetchLabel.setText ("Fetch failed");
+			m_fetchLabel.setText (Messages.get ("msg.fetchFailed"));
 			m_fetchLabel.setForeground (Theme.getErrorForeground ());
 			m_fetchLabel.setToolTipText (builder.toString ());
 			m_fetchLabel.setVisible (true);
@@ -1332,7 +1333,7 @@ public class GUI
 		m_file = file;
 		boolean shown = file != null && file.length () > 0;
 		m_cancelFileAction.setEnabled (shown);
-		m_fileBarLabel.setText (shown ? "Showing the commits that changed " + file + ". The other commits are gray." : " ");
+		m_fileBarLabel.setText (shown ? Messages.get ("msg.fileBar", file) : " ");
 		m_fileBar.setVisible (shown);
 		m_statusBar.setFile (file);
 		m_frame.setTitle (computeTitle ());
@@ -1348,7 +1349,7 @@ public class GUI
 	{
 		boolean shown = description != null;
 		m_showAllCommitsAction.setEnabled (shown);
-		m_basedOnLabel.setText (shown ? "Filter mode: showing only " + description + ".  Links to commits outside this view are not drawn." : " ");
+		m_basedOnLabel.setText (shown ? Messages.get ("msg.filterMode", description) : " ");
 		m_basedOnBar.setVisible (shown);
 	}
 
@@ -1396,7 +1397,7 @@ public class GUI
 	public void showLoadProgress (Controller.LoadProgress progress, int delay)
 	{
 		String name = m_repo == null ? null : new File (m_repo).getName ();
-		String title = (name == null || name.length () == 0) ? "Loading repository\u2026" : "Loading " + name + "\u2026";
+		String title = (name == null || name.length () == 0) ? Messages.get ("msg.loadingRepo") : Messages.get ("msg.loading", name);
 		m_loadingUI.start (progress, title, delay);
 	}
 
@@ -1479,7 +1480,7 @@ public class GUI
 	{
 		if (m_repo == null)
 			return TITLE;
-		String title = "jgvt: " + m_repo + (m_filtered ? " (filtered)" : "");
+		String title = "jgvt: " + m_repo + (m_filtered ? Messages.get ("title.filtered") : "");
 		if (m_branch != null)
 		{
 			title += " [ " + m_branch + " ]";

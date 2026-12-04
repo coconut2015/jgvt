@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +26,7 @@ import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Defaults;
 import org.yuanheng.jgvt.GitRepo;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.relation.RelationEditList;
 
 import com.jgoodies.forms.builder.ButtonStackBuilder;
@@ -41,13 +42,13 @@ class EditListDialog extends JDialog
 {
 	private static final long serialVersionUID = 5086101692778507560L;
 
-	public static String[] SAVE_STRINGS = { "GIT_DIR", "Repo" };
+	public static String[] SAVE_STRINGS = { "GIT_DIR", Messages.get ("save.repo") };
 
 	private final Controller m_controller;
 	private final EditListPane m_editListPane;
 	private final JRadioButton[] m_saveChoice;
 
-	private Action m_deleteAction = new AbstractAction ("Delete")
+	private Action m_deleteAction = new AbstractAction (Messages.get ("action.delete"))
 	{
 		private static final long serialVersionUID = -2751818157358488811L;
 
@@ -61,7 +62,7 @@ class EditListDialog extends JDialog
 		}
 	};
 
-	private Action m_clearAllAction = new AbstractAction ("Clear All")
+	private Action m_clearAllAction = new AbstractAction (Messages.get ("action.clearAll"))
 	{
 		private static final long serialVersionUID = 3450215904527457799L;
 
@@ -75,7 +76,7 @@ class EditListDialog extends JDialog
 		}
 	};
 
-	private Action m_saveAction = new AbstractAction ("Save")
+	private Action m_saveAction = new AbstractAction (Messages.get ("action.save"))
 	{
 		private static final long serialVersionUID = -6754672326850368268L;
 
@@ -93,7 +94,7 @@ class EditListDialog extends JDialog
 		}
 	};
 
-	private Action m_closeAction = new AbstractAction ("Close")
+	private Action m_closeAction = new AbstractAction (Messages.get ("action.close"))
 	{
 		private static final long serialVersionUID = -7339160010955668677L;
 
@@ -108,7 +109,7 @@ class EditListDialog extends JDialog
 	{
 		super (parent);
 		m_controller = controller;
-		setTitle ("Edit List");
+		setTitle (Messages.get ("title.editList"));
 		setDefaultCloseOperation (JDialog.DISPOSE_ON_CLOSE);
 
 		JPanel contentPane = new JPanel (new BorderLayout ());
@@ -181,7 +182,7 @@ class EditListDialog extends JDialog
 			}
 			if (!RelationEditList.write (new File (dir, Defaults.JGVT_EDITLIST), Main.editList))
 			{
-				JOptionPane.showMessageDialog (getParent (), "Unable to save edit list.", "Error", JOptionPane.ERROR_MESSAGE);
+				JOptionPane.showMessageDialog (getParent (), Messages.get ("msg.unableSaveEditList"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	}

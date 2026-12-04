@@ -22,6 +22,7 @@ import javax.swing.*;
 
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.relation.RelationNode;
 
 /**
@@ -40,7 +41,7 @@ class GVTPopupMenu extends JPopupMenu
 
 	private RelationNode m_node;
 
-	private Action m_rememberAction = new AbstractAction ("Remember")
+	private Action m_rememberAction = new AbstractAction (Messages.get ("popup.remember"))
 	{
 		private static final long serialVersionUID = -3444960236270282069L;
 
@@ -51,7 +52,7 @@ class GVTPopupMenu extends JPopupMenu
 		}
 	};
 
-	private Action m_compareRememberAction = new AbstractAction ("Compare to remembered")
+	private Action m_compareRememberAction = new AbstractAction (Messages.get ("popup.compareRemember"))
 	{
 		private static final long serialVersionUID = 8662696193508753514L;
 
@@ -62,12 +63,12 @@ class GVTPopupMenu extends JPopupMenu
 		}
 	};
 
-	private Action m_onlyAncestorsAction = new AbstractAction ("Show only ancestors")
+	private Action m_onlyAncestorsAction = new AbstractAction (Messages.get ("popup.onlyAncestors"))
 	{
 		private static final long serialVersionUID = 5170235926584341176L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Show this commit and all of its ancestors");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("tip.onlyAncestors"));
 		}
 
 		@Override
@@ -77,12 +78,12 @@ class GVTPopupMenu extends JPopupMenu
 		}
 	};
 
-	private Action m_onlyDescendantsAction = new AbstractAction ("Show only descendants")
+	private Action m_onlyDescendantsAction = new AbstractAction (Messages.get ("popup.onlyDescendants"))
 	{
 		private static final long serialVersionUID = -3146285524110475923L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, "Show this commit and all of its descendants");
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("tip.onlyDescendants"));
 		}
 
 		@Override
@@ -119,9 +120,9 @@ class GVTPopupMenu extends JPopupMenu
 		m_controller = controller;
 		m_graphComp = graphComp;
 
-		m_parentMenu = new JMenu ("Parents");
-		m_childMenu = new JMenu ("Children");
-		m_joinMenu = new JMenu ("Join branch");
+		m_parentMenu = new JMenu (Messages.get ("popup.parents"));
+		m_childMenu = new JMenu (Messages.get ("popup.children"));
+		m_joinMenu = new JMenu (Messages.get ("popup.joinBranch"));
 
 		add (new JMenuItem (m_rememberAction));
 		add (new JMenuItem (m_compareRememberAction));

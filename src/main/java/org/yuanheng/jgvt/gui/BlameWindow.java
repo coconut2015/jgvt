@@ -36,6 +36,7 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.Blame;
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.UiState;
 import org.yuanheng.jgvt.Debug;
 
@@ -84,7 +85,7 @@ class BlameWindow extends JFrame
 	public BlameWindow (Controller controller, String path, ObjectId commit)
 	{
 		m_controller = controller;
-		setTitle ("jgvt blame: " + path);
+		setTitle (Messages.get ("title.blame", path));
 		setDefaultCloseOperation (DISPOSE_ON_CLOSE);
 
 		JPanel contentPane = new JPanel (new BorderLayout ());
@@ -92,7 +93,7 @@ class BlameWindow extends JFrame
 		setContentPane (contentPane);
 
 		m_backButton.setIcon (Icons.getInstance ().BACK_SMALL);
-		m_backButton.setToolTipText ("Show the file shown before");
+		m_backButton.setToolTipText (Messages.get ("tip.blameBack"));
 		m_backButton.setEnabled (false);
 		m_backButton.addActionListener (e -> goBack ());
 		JPanel top = new JPanel (new BorderLayout (8, 0));
@@ -123,8 +124,8 @@ class BlameWindow extends JFrame
 		contentPane.add (new JScrollPane (m_pane), BorderLayout.CENTER);
 		contentPane.add (m_statusLabel, BorderLayout.SOUTH);
 
-		JCheckBox numbers = new JCheckBox ("Line numbers");
-		numbers.setToolTipText ("Show the line numbers");
+		JCheckBox numbers = new JCheckBox (Messages.get ("label.lineNumbers"));
+		numbers.setToolTipText (Messages.get ("tip.lineNumbers"));
 		boolean showNumbers = UiState.getBoolean (KEY_LINE_NUMBERS, false);
 		numbers.setSelected (showNumbers);
 		m_pane.setShowLineNumbers (showNumbers);
@@ -148,7 +149,7 @@ class BlameWindow extends JFrame
 		}
 		else
 		{
-			m_statusLabel.setText ("Commit " + CommitUtils.getName (commit.getId ()) + " is not in the graph.");
+			m_statusLabel.setText (Messages.get ("msg.notInGraph", CommitUtils.getName (commit.getId ())));
 		}
 	}
 
@@ -185,7 +186,7 @@ class BlameWindow extends JFrame
 		String name = CommitUtils.getName (commit);
 		m_titleLabel.setText (path + " @ " + name);
 		m_backButton.setEnabled (!m_history.isEmpty ());
-		m_statusLabel.setText ("Loading...");
+		m_statusLabel.setText (Messages.get ("msg.loadingShort"));
 
 		final int load = ++m_loadCount;
 		final Repository repo = m_controller.getGitRepo ().getRepo ();
@@ -227,7 +228,7 @@ class BlameWindow extends JFrame
 	{
 		Debug.printStackTrace (cause);
 		m_pane.setLines (Collections.<Blame.Line> emptyList ());
-		m_statusLabel.setText ("Cannot blame the file: " + cause);
+		m_statusLabel.setText (Messages.get ("msg.cannotBlame", cause));
 	}
 
 	private void showBlame (Blame blame, int row)

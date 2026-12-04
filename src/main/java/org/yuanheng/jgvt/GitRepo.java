@@ -595,7 +595,7 @@ public class GitRepo implements AutoCloseable
 	public static class CloneMonitor implements ProgressMonitor
 	{
 		private volatile boolean m_cancelled;
-		private volatile String m_task = "Cloning";
+		private volatile String m_task = Messages.get ("task.cloning");
 
 		/** Asks the clone to stop at its next check. */
 		public void cancel ()

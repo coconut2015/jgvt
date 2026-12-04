@@ -137,7 +137,7 @@ public class FileContent
 		if (id == null)
 		{
 			return new FileContent (path, changeType, oldId, newId, oldMode, newMode, oldSize, newSize,
-					false, null, "No content.");
+					false, null, Messages.get ("file.noContent"));
 		}
 		try
 		{
@@ -151,7 +151,7 @@ public class FileContent
 			if (size > MAX_TEXT_SIZE)
 			{
 				return new FileContent (path, changeType, oldId, newId, oldMode, newMode, oldSize, newSize,
-						false, null, "File is too large to show (" + size + " bytes).");
+						false, null, Messages.get ("file.tooLarge", size));
 			}
 			String text = new String (loader.getBytes (), StandardCharsets.UTF_8).replace ("\r\n", "\n");
 			return new FileContent (path, changeType, oldId, newId, oldMode, newMode, oldSize, newSize,
@@ -161,7 +161,7 @@ public class FileContent
 		{
 			// for example a submodule, whose id is a commit
 			return new FileContent (path, changeType, oldId, newId, oldMode, newMode, oldSize, newSize,
-					false, null, "The content of this file cannot be read.");
+					false, null, Messages.get ("file.unreadable"));
 		}
 	}
 

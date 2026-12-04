@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +18,8 @@ package org.yuanheng.jgvt.gui.changetree;
 import org.yuanheng.jgvt.gui.treetable.AbstractTreeTableModel;
 import org.yuanheng.jgvt.gui.treetable.TreeTableModel;
 
+import org.yuanheng.jgvt.Messages;
+
 /**
  * @author	Heng Yuan
  */
@@ -26,7 +28,7 @@ class ChangeTreeTableModel extends AbstractTreeTableModel
 	public final static int COL_ADDED = 1;
 	public final static int COL_DELETED = 2;
 
-	public static String[] COLUMN_NAMES = { "File", "Added", "Deleted" };
+	public static String[] COLUMN_NAMES = { Messages.get ("column.file"), Messages.get ("column.added"), Messages.get ("column.deleted") };
 
 	public ChangeTreeTableModel (ChangeTreeNode root)
 	{

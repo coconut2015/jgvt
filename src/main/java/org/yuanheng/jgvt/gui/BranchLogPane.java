@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,6 +29,7 @@ import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.relation.BranchLog;
 import org.yuanheng.jgvt.relation.RelationNode;
 
@@ -98,11 +99,11 @@ class BranchLogPane extends JPanel
 				.columns("right:pref, 4dlu, default:grow")
 				.rows("pref, $lg, pref, $lg, fill:min:grow");
 		builder.panel (this);
-		builder.add ("Filter:").xy (1, 1);
+		builder.add (Messages.get ("label.filter")).xy (1, 1);
 		m_input = new JTextField ();
 		m_input.getDocument ().addDocumentListener (m_inputListener);
 		builder.add (m_input).xy (3, 1);
-		builder.add ("Rows:").xy (1, 3);
+		builder.add (Messages.get ("label.rows")).xy (1, 3);
 		m_rowCountLabel = new JLabel ("0");
 		builder.add (m_rowCountLabel).xy (3, 3);
 		m_table = new JTable (new BranchLogModel (log));

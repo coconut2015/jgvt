@@ -16,7 +16,8 @@
 package org.yuanheng.jgvt.export;
 
 import java.io.IOException;
-import java.util.Locale;
+
+import org.yuanheng.jgvt.Messages;
 
 /**
  * The limit on the number of commits of a graph export, so that the file
@@ -42,9 +43,7 @@ final class ExportLimit
 	{
 		if (numNodes > maxNodes)
 		{
-			throw new IOException (String.format (Locale.ROOT,
-				"The graph has %,d commits.  The export is limited to %,d commits, so the file stays viewable.  "
-				+ "The limit can be changed in Preferences.", numNodes, maxNodes));
+			throw new IOException (Messages.get ("export.limit", numNodes, maxNodes));
 		}
 	}
 }

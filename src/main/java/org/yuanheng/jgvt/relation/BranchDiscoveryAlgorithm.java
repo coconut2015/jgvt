@@ -20,6 +20,7 @@ import java.util.*;
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Debug;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.relation.discovery.DiscoveryAlgorithm;
 import org.yuanheng.jgvt.relation.discovery.DiscoveryAlgorithmManager;
 import org.yuanheng.jgvt.relation.discovery.DiscoveryUtils;
@@ -60,7 +61,7 @@ public class BranchDiscoveryAlgorithm
 		if (tree.size () == 0)
 			return;
 
-		final String task = "Discovering branches";
+		final String task = Messages.get ("task.discovering");
 		listener.progress (task, 0, 0);
 
 		// See if we can trace from the main branch and collect branches.
@@ -326,7 +327,7 @@ public class BranchDiscoveryAlgorithm
 				Debug.println ("Stopping branch merging after " + maxIterations + " iterations.");
 				break;
 			}
-			listener.progress ("Merging branches, pass " + (iteration + 1), 0, 0);
+			listener.progress (Messages.get ("task.mergingPass", iteration + 1), 0, 0);
 			int nextIndex = 1 - index;
 			branchSets[nextIndex].clear ();
 			Debug.println ("index: " + index + ": " + branchSets[index].size ());
@@ -378,7 +379,7 @@ public class BranchDiscoveryAlgorithm
 				Debug.println ("Stopping branch merging after " + maxIterations + " iterations.");
 				break;
 			}
-			listener.progress ("Merging branches, pass " + (iteration + 1), 0, 0);
+			listener.progress (Messages.get ("task.mergingPass", iteration + 1), 0, 0);
 			int nextIndex = 1 - index;
 			branchSets[nextIndex].clear ();
 			Debug.println ("index: " + index + ": " + branchSets[index].size ());

@@ -22,6 +22,7 @@ import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.GitRepo;
+import org.yuanheng.jgvt.Messages;
 
 /**
  * @author	Heng Yuan
@@ -115,7 +116,7 @@ public class RelationTree
 		for (RevCommit commit : commits)
 		{
 			if ((++count & 0x3ff) == 0)
-				listener.progress ("Reading commits", count, 0);
+				listener.progress (Messages.get ("task.readingCommits"), count, 0);
 			RelationNode node = getNode (commit, gitRepo);
 
 			for (RevCommit parentCommit : commit.getParents ())

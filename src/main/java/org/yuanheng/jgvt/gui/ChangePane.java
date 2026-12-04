@@ -56,6 +56,7 @@ import org.yuanheng.jgvt.ChangeInfo;
 import org.yuanheng.jgvt.CommitUtils;
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.FileContent;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.SyntaxHighlighter;
 import org.yuanheng.jgvt.UiState;
 import org.yuanheng.jgvt.gui.changetree.ChangeTree;
@@ -110,8 +111,8 @@ class ChangePane extends JPanel
 	/** the node whose view is shown. */
 	private ChangeTreeNode m_shownNode;
 	private final JPopupMenu m_popup = new JPopupMenu ();
-	private final JMenuItem m_blameItem = new JMenuItem ("Blame");
-	private final JMenuItem m_historyItem = new JMenuItem ("Show file history");
+	private final JMenuItem m_blameItem = new JMenuItem (Messages.get ("menu.blame"));
+	private final JMenuItem m_historyItem = new JMenuItem (Messages.get ("menu.fileHistory"));
 	/** the file that the popup menu is for, or null. */
 	private String m_blamePath;
 
@@ -215,10 +216,10 @@ class ChangePane extends JPanel
 	 */
 	private JPanel createViewBar ()
 	{
-		JRadioButton patchButton = new JRadioButton ("Patch", true);
-		patchButton.setToolTipText ("Show the changed files and their patch");
-		JRadioButton treeButton = new JRadioButton ("Tree");
-		treeButton.setToolTipText ("Show every file of the commit and its content");
+		JRadioButton patchButton = new JRadioButton (Messages.get ("label.patch"), true);
+		patchButton.setToolTipText (Messages.get ("tip.patch"));
+		JRadioButton treeButton = new JRadioButton (Messages.get ("label.tree"));
+		treeButton.setToolTipText (Messages.get ("tip.tree"));
 		ButtonGroup group = new ButtonGroup ();
 		group.add (patchButton);
 		group.add (treeButton);
@@ -236,7 +237,7 @@ class ChangePane extends JPanel
 		}
 
 		JPanel bar = new JPanel (new FlowLayout (FlowLayout.LEFT, 4, 2));
-		bar.add (new JLabel ("View:"));
+		bar.add (new JLabel (Messages.get ("label.view")));
 		bar.add (patchButton);
 		bar.add (treeButton);
 		return bar;
@@ -307,7 +308,7 @@ class ChangePane extends JPanel
 		}
 		else
 		{
-			showText (node.toString (), "Select a file to show its content.", null);
+			showText (node.toString (), Messages.get ("msg.selectFile"), null);
 		}
 	}
 
@@ -492,8 +493,8 @@ class ChangePane extends JPanel
 		m_textPane.setFont (new Font (Font.MONOSPACED, Font.PLAIN, m_textPane.getFont ().getSize ()));
 		m_lineNumbers = new LineNumbers (m_textPane);
 		m_textScroll = new JScrollPane (m_textPane);
-		JCheckBox numbers = new JCheckBox ("Line numbers");
-		numbers.setToolTipText ("Show the line numbers of the file");
+		JCheckBox numbers = new JCheckBox (Messages.get ("label.lineNumbers"));
+		numbers.setToolTipText (Messages.get ("tip.lineNumbersFile"));
 		boolean showNumbers = UiState.getBoolean (KEY_TREE_LINE_NUMBERS, false);
 		numbers.setSelected (showNumbers);
 		showLineNumbers (showNumbers);

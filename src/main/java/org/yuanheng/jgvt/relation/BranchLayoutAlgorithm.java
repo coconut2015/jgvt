@@ -25,6 +25,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 
 /**
  * Assigns a row (y) and a column (x) to every node.  Each branch is drawn in
@@ -94,7 +95,7 @@ public class BranchLayoutAlgorithm
 		}
 		RelationBranch mainBranch = tree.getStartNode ().getRelationBranch ();
 
-		listener.progress ("Laying out branches", 0, 0);
+		listener.progress (Messages.get ("task.laying"), 0, 0);
 		if (orderedRows)
 		{
 			assignOrderedRows (tree);
@@ -273,7 +274,7 @@ public class BranchLayoutAlgorithm
 	 */
 	private static void assignColumns (RelationBranch mainBranch, List<RelationBranch> branches, ProgressListener listener)
 	{
-		final String task = "Laying out branches";
+		final String task = Messages.get ("task.laying");
 		HashMap<RelationBranch, Integer> columns = new HashMap<RelationBranch, Integer> ();
 		// the last row taken in each column.  Since branches are processed
 		// by their first row, a column is free for a branch if its last

@@ -30,6 +30,8 @@ import org.yuanheng.jgvt.gui.graph.IntList;
 import org.yuanheng.jgvt.relation.RelationNode;
 import org.yuanheng.jgvt.relation.RelationTree;
 
+import org.yuanheng.jgvt.Messages;
+
 /**
  * Exports the part of the graph that is on screen, at the current zoom.  The
  * SVG export is subject to the graph limit, counted over the commits on screen.
@@ -107,7 +109,7 @@ public final class ScreenExport
 		BufferedImage image = component.createVisibleImage ();
 		if (!ImageIO.write (image, "png", file))
 		{
-			throw new IOException ("No PNG writer is available.");
+			throw new IOException (Messages.get ("msg.noPng"));
 		}
 	}
 }

@@ -19,6 +19,7 @@ import java.io.File;
 
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 
 /**
  * @author	Heng Yuan
@@ -27,7 +28,7 @@ public class SvgFileFilter extends ExportFileFilter
 {
 	public SvgFileFilter ()
 	{
-		super (".svg", "Scalable Vector Graphics");
+		super (".svg", Messages.get ("filter.svgName"));
 	}
 
 	@Override

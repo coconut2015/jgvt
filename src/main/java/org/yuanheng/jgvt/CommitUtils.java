@@ -92,14 +92,14 @@ public class CommitUtils
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append ("Author: " + getPersonHtml (authorIdent));
+			builder.append (Messages.get ("column.author") + ": " + getPersonHtml (authorIdent));
 		}
 		if ((flag & TOOLTIP_AUTHOR_TS) != 0)
 		{
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append ("Time: " + authorIdent.getWhen());
+			builder.append (Messages.get ("column.time") + ": " + authorIdent.getWhen());
 		}
 
 		PersonIdent committerIdent = commit.getCommitterIdent ();
@@ -108,14 +108,14 @@ public class CommitUtils
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append ("Committer: " + getPersonHtml (committerIdent));
+			builder.append (Messages.get ("column.committer") + ": " + getPersonHtml (committerIdent));
 		}
 		if ((flag & TOOLTIP_COMMITTER_TS) != 0)
 		{
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append ("Time: " + committerIdent.getWhen());
+			builder.append (Messages.get ("column.time") + ": " + committerIdent.getWhen());
 		}
 
 		if ((flag & TOOLTIP_MESSAGE) != 0)
@@ -296,7 +296,7 @@ public class CommitUtils
 		catch (UnsupportedEncodingException e)
 		{
 		}
-		return "<a class=\"launch\" href=\"http://" + HOST_DIFFTOOL + "/" + path + "\">Launch DiffTool</a>";
+		return "<a class=\"launch\" href=\"http://" + HOST_DIFFTOOL + "/" + path + "\">" + Messages.get ("info.launchDiffTool") + "</a>";
 	}
 
 	public static String getComment (RelationNode node)
@@ -317,40 +317,40 @@ public class CommitUtils
 		if (node.getBranches ().length > 0)
 		{
 			builder.append ("<tr>");
-			builder.append (getHeader ("Branches"));
+			builder.append (getHeader (Messages.get ("info.branches")));
 			builder.append (getValue (getRefNames (node.getBranches ())));
 			builder.append ("</tr>");
 		}
 		if (node.getTags ().length > 0)
 		{
 			builder.append ("<tr>");
-			builder.append (getHeader ("Tags"));
+			builder.append (getHeader (Messages.get ("info.tags")));
 			builder.append (getValue (getRefNames (node.getTags ())));
 			builder.append ("</tr>");
 		}
 
 		PersonIdent authorIdent = commit.getAuthorIdent();
 		builder.append ("<tr>");
-		builder.append (getHeader ("Author"));
+		builder.append (getHeader (Messages.get ("column.author")));
 		builder.append (getValue (getPersonHtml (authorIdent)));
 		builder.append ("</tr>");
 		builder.append ("<tr>");
-		builder.append (getHeader ("Time"));
+		builder.append (getHeader (Messages.get ("column.time")));
 		builder.append (getValue (authorIdent.getWhen().toString ()));
 		builder.append ("</tr>");
 
 		PersonIdent committerIdent = commit.getCommitterIdent ();
 		builder.append ("<tr>");
-		builder.append (getHeader ("Committer"));
+		builder.append (getHeader (Messages.get ("column.committer")));
 		builder.append (getValue (getPersonHtml (committerIdent)));
 		builder.append ("</tr>");
 		builder.append ("<tr>");
-		builder.append (getHeader ("Time"));
+		builder.append (getHeader (Messages.get ("column.time")));
 		builder.append (getValue (committerIdent.getWhen().toString ()));
 		builder.append ("</tr>");
 
 		builder.append ("<tr>");
-		builder.append (getHeader ("Parents"));
+		builder.append (getHeader (Messages.get ("info.parents")));
 		first = true;
 		subBuilder = new StringBuilder ();
 		for (RevCommit c : node.getCommit ().getParents ())
@@ -365,7 +365,7 @@ public class CommitUtils
 		builder.append ("</tr>");
 
 		builder.append ("<tr>");
-		builder.append (getHeader ("Children"));
+		builder.append (getHeader (Messages.get ("info.children")));
 		first = true;
 		subBuilder = new StringBuilder ();
 		for (RelationNode n : node.getChildren ())
@@ -380,7 +380,7 @@ public class CommitUtils
 		builder.append ("</tr>");
 
 		builder.append ("<tr>");
-		builder.append (getHeader ("Message"));
+		builder.append (getHeader (Messages.get ("column.message")));
 		builder.append (getValue (escapeHtmlLines (commit.getFullMessage ())));
 		builder.append ("</tr>");
 /*
@@ -399,11 +399,11 @@ public class CommitUtils
 		builder.append ("<head>").append (getCss ());
 		builder.append ("<body><table class=\"info\">");
 		builder.append ("<tr>");
-		builder.append (getHeader ("Commit 1 SHA-1"));
+		builder.append (getHeader (Messages.get ("info.commit1")));
 		builder.append (getValue (getCommitLink (n1.getCommit ())));
 		builder.append ("</tr>");
 		builder.append ("<tr>");
-		builder.append (getHeader ("Commit 2 SHA-1"));
+		builder.append (getHeader (Messages.get ("info.commit2")));
 		builder.append (getValue (getCommitLink (n2.getCommit ())));
 		builder.append ("</tr>");
 /*
@@ -473,7 +473,7 @@ public class CommitUtils
 
 	private static String getSizeText (long size)
 	{
-		return size < 0 ? "none" : size + " bytes";
+		return size < 0 ? Messages.get ("info.none") : size + Messages.get ("info.bytes");
 	}
 
 	private static String getModeText (int mode)
@@ -505,20 +505,20 @@ public class CommitUtils
 		ChangeType type = content.getChangeType ();
 		if (type != null)
 		{
-			appendRow (builder, "Change", type.toString ());
+			appendRow (builder, Messages.get ("info.change"), type.toString ());
 		}
-		appendRow (builder, "File", escapeHtml (content.getPath ()));
+		appendRow (builder, Messages.get ("column.file"), escapeHtml (content.getPath ()));
 		if (type == null)
 		{
-			appendRow (builder, "Size", getSizeText (content.getNewSize ()));
+			appendRow (builder, Messages.get ("info.size"), getSizeText (content.getNewSize ()));
 		}
 		else
 		{
-			appendRow (builder, "Size before", getSizeText (content.getOldSize ()));
-			appendRow (builder, "Size after", getSizeText (content.getNewSize ()));
+			appendRow (builder, Messages.get ("info.sizeBefore"), getSizeText (content.getOldSize ()));
+			appendRow (builder, Messages.get ("info.sizeAfter"), getSizeText (content.getNewSize ()));
 			if (content.getOldSize () >= 0 && content.getNewSize () >= 0)
 			{
-				appendRow (builder, "Size change", String.format ("%+d bytes", content.getNewSize () - content.getOldSize ()));
+				appendRow (builder, Messages.get ("info.sizeChange"), String.format ("%+d bytes", content.getNewSize () - content.getOldSize ()));
 			}
 		}
 		if (content.getNewMode () >= 0 && content.getOldMode () != content.getNewMode ())
@@ -528,15 +528,15 @@ public class CommitUtils
 			{
 				mode = getModeText (content.getOldMode ()) + " -> " + mode;
 			}
-			appendRow (builder, "Mode", mode);
+			appendRow (builder, Messages.get ("info.mode"), mode);
 		}
 		if (content.getOldId () != null)
 		{
-			appendRow (builder, type == null ? "Blob" : "Blob before", getName (content.getOldId ()));
+			appendRow (builder, type == null ? "Blob" : Messages.get ("info.blobBefore"), getName (content.getOldId ()));
 		}
 		if (content.getNewId () != null && content.getNewId () != content.getOldId ())
 		{
-			appendRow (builder, type == null ? "Blob" : "Blob after", getName (content.getNewId ()));
+			appendRow (builder, type == null ? "Blob" : Messages.get ("info.blobAfter"), getName (content.getNewId ()));
 		}
 		builder.append ("</table></body></html>");
 		return builder.toString ();

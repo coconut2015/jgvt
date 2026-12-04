@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +24,7 @@ import javax.swing.*;
 
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Messages;
 import org.yuanheng.jgvt.relation.RelationEditEntry;
 import org.yuanheng.jgvt.relation.RelationEditList;
 
@@ -71,7 +72,7 @@ class EditListPane extends JPanel
 		builder.add (new JScrollPane (m_table)).xyw (1, 1, 3);
 		m_table.addMouseListener (m_doubleClickListener);
 
-		builder.add ("Rows:").xy (1, 3);
+		builder.add (Messages.get ("label.rows")).xy (1, 3);
 		m_rowCountLabel = new JLabel ("0");
 		builder.add (m_rowCountLabel).xy (3, 3);
 

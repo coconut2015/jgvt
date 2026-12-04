@@ -26,6 +26,7 @@ import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Messages;
 
 import com.jgoodies.forms.builder.ButtonBarBuilder;
 import com.jgoodies.forms.factories.Paddings;
@@ -44,7 +45,7 @@ class AboutDialog extends JDialog
 	/** The pages shown before the current one. */
 	private final ArrayDeque<URL> m_history = new ArrayDeque<URL> ();
 
-	private final Action m_backAction = new AbstractAction ("Back")
+	private final Action m_backAction = new AbstractAction (Messages.get ("action.back"))
 	{
 		private static final long serialVersionUID = -2459062394711357021L;
 
@@ -57,7 +58,7 @@ class AboutDialog extends JDialog
 		}
 	};
 
-	private final Action m_okAction = new AbstractAction ("OK")
+	private final Action m_okAction = new AbstractAction (Messages.get ("action.ok"))
 	{
 		private static final long serialVersionUID = 7743178620912963719L;
 
@@ -93,7 +94,7 @@ class AboutDialog extends JDialog
 	{
 		super (parent);
 
-		setTitle ("About");
+		setTitle (Messages.get ("title.about"));
 		setModal (true);
 		setDefaultCloseOperation (JDialog.DISPOSE_ON_CLOSE);
 
