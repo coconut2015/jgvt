@@ -287,6 +287,29 @@ public class GitRepo implements AutoCloseable
 	}
 
 	/**
+	 * Gets the commits whose ids are in the set and that pass the filter.  A
+	 * parent that is not in the set is not part of the result, so a tree built
+	 * from it is a sub-graph.
+	 *
+	 * @param	ids
+	 *			the ids of the commits to select.
+	 * @param	filter
+	 *			select the commits, or null for all.
+	 */
+	public List<RevCommit> getCommitLogsIn (Set<ObjectId> ids, CommitFilter filter) throws GitAPIException, IOException
+	{
+		List<RevCommit> selected = new ArrayList<RevCommit> ();
+		for (RevCommit commit : getCommitLogs (null, null))
+		{
+			if (ids.contains (commit.getId ()) && (filter == null || filter.isEmpty () || filter.test (commit)))
+			{
+				selected.add (commit);
+			}
+		}
+		return selected;
+	}
+
+	/**
 	 * Gets the commits of all the history refs that touch the file and pass
 	 * the filter.
 	 *

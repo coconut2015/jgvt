@@ -257,6 +257,24 @@ public class GUI
 		}
 	};
 
+	private final JLabel m_basedOnLabel = new JLabel (" ");
+	private final JPanel m_basedOnBar = new JPanel (new FlowLayout (FlowLayout.LEFT, 8, 4));
+
+	private Action m_showAllCommitsAction = new AbstractAction ("Exit filter mode")
+	{
+		private static final long serialVersionUID = -2259480343817446137L;
+
+		{
+			setEnabled (false);
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			m_controller.showAllCommits ();
+		}
+	};
+
 	private Action m_refreshAction = new AbstractAction ("Refresh")
 	{
 		private static final long serialVersionUID = 3415698093054735622L;
@@ -735,9 +753,16 @@ public class GUI
 		m_fileBar.add (m_fileBarLabel);
 		m_fileBar.add (new JButton (m_cancelFileAction));
 		m_fileBar.setVisible (false);
+		m_basedOnBar.add (m_basedOnLabel);
+		m_basedOnBar.add (new JButton (m_showAllCommitsAction));
+		m_basedOnBar.setVisible (false);
+		JPanel bars = new JPanel ();
+		bars.setLayout (new BoxLayout (bars, BoxLayout.Y_AXIS));
+		bars.add (m_fileBar);
+		bars.add (m_basedOnBar);
 		JPanel north = new JPanel (new BorderLayout ());
 		north.add (m_toolBar, BorderLayout.NORTH);
-		north.add (m_fileBar, BorderLayout.SOUTH);
+		north.add (bars, BorderLayout.SOUTH);
 		contentPane.add (north, BorderLayout.NORTH);
 
 		m_statusBar = new StatusBar ();
@@ -1111,6 +1136,7 @@ public class GUI
 		menu.add (new JMenuItem (m_editListAction));
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_cancelFileAction));
+		menu.add (new JMenuItem (m_showAllCommitsAction));
 		m_menuBar.add (menu);
 
 		menu = new JMenu ("Search");
@@ -1310,6 +1336,20 @@ public class GUI
 		m_fileBar.setVisible (shown);
 		m_statusBar.setFile (file);
 		m_frame.setTitle (computeTitle ());
+	}
+
+	/**
+	 * Shows the bar for the commits based on a base commit.
+	 *
+	 * @param	name
+	 *			the name of the base commit, or null when all commits are shown.
+	 */
+	public void setFilterMode (String description)
+	{
+		boolean shown = description != null;
+		m_showAllCommitsAction.setEnabled (shown);
+		m_basedOnLabel.setText (shown ? "Filter mode: showing only " + description + ".  Links to commits outside this view are not drawn." : " ");
+		m_basedOnBar.setVisible (shown);
 	}
 
 	/** clears the search dialog after a repository is opened, which clears the filter. */

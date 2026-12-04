@@ -81,6 +81,8 @@ public class Controller
 	private GitRepo m_gitRepo;
 	/** the commit filter of this session, or null.  It is not saved. */
 	private CommitFilter m_filter;
+	/** the ids of the commits shown in filter mode, or null for all commits. */
+	private Set<ObjectId> m_visible;
 	private File m_dir;
 	private File m_file;
 	private RelationTree m_tree;
@@ -162,9 +164,11 @@ public class Controller
 		final GitRepo oldRepo = m_gitRepo;
 		m_gitRepo = gitRepo;
 		m_filter = null;
+		m_visible = null;
 		if (m_gui != null)
 		{
 			m_gui.setFiltered (false);
+			m_gui.setFilterMode (null);
 		}
 		m_dir = gitRepo == null ? null : gitRepo.getRoot ();
 		if (gitRepo != null)
@@ -397,6 +401,7 @@ public class Controller
 		// take snapshots of the state used by the loading thread
 		final GitRepo gitRepo = m_gitRepo;
 		final CommitFilter filter = m_filter;
+		final Set<ObjectId> visible = m_visible;
 		final List<String> importantBranchNames = new ArrayList<String> (m_importantBranchNames);
 		final RelationEditList editList = (RelationEditList) Main.editList.clone ();
 
@@ -414,7 +419,8 @@ public class Controller
 				gitRepo.clearRefCaches ();
 				BranchLog log = new BranchLog ();
 				RelationTreeFactory treeFactory = new RelationTreeFactory (gitRepo, importantBranchNames);
-				RelationTree tree = treeFactory.generateTree (gitRepo.getCommitLogs (null, filter), editList, log, m_loadProgress);
+				Iterable<RevCommit> commits = visible == null ? gitRepo.getCommitLogs (null, filter) : gitRepo.getCommitLogsIn (visible, filter);
+				RelationTree tree = treeFactory.generateTree (commits, editList, log, m_loadProgress);
 				m_loadProgress.progress ("Building graph", 0, 0);
 				Consumer<GVTGraph> graph = GVTGraphFactory.prepareGraphModel (tree);
 				SwingUtilities.invokeLater (() -> loadFinished (gitRepo, tree, log, graph, first));
@@ -524,6 +530,73 @@ public class Controller
 			m_gui.setFiltered (filter != null && !filter.isEmpty ());
 		}
 		startLoad (false);
+	}
+
+	/**
+	 * Narrows the graph to the node and its children (every commit after it),
+	 * or to the node and its parents (every commit before it), within the commits
+	 * shown now.  Links to commits outside the new view are not drawn.  Applying
+	 * it again narrows the view further.
+	 *
+	 * @param	node
+	 *			the node to keep, from the graph shown now.
+	 * @param	children
+	 *			true to keep the children, false to keep the parents.
+	 */
+	public void showOnly (RelationNode node, boolean children)
+	{
+		if (m_gitRepo == null || m_tree == null || node == null)
+			return;
+		Set<ObjectId> ids = new HashSet<ObjectId> ();
+		for (RelationNode n : reachable (node, children))
+		{
+			ids.add (n.getCommit ().getId ());
+		}
+		m_visible = ids;
+		if (m_gui != null)
+		{
+			m_gui.setFilterMode ((children ? "the descendants of " : "the ancestors of ") + CommitUtils.getName (node));
+		}
+		startLoad (false);
+	}
+
+	/**
+	 * Shows the whole graph again, after {@link #showOnly (RelationNode, boolean)}.
+	 */
+	public void showAllCommits ()
+	{
+		if (m_visible == null)
+			return;
+		m_visible = null;
+		if (m_gui != null)
+		{
+			m_gui.setFilterMode (null);
+		}
+		startLoad (false);
+	}
+
+	/**
+	 * @return	the node and the nodes reached from it: its children (all of
+	 *			them, at any depth) or its parents.
+	 */
+	static List<RelationNode> reachable (RelationNode start, boolean children)
+	{
+		Set<RelationNode> seen = Collections.newSetFromMap (new IdentityHashMap<RelationNode, Boolean> ());
+		List<RelationNode> result = new ArrayList<RelationNode> ();
+		Deque<RelationNode> queue = new ArrayDeque<RelationNode> ();
+		seen.add (start);
+		queue.add (start);
+		while (!queue.isEmpty ())
+		{
+			RelationNode node = queue.poll ();
+			result.add (node);
+			for (RelationNode next : children ? node.getChildren () : node.getParents ())
+			{
+				if (seen.add (next))
+					queue.add (next);
+			}
+		}
+		return result;
 	}
 
 	/**

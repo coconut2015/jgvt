@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -62,6 +62,36 @@ class GVTPopupMenu extends JPopupMenu
 		}
 	};
 
+	private Action m_onlyAncestorsAction = new AbstractAction ("Show only ancestors")
+	{
+		private static final long serialVersionUID = 5170235926584341176L;
+
+		{
+			putValue (Action.SHORT_DESCRIPTION, "Show this commit and all of its ancestors");
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			m_controller.showOnly (m_node, false);
+		}
+	};
+
+	private Action m_onlyDescendantsAction = new AbstractAction ("Show only descendants")
+	{
+		private static final long serialVersionUID = -3146285524110475923L;
+
+		{
+			putValue (Action.SHORT_DESCRIPTION, "Show this commit and all of its descendants");
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			m_controller.showOnly (m_node, true);
+		}
+	};
+
 	private ActionListener m_centerNodeListener = new ActionListener ()
 	{
 		@Override
@@ -95,6 +125,8 @@ class GVTPopupMenu extends JPopupMenu
 
 		add (new JMenuItem (m_rememberAction));
 		add (new JMenuItem (m_compareRememberAction));
+		add (new JMenuItem (m_onlyAncestorsAction));
+		add (new JMenuItem (m_onlyDescendantsAction));
 		addSeparator ();
 		add (m_parentMenu);
 		add (m_childMenu);
