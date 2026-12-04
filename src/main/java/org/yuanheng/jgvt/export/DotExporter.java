@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,9 +19,10 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 import org.yuanheng.jgvt.relation.RelationBranch;
 import org.yuanheng.jgvt.relation.RelationNode;
@@ -33,10 +34,18 @@ import org.yuanheng.jgvt.relation.RelationTree;
 public class DotExporter
 {
 	private final DotOptions m_options;
+	/** the most commits the file may have. */
+	private final int m_maxNodes;
 
-	public DotExporter (DotOptions options)
+	/**
+	 * @param	maxNodes
+	 *			the most commits the file may have.  {@link #save} refuses a
+	 *			larger graph.
+	 */
+	public DotExporter (DotOptions options, int maxNodes)
 	{
 		m_options = options;
+		m_maxNodes = maxNodes;
 	}
 
 	private String getName (RelationNode node)
@@ -44,12 +53,44 @@ public class DotExporter
 		return "Node" + node.getCommit ().abbreviate (m_options.abbrevLength).name ();
 	}
 
+	/** writes a chain of commits, such as "A -> B -> C", on one line.  An empty run writes nothing. */
+	private void writeChain (PrintWriter pw, List<RelationNode> run)
+	{
+		if (run.isEmpty ())
+			return;
+		StringBuilder sb = new StringBuilder ("    ");
+		for (int i = 0; i < run.size (); ++i)
+		{
+			if (i > 0)
+				sb.append (" -> ");
+			sb.append (getName (run.get (i)));
+		}
+		pw.println (sb);
+	}
+
 	public void save (File file, String graphName, RelationTree tree) throws IOException
 	{
+		save (file, graphName, tree, null);
+	}
+
+	/**
+	 * @param	included
+	 *			the commits to write, or null for all of them.  Edges to commits
+	 *			that are not in the set are left out.
+	 */
+	public void save (File file, String graphName, RelationTree tree, Set<RelationNode> included) throws IOException
+	{
+		List<RelationNode> nodes = new ArrayList<RelationNode> ();
+		for (RelationNode node : tree.getNodes ())
+		{
+			if (included == null || included.contains (node))
+				nodes.add (node);
+		}
+		// checked before the file is opened, so that a refused export leaves no file
+		ExportLimit.check (nodes.size (), m_maxNodes);
+
 		PrintWriter pw = new PrintWriter (new FileWriter (file));
 		pw.println ("digraph " + graphName + " {");
-
-		Collection<RelationNode> nodes = tree.getNodes ();
 
 		IdentityHashMap<RelationBranch, Object> branchSet = new IdentityHashMap<RelationBranch, Object> ();
 		for (RelationNode node : nodes)
@@ -67,21 +108,22 @@ public class DotExporter
 			{
 				pw.println ("  subgraph branch_" + branch.hashCode () + " {");
 			}
-			boolean first = true;
-			pw.print ("    ");
+			// a run of consecutive commits is one chain, so that no edge is
+			// drawn across a commit that is left out
+			List<RelationNode> run = new ArrayList<RelationNode> ();
 			for (RelationNode n : list)
 			{
-				if (first)
+				if (included != null && !included.contains (n))
 				{
-					first = false;
+					writeChain (pw, run);
+					run.clear ();
 				}
 				else
 				{
-					pw.print (" -> ");
+					run.add (n);
 				}
-				pw.print (getName (n));
 			}
-			pw.println ();
+			writeChain (pw, run);
 			pw.println ("  }");
 		}
 
@@ -90,6 +132,8 @@ public class DotExporter
 			RelationBranch branch = node.getRelationBranch ();
 			for (RelationNode parent : node.getParents ())
 			{
+				if (included != null && !included.contains (parent))
+					continue;
 				RelationBranch parentBranch = parent.getRelationBranch ();
 				if (branch == parentBranch)
 					continue;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +18,7 @@ package org.yuanheng.jgvt.export;
 import java.io.File;
 
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Main;
 
 /**
  * @author	Heng Yuan
@@ -32,7 +33,7 @@ public class SvgFileFilter extends ExportFileFilter
 	@Override
 	public void save (Controller controller, File file) throws Exception
 	{
-		new SvgExporter (controller.getGraph ()).save (file);
+		new SvgExporter (controller.getGraph (), Main.pref.getExportNodes ()).save (file);
 	}
 
 	@Override

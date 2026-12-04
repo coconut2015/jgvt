@@ -45,6 +45,7 @@ public class Preference
 	private final static String KEY_AUTO_FETCH = "autoFetch";
 	private final static String KEY_ORDERED_ROWS = "orderedRows";
 	private final static String KEY_THEME = "theme";
+	private final static String KEY_EXPORT_NODES = "exportNodes";
 
 	private static boolean getBoolean (Properties properties, String key, boolean defaultValue)
 	{
@@ -118,6 +119,7 @@ public class Preference
 	private boolean m_autoFetch = Defaults.AUTO_FETCH;
 	private boolean m_orderedRows = Defaults.ORDERED_ROWS;
 	private String m_theme = Defaults.THEME;
+	private int m_exportNodes = Defaults.EXPORT_NODES;
 
 	private Preference (GitRepo gitRepo)
 	{
@@ -199,6 +201,7 @@ public class Preference
 		m_autoFetch = getBoolean (m_settings, KEY_AUTO_FETCH, Defaults.AUTO_FETCH);
 		m_orderedRows = getBoolean (m_settings, KEY_ORDERED_ROWS, Defaults.ORDERED_ROWS);
 		m_theme = m_settings.getProperty (KEY_THEME, Defaults.THEME).trim ();
+		m_exportNodes = getInt (m_settings, KEY_EXPORT_NODES, Defaults.MIN_EXPORT_NODES, Defaults.MAX_EXPORT_NODES, Defaults.EXPORT_NODES);
 	}
 
 	public boolean save (SaveType saveType)
@@ -284,6 +287,7 @@ public class Preference
 		m_settings.setProperty (KEY_AUTO_FETCH, "" + m_autoFetch);
 		m_settings.setProperty (KEY_ORDERED_ROWS, "" + m_orderedRows);
 		m_settings.setProperty (KEY_THEME, m_theme);
+		m_settings.setProperty (KEY_EXPORT_NODES, "" + m_exportNodes);
 	}
 
 	public String getExportDirectory ()
@@ -412,6 +416,21 @@ public class Preference
 	{
 		boolean changed = !m_theme.equals (theme);
 		m_theme = theme;
+		return changed;
+	}
+
+	/**
+	 * @return	the most commits a graph export (SVG or DOT) may have.
+	 */
+	public int getExportNodes ()
+	{
+		return m_exportNodes;
+	}
+
+	public boolean setExportNodes (int exportNodes)
+	{
+		boolean changed = (m_exportNodes != exportNodes);
+		m_exportNodes = exportNodes;
 		return changed;
 	}
 }

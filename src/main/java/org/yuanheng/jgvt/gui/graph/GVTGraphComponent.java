@@ -16,10 +16,12 @@
 package org.yuanheng.jgvt.gui.graph;
 
 import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.*;
 import java.awt.geom.Rectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
 import javax.swing.JComponent;
@@ -125,6 +127,38 @@ public class GVTGraphComponent extends JScrollPane
 	public GVTGraph getGraph ()
 	{
 		return m_graph;
+	}
+
+	/**
+	 * @return	the part of the graph on screen, in graph coordinates.
+	 */
+	public Rectangle2D getVisibleRegion ()
+	{
+		Rectangle view = getViewport ().getViewRect ();
+		double scale = m_canvas.getScale ();
+		return new Rectangle2D.Double (view.x / scale, view.y / scale, view.width / scale, view.height / scale);
+	}
+
+	/**
+	 * @return	an image of the part of the graph on screen, painted the way it is
+	 *			shown, at the current zoom.
+	 */
+	public BufferedImage createVisibleImage ()
+	{
+		Rectangle view = getViewport ().getViewRect ();
+		BufferedImage image = new BufferedImage (Math.max (1, view.width), Math.max (1, view.height), BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = image.createGraphics ();
+		try
+		{
+			g.translate (-view.x, -view.y);
+			g.setClip (view);
+			m_canvas.paint (g);
+		}
+		finally
+		{
+			g.dispose ();
+		}
+		return image;
 	}
 
 	/**

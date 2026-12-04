@@ -58,6 +58,7 @@ class PreferenceDialog extends JDialog
 	private JCheckBox m_leftOnlyInput;
 	private JCheckBox m_autoFetchInput;
 	private JCheckBox m_orderedRowsInput;
+	private JSpinner m_exportNodesInput;
 	private JComboBox<Theme.Choice> m_themeInput;
 	private boolean m_themeChanged;
 	private JComboBox<String> m_paletteInput;
@@ -83,6 +84,7 @@ class PreferenceDialog extends JDialog
 			m_leftOnlyInput.setSelected (Defaults.LEFT_ONLY);
 			m_autoFetchInput.setSelected (Defaults.AUTO_FETCH);
 			m_orderedRowsInput.setSelected (Defaults.ORDERED_ROWS);
+			m_exportNodesInput.setValue (Defaults.EXPORT_NODES);
 			m_themeInput.setSelectedItem (Theme.Choice.find (Defaults.THEME));
 			for (String theme : PALETTE_THEMES)
 			{
@@ -152,7 +154,7 @@ class PreferenceDialog extends JDialog
 
 		FormBuilder builder = FormBuilder.create ()
 				.columns("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
-				.rows(rows (25));
+				.rows(rows (27));
 
 		{
 			builder.add ("SHA1 Abbreviation Length:").xy (1, 1);
@@ -244,9 +246,17 @@ class PreferenceDialog extends JDialog
 		}
 
 		{
-			builder.add ("Save to:").xy (1, 25);
+			builder.add ("Graph export limit (commits):").xy (1, 25);
+			SpinnerNumberModel model = new SpinnerNumberModel (Defaults.EXPORT_NODES, Defaults.MIN_EXPORT_NODES, Defaults.MAX_EXPORT_NODES, 1000);
+			m_exportNodesInput = new JSpinner (model);
+			m_exportNodesInput.setToolTipText ("An SVG or DOT export of a larger graph is refused.");
+			builder.add (m_exportNodesInput).xy (3, 25);
+		}
+
+		{
+			builder.add ("Save to:").xy (1, 27);
 			m_saveToInput = new JComboBox<String> (SAVE_STRINGS);
-			builder.add (m_saveToInput).xy (3, 25);
+			builder.add (m_saveToInput).xy (3, 27);
 		}
 
 		contentPane.add (builder.getPanel (), BorderLayout.CENTER);
@@ -296,6 +306,7 @@ class PreferenceDialog extends JDialog
 		m_leftOnlyInput.setSelected (Main.pref.getLeftOnly ());
 		m_autoFetchInput.setSelected (Main.pref.getAutoFetch ());
 		m_orderedRowsInput.setSelected (Main.pref.getOrderedRows ());
+		m_exportNodesInput.setValue (Main.pref.getExportNodes ());
 		m_themeInput.setSelectedItem (Theme.Choice.find (Main.pref.getTheme ()));
 	}
 
@@ -424,6 +435,8 @@ class PreferenceDialog extends JDialog
 		changed |= Main.pref.setStartY (((Number)m_startYInput.getValue ()).doubleValue ());
 		changed |= Main.pref.setLeftOnly (m_leftOnlyInput.isSelected ());
 		changed |= Main.pref.setOrderedRows (m_orderedRowsInput.isSelected ());
+		// only limits the SVG export, so it does not count as a change
+		Main.pref.setExportNodes (((Number)m_exportNodesInput.getValue ()).intValue ());
 		// the theme does not change the graph layout; it is applied separately
 		m_themeChanged = Main.pref.setTheme (((Theme.Choice) m_themeInput.getSelectedItem ()).getName ());
 		// does not change the graph, so it does not count as a change

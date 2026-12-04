@@ -92,6 +92,14 @@ public class Defaults
 	public final static boolean ORDERED_ROWS = true;
 
 	/**
+	 * The most commits a graph export (SVG or DOT) may have.  A larger graph is
+	 * refused, so that the file stays viewable.
+	 */
+	public final static int EXPORT_NODES = 5000;
+	public final static int MAX_EXPORT_NODES = 1000000;
+	public final static int MIN_EXPORT_NODES = 1;
+
+	/**
 	 * The look and feel theme (see org.yuanheng.jgvt.gui.Theme).
 	 */
 	public final static String THEME = "Light";

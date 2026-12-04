@@ -32,6 +32,7 @@ import javax.swing.*;
 import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 import javax.swing.filechooser.FileFilter;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 import org.eclipse.jgit.lib.ObjectId;
 import org.yuanheng.jgvt.Controller;
@@ -67,6 +68,8 @@ public class GUI
 	private JSplitPane m_splitPane;
 	private boolean m_splitPaneSetup;
 	private JFileChooser m_exportFileChooser;
+	/** the DOT export, shared by the export dialog and Export Visible Graph, so that they use the same options. */
+	private final DotFileFilter m_dotFilter = new DotFileFilter ();
 	private RememberButton m_rememberButton;
 	private JLabel m_fetchLabel;
 	private LoadingLayerUI m_loadingUI;
@@ -202,6 +205,21 @@ public class GUI
 		public void actionPerformed (ActionEvent e)
 		{
 			m_exportListener.actionPerformed (e);
+		}
+	};
+
+	private Action m_exportVisibleAction = new AbstractAction ("Export Visible Graph...")
+	{
+		private static final long serialVersionUID = 3412287654019833251L;
+
+		{
+			putValue (Action.SHORT_DESCRIPTION, "Export the part of the graph on screen, as SVG or PNG");
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			exportVisible ();
 		}
 	};
 
@@ -766,6 +784,7 @@ public class GUI
 		m_editListAction.setEnabled (open);
 		m_exportAction.setEnabled (open);
 		m_exportAction2.setEnabled (open);
+		m_exportVisibleAction.setEnabled (open);
 		m_searchCommitAction.setEnabled (open);
 		m_searchCommitAction2.setEnabled (open);
 		m_searchBranchAction.setEnabled (open);
@@ -787,6 +806,56 @@ public class GUI
 			return;
 
 		openDirectory (chooser.getSelectedFile ());
+	}
+
+	/**
+	 * Saves the part of the graph on screen, as SVG or PNG.  The file type is
+	 * chosen by the file filter.
+	 */
+	private void exportVisible ()
+	{
+		JFileChooser chooser = new JFileChooser (Main.pref.getExportDirectory ());
+		chooser.setDialogTitle ("Export Visible Graph");
+		FileNameExtensionFilter svg = new FileNameExtensionFilter ("Scalable Vector Graphics (*.svg)", "svg");
+		FileNameExtensionFilter png = new FileNameExtensionFilter ("PNG image (*.png)", "png");
+		FileNameExtensionFilter dot = new FileNameExtensionFilter ("Graphviz DOT Format (*.dot)", "dot");
+		chooser.setAcceptAllFileFilterUsed (false);
+		chooser.addChoosableFileFilter (svg);
+		chooser.addChoosableFileFilter (dot);
+		chooser.addChoosableFileFilter (png);
+		chooser.setFileFilter (svg);
+		if (chooser.showSaveDialog (m_frame) != JFileChooser.APPROVE_OPTION)
+			return;
+
+		FileFilter selected = chooser.getFileFilter ();
+		boolean isPng = selected == png;
+		boolean isDot = selected == dot;
+		String ext = isPng ? ".png" : isDot ? ".dot" : ".svg";
+		File file = chooser.getSelectedFile ();
+		if (!file.getName ().endsWith (ext))
+		{
+			file = new File (file.getPath () + ext);
+		}
+		try
+		{
+			if (isPng)
+			{
+				ScreenExport.savePng (m_graphComp, file);
+			}
+			else if (isDot)
+			{
+				ScreenExport.saveDot (m_graphComp, file, m_controller.getRelationTree (), m_dotFilter.getOptions (), Main.pref.getExportNodes ());
+			}
+			else
+			{
+				ScreenExport.saveSvg (m_graphComp, file, Main.pref.getExportNodes ());
+			}
+		}
+		catch (Exception ex)
+		{
+			Debug.printStackTrace (ex);
+			JOptionPane.showMessageDialog (m_frame, ex.getMessage (), "Error", JOptionPane.ERROR_MESSAGE);
+		}
 	}
 
 	/** fills the Recent Repositories menu with the list as it is now. */
@@ -1027,6 +1096,7 @@ public class GUI
 		menu.add (m_recentMenu);
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_exportAction2));
+		menu.add (new JMenuItem (m_exportVisibleAction));
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_preferenceAction));
 		menu.addSeparator ();
@@ -1342,7 +1412,7 @@ public class GUI
 			JFileChooser chooser = new JFileChooser (Main.pref.getExportDirectory ());
 			chooser.setAcceptAllFileFilterUsed (false);
 
-			chooser.addChoosableFileFilter (new DotFileFilter ());
+			chooser.addChoosableFileFilter (m_dotFilter);
 			chooser.addChoosableFileFilter (new SvgFileFilter ());
 
 			chooser.setFileSelectionMode (JFileChooser.FILES_ONLY);

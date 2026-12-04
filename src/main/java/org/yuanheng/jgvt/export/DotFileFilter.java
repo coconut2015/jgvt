@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +18,7 @@ package org.yuanheng.jgvt.export;
 import java.io.File;
 
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Main;
 
 /**
  * @author	Heng Yuan
@@ -42,7 +43,7 @@ public class DotFileFilter extends ExportFileFilter
 	@Override
 	public void save (Controller controller, File file) throws Exception
 	{
-		new DotExporter (getOptions ()).save (file, "jgvt", controller.getRelationTree ());
+		new DotExporter (getOptions (), Main.pref.getExportNodes ()).save (file, "jgvt", controller.getRelationTree ());
 	}
 
 	@Override

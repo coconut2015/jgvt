@@ -16,12 +16,16 @@
 package org.yuanheng.jgvt.export;
 
 import java.awt.Color;
+import java.awt.geom.Rectangle2D;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Locale;
 
+import org.yuanheng.jgvt.Defaults;
 import org.yuanheng.jgvt.gui.graph.GVTGraph;
 import org.yuanheng.jgvt.gui.graph.GVTLabel;
+import org.yuanheng.jgvt.gui.graph.IntList;
 
 /**
  * Exports the graph as an SVG file.
@@ -31,14 +35,83 @@ import org.yuanheng.jgvt.gui.graph.GVTLabel;
 class SvgExporter
 {
 	private final GVTGraph m_graph;
+	/** the most commits the file may have. */
+	private final int m_maxNodes;
+	/** the part of the graph to export, in graph coordinates, or null for all of it. */
+	private final Rectangle2D m_region;
 
 	public SvgExporter (GVTGraph graph)
 	{
+		this (graph, Defaults.EXPORT_NODES, null);
+	}
+
+	/**
+	 * @param	maxNodes
+	 *			the most commits the file may have.  {@link #save (File)} refuses a
+	 *			larger graph.
+	 */
+	public SvgExporter (GVTGraph graph, int maxNodes)
+	{
+		this (graph, maxNodes, null);
+	}
+
+	/**
+	 * @param	maxNodes
+	 *			the most commits the file may have.  {@link #save (File)} refuses a
+	 *			larger graph.
+	 * @param	region
+	 *			the part of the graph to export, in graph coordinates, or null for
+	 *			the whole graph.  Only the commits and edges in the region are written.
+	 */
+	public SvgExporter (GVTGraph graph, int maxNodes, Rectangle2D region)
+	{
 		m_graph = graph;
+		m_maxNodes = maxNodes;
+		m_region = region;
+	}
+
+	/**
+	 * @return	the indexes of the commits to export.
+	 */
+	private int[] selectNodes ()
+	{
+		if (m_region == null)
+		{
+			int[] all = new int[m_graph.getNodeCount ()];
+			for (int i = 0; i < all.length; ++i)
+				all[i] = i;
+			return all;
+		}
+		IntList list = new IntList ();
+		m_graph.findNodes (m_region.getMinX (), m_region.getMinY (), m_region.getMaxX (), m_region.getMaxY (), list);
+		return Arrays.copyOf (list.data (), list.size ());
+	}
+
+	/**
+	 * @return	the indexes of the edges to export.
+	 */
+	private int[] selectEdges ()
+	{
+		int numEdges = m_graph.getEdgeCount ();
+		if (m_region == null)
+		{
+			int[] all = new int[numEdges];
+			for (int e = 0; e < numEdges; ++e)
+				all[e] = e;
+			return all;
+		}
+		IntList list = new IntList ();
+		for (int e = 0; e < numEdges; ++e)
+		{
+			if (m_graph.edgeIntersects (e, m_region.getMinX (), m_region.getMinY (), m_region.getMaxX (), m_region.getMaxY ()))
+				list.add (e);
+		}
+		return Arrays.copyOf (list.data (), list.size ());
 	}
 
 	public void save (File file) throws IOException
 	{
+		ExportLimit.check (selectNodes ().length, m_maxNodes);
 		try (Writer writer = new BufferedWriter (new OutputStreamWriter (new FileOutputStream (file), StandardCharsets.UTF_8)))
 		{
 			write (writer);
@@ -124,27 +197,42 @@ class SvgExporter
 	void write (Writer w) throws IOException
 	{
 		GVTGraph graph = m_graph;
-		int numNodes = graph.getNodeCount ();
-		int numEdges = graph.getEdgeCount ();
+		int[] nodes = selectNodes ();
+		int[] edges = selectEdges ();
 
-		// compute the bounding box of the graph to crop the image
-		double minX = Double.MAX_VALUE;
-		double minY = Double.MAX_VALUE;
-		for (int i = 0; i < numNodes; ++i)
+		double minX;
+		double minY;
+		double width;
+		double height;
+		if (m_region != null)
 		{
-			minX = Math.min (minX, graph.getX (i));
-			minY = Math.min (minY, graph.getY (i));
+			// the part of the graph on screen
+			minX = m_region.getMinX ();
+			minY = m_region.getMinY ();
+			width = Math.max (1, m_region.getWidth ());
+			height = Math.max (1, m_region.getHeight ());
 		}
-		if (numNodes == 0)
+		else
 		{
-			minX = 0;
-			minY = 0;
+			// compute the bounding box of the graph to crop the image
+			minX = Double.MAX_VALUE;
+			minY = Double.MAX_VALUE;
+			for (int i : nodes)
+			{
+				minX = Math.min (minX, graph.getX (i));
+				minY = Math.min (minY, graph.getY (i));
+			}
+			if (nodes.length == 0)
+			{
+				minX = 0;
+				minY = 0;
+			}
+			final double margin = 10;
+			minX -= margin;
+			minY -= margin;
+			width = Math.max (1, graph.getMaxX () + margin - minX);
+			height = Math.max (1, graph.getMaxY () + margin - minY);
 		}
-		final double margin = 10;
-		minX -= margin;
-		minY -= margin;
-		double width = Math.max (1, graph.getMaxX () + margin - minX);
-		double height = Math.max (1, graph.getMaxY () + margin - minY);
 
 		double nodeW = graph.getNodeWidth ();
 		double nodeH = graph.getNodeHeight ();
@@ -169,7 +257,7 @@ class SvgExporter
 		// edges
 		double[] pts = new double[8];
 		w.write ("<g fill=\"none\" stroke-width=\"1\">\n");
-		for (int e = 0; e < numEdges; ++e)
+		for (int e : edges)
 		{
 			byte type = graph.getEdgeType (e);
 			boolean curve = graph.getEdgeGeometry (e, pts);
@@ -194,7 +282,7 @@ class SvgExporter
 		// labels do not hide the nodes to their right
 		w.write ("<g " + fontAttrs + " text-anchor=\"start\" stroke-width=\"1\">\n");
 		int clipId = 0;
-		for (int i = 0; i < numNodes; ++i)
+		for (int i : nodes)
 		{
 			double x = graph.getX (i) + nodeW;
 			double cy = graph.getCenterY (i);
@@ -209,7 +297,7 @@ class SvgExporter
 
 		// nodes
 		w.write ("<g fill=\"" + color (GVTGraph.COLOR_VERTEX_FILL) + "\">\n");
-		for (int i = 0; i < numNodes; ++i)
+		for (int i : nodes)
 		{
 			w.write ("<rect x=\"" + fmt (graph.getX (i)) + "\" y=\"" + fmt (graph.getY (i)) + "\" width=\"" + fmt (nodeW) + "\" height=\"" + fmt (nodeH) +
 					 "\" rx=\"" + fmt (nodeH / 2) + "\" ry=\"" + fmt (nodeH / 2) + "\"/>\n");
@@ -218,7 +306,7 @@ class SvgExporter
 
 		// commit labels
 		w.write ("<g " + fontAttrs + " text-anchor=\"middle\" fill=\"" + color (GVTGraph.COLOR_VERTEX_FONT) + "\">\n");
-		for (int i = 0; i < numNodes; ++i)
+		for (int i : nodes)
 		{
 			w.write ("<text x=\"" + fmt (graph.getCenterX (i)) + "\" y=\"" + fmt (graph.getCenterY (i)) + "\">" + escape (graph.getLabel (i)) + "</text>\n");
 		}
