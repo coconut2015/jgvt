@@ -82,6 +82,8 @@ class GVTGraphCanvas extends JComponent
 		{
 			if (!isActive (e))
 				return;
+			// the keys (see GVTGraphComponent) work after a click on the graph
+			requestFocusInWindow ();
 			m_pressPoint = e.getPoint ();
 			m_dragNode = -1;
 			m_dragging = false;
@@ -202,6 +204,7 @@ class GVTGraphCanvas extends JComponent
 		m_graphComp = graphComp;
 		m_graph = graph;
 		setOpaque (true);
+		setFocusable (true);
 		setBackground (GVTPalette.current ().background);
 		addMouseListener (m_mouseHandler);
 		addMouseMotionListener (m_mouseHandler);

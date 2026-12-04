@@ -9,6 +9,7 @@ Table of Contents
 	filter
 	compare
 	zoom
+	keyboard
 	language
 	export
 	heuristics

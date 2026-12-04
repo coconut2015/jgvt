@@ -23,10 +23,14 @@ import java.awt.event.*;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
+import javax.swing.AbstractAction;
 import javax.swing.JComponent;
 import javax.swing.JScrollPane;
 import javax.swing.JViewport;
+import javax.swing.KeyStroke;
 
 import org.yuanheng.jgvt.Controller;
 import org.yuanheng.jgvt.relation.RelationNode;
@@ -107,9 +111,27 @@ public class GVTGraphComponent extends JScrollPane
 		viewport.setScrollMode (JViewport.BLIT_SCROLL_MODE);
 
 		m_popupMenu = new GVTPopupMenu (controller, this);
+		installKeys ();
 
 		graph.addListener (m_graphListener);
 		updateCanvasSize ();
+	}
+
+	/**
+	 * The keys work when the graph has the focus, which is also the case when the
+	 * graph is clicked.
+	 */
+	@Override
+	public void requestFocus ()
+	{
+		if (m_canvas != null)
+			m_canvas.requestFocus ();
+	}
+
+	@Override
+	public boolean requestFocusInWindow ()
+	{
+		return m_canvas != null && m_canvas.requestFocusInWindow ();
 	}
 
 	/**
@@ -184,6 +206,8 @@ public class GVTGraphComponent extends JScrollPane
 	 */
 	void selectByUser (int index)
 	{
+		// a new selection starts the position of Left and Right again
+		m_offset = 0;
 		if (m_graph.setSelected (index) && index >= 0)
 		{
 			RelationNode node = m_graph.getNode (index);
@@ -195,6 +219,130 @@ public class GVTGraphComponent extends JScrollPane
 	void showPopup (RelationNode node, int x, int y)
 	{
 		m_popupMenu.show (node, x, y);
+	}
+
+	//////////////////////////////////////////////////////////////////////
+	//
+	// Keyboard
+	//
+	//////////////////////////////////////////////////////////////////////
+
+	/** the names of the key actions in the action map of the canvas. */
+	static final String ACTION_PARENT = "navigate.parent";
+	static final String ACTION_CHILD = "navigate.child";
+	static final String ACTION_LEFT = "navigate.left";
+	static final String ACTION_RIGHT = "navigate.right";
+	static final String ACTION_CENTER = "navigate.center";
+
+	/**
+	 * Moved by Left (-1) and Right (1).  The next Up or Down selects the parent or
+	 * child at this position, counted from 0 from the left.  It starts again when
+	 * the selection changes.
+	 */
+	private int m_offset;
+
+	/**
+	 * Up and Down select a parent or a child of the selected commit.  Left and
+	 * Right move a position counter, and the next Up or Down uses it: with the
+	 * position 0 it selects the leftmost parent or child, 1 the next one to the
+	 * right, and so on.  The position is kept to the last parent or child.  Enter
+	 * centers the selected commit.  Only the commits shown in the graph are
+	 * selected.
+	 */
+	private void installKeys ()
+	{
+		bindKey (KeyEvent.VK_UP, ACTION_PARENT, this::navigateToParent);
+		bindKey (KeyEvent.VK_DOWN, ACTION_CHILD, this::navigateToChild);
+		bindKey (KeyEvent.VK_LEFT, ACTION_LEFT, () -> m_offset--);
+		bindKey (KeyEvent.VK_RIGHT, ACTION_RIGHT, () -> m_offset++);
+		bindKey (KeyEvent.VK_ENTER, ACTION_CENTER, this::centerSelected);
+	}
+
+	private void bindKey (int keyCode, final String name, final Runnable action)
+	{
+		m_canvas.getInputMap (JComponent.WHEN_FOCUSED).put (KeyStroke.getKeyStroke (keyCode, 0), name);
+		m_canvas.getActionMap ().put (name, new AbstractAction (name)
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void actionPerformed (ActionEvent e)
+			{
+				action.run ();
+			}
+		});
+	}
+
+	/** @return	the first of the nodes that is shown in the graph, or null. */
+	private RelationNode firstShown (RelationNode[] nodes)
+	{
+		for (RelationNode node : nodes)
+		{
+			if (m_graph.indexOf (node) >= 0)
+				return node;
+		}
+		return null;
+	}
+
+	private void navigateToParent ()
+	{
+		navigateTo (true);
+	}
+
+	private void navigateToChild ()
+	{
+		navigateTo (false);
+	}
+
+	/**
+	 * Selects the parent or the child at the position of Left and Right.  The
+	 * parents or children shown in the graph are counted from the left, and the
+	 * position is kept to the range of them.
+	 *
+	 * @param	parent
+	 *			true for a parent, false for a child.
+	 */
+	private void navigateTo (boolean parent)
+	{
+		int offset = m_offset;
+		m_offset = 0;
+		RelationNode node = m_graph.getSelectedNode ();
+		if (node == null)
+			return;
+
+		List<RelationNode> candidates = new ArrayList<RelationNode> ();
+		for (RelationNode candidate : parent ? node.getParents () : node.getChildren ())
+		{
+			if (m_graph.indexOf (candidate) >= 0)
+				candidates.add (candidate);
+		}
+		if (candidates.isEmpty ())
+			return;
+		// from left to right, as they are drawn
+		candidates.sort (Comparator.comparingDouble ((RelationNode n) -> m_graph.getCenterX (m_graph.indexOf (n))));
+		int position = Math.max (0, Math.min (offset, candidates.size () - 1));
+		selectShown (candidates.get (position));
+	}
+
+	private void centerSelected ()
+	{
+		RelationNode node = m_graph.getSelectedNode ();
+		if (node != null)
+			center (node);
+	}
+
+	/**
+	 * Selects the node as the user does, and scrolls it into view.
+	 */
+	private void selectShown (RelationNode node)
+	{
+		if (node == null)
+			return;
+		int index = m_graph.indexOf (node);
+		if (index < 0)
+			return;
+		selectByUser (index);
+		m_canvas.scrollRectToVisible (m_canvas.toComponent (m_graph.getNodePaintBounds (index, null)));
 	}
 
 	private void updateCanvasSize ()
