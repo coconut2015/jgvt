@@ -16,6 +16,8 @@
 package org.yuanheng.jgvt.gui;
 
 import java.awt.BorderLayout;
+import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.Transferable;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
@@ -28,8 +30,10 @@ import javax.swing.*;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.yuanheng.jgvt.CommitFilter;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.relation.RelationNode;
 
 /**
@@ -72,6 +76,7 @@ class SearchPane extends JPanel
 
 		m_table = new JTable (new SearchPaneModel (nodesOf (controller)));
 		m_table.setDefaultRenderer (Date.class, new DateTimeRenderer (DateFormat.getDateTimeInstance ()));
+		m_table.setTransferHandler (new RowCopyHandler ());
 		m_sorter = new TableRowSorter<TableModel> (m_table.getModel ());
 		m_table.setRowSorter (m_sorter);
 
@@ -131,6 +136,55 @@ class SearchPane extends JPanel
 	public void reset ()
 	{
 		m_filter.reset ();
+	}
+
+	/**
+	 * Formats a commit as one line of text for copying: the abbreviated hash,
+	 * the committer time, the author and the message, separated by " | ".
+	 *
+	 * @param	commit
+	 *			the commit.
+	 * @param	abbrevLength
+	 *			the length of the abbreviated hash.
+	 * @param	format
+	 *			the format of the committer time.
+	 * @return	the formatted line.
+	 */
+	static String formatRow (RevCommit commit, int abbrevLength, DateFormat format)
+	{
+		return commit.abbreviate (abbrevLength).name () + " | " +
+			format.format (commit.getCommitterIdent ().getWhen ()) + " | " +
+			commit.getAuthorIdent ().getName () + " | " +
+			commit.getShortMessage ();
+	}
+
+	/** copies the selected rows as formatted lines, one row per line (Ctrl+C). */
+	private class RowCopyHandler extends TransferHandler
+	{
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public int getSourceActions (JComponent c)
+		{
+			return COPY;
+		}
+
+		@Override
+		protected Transferable createTransferable (JComponent c)
+		{
+			DateFormat format = DateFormat.getDateTimeInstance ();
+			int abbrevLength = Main.pref.getAbbrevLength ();
+			SearchPaneModel model = (SearchPaneModel) m_table.getModel ();
+			StringBuilder sb = new StringBuilder ();
+			for (int row : m_table.getSelectedRows ())
+			{
+				RelationNode node = model.getRow (m_table.convertRowIndexToModel (row));
+				if (sb.length () > 0)
+					sb.append ('\n');
+				sb.append (formatRow (node.getCommit (), abbrevLength, format));
+			}
+			return new StringSelection (sb.toString ());
+		}
 	}
 
 	/** keeps the table rows whose commits pass the commit filter. */

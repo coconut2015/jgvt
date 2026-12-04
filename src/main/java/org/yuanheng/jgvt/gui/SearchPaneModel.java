@@ -20,9 +20,10 @@ import java.util.List;
 
 import javax.swing.table.AbstractTableModel;
 
-import org.yuanheng.jgvt.relation.RelationNode;
-
+import org.yuanheng.jgvt.Main;
+import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.Messages;
+import org.yuanheng.jgvt.relation.RelationNode;
 
 /**
  * @author	Heng Yuan
@@ -97,7 +98,7 @@ public class SearchPaneModel extends AbstractTableModel
 		switch (column)
 		{
 			case COL_COMMIT:
-				return node.getCommit ().getName ();
+				return node.getCommit ().abbreviate (Main.pref.getAbbrevLength ()).name ();
 			case COL_TIME:
 				return node.getCommit ().getCommitterIdent ().getWhen ();
 			case COL_MESSAGE:

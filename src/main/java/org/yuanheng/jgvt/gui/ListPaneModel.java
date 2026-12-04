@@ -20,6 +20,7 @@ import java.util.List;
 
 import javax.swing.table.AbstractTableModel;
 
+import org.yuanheng.jgvt.Main;
 import org.yuanheng.jgvt.Messages;
 
 /**
@@ -83,7 +84,7 @@ public class ListPaneModel extends AbstractTableModel
 		{
 			case COL_COMMIT:
 			{
-				return info.ref.getObjectId ().getName ();
+				return info.ref.getObjectId ().abbreviate (Main.pref.getAbbrevLength ()).name ();
 			}
 			case COL_NAME:
 			{
