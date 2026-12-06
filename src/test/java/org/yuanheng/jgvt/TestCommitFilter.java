@@ -249,6 +249,46 @@ public class TestCommitFilter
 		}
 	}
 
+	/** the commits selected by a hash or a prefix of a hash. */
+	private static CommitFilter hashFilter (String pattern)
+	{
+		return new CommitFilter (pattern, false, false, false, false, false, true, false, null, null);
+	}
+
+	@Test
+	public void testHash () throws Exception
+	{
+		File dir = createRepo ();
+		try
+		{
+			GitRepo gitRepo = new GitRepo (dir);
+			try
+			{
+				String hash = null;
+				for (RevCommit c : gitRepo.getCommitLogs (null, null))
+				{
+					if (c.getShortMessage ().equals ("add thing"))
+						hash = c.getName ();
+				}
+				Assert.assertNotNull (hash);
+
+				// an abbreviated hash, or the full hash, finds the commit
+				Assert.assertEquals (set ("add thing"), select (gitRepo, hashFilter (hash.substring (0, 7))));
+				Assert.assertEquals (set ("add thing"), select (gitRepo, hashFilter (hash)));
+				// a hash that no commit has
+				Assert.assertEquals (set (), select (gitRepo, hashFilter ("0000000")));
+			}
+			finally
+			{
+				gitRepo.close ();
+			}
+		}
+		finally
+		{
+			deleteTree (dir);
+		}
+	}
+
 	@Test
 	public void testDates () throws Exception
 	{

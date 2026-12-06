@@ -64,6 +64,7 @@ class CommitFilterPanel extends JPanel
 	private final JCheckBox m_author = new JCheckBox (Messages.get ("column.author"), true);
 	private final JCheckBox m_committer = new JCheckBox (Messages.get ("column.committer"), true);
 	private final JCheckBox m_message = new JCheckBox (Messages.get ("column.message"), true);
+	private final JCheckBox m_hash = new JCheckBox (Messages.get ("column.commit"), true);
 	private final JCheckBox m_matchCase = new JCheckBox (Messages.get ("filter.matchCase"));
 	private final JCheckBox m_invert = new JCheckBox (Messages.get ("filter.invert"));
 	private final JTextField m_since = new JTextField (16);
@@ -130,9 +131,10 @@ class CommitFilterPanel extends JPanel
 		restore (m_author, "search.author", true);
 		restore (m_committer, "search.committer", true);
 		restore (m_message, "search.message", true);
+		restore (m_hash, "search.hash", true);
 		restore (m_matchCase, "search.matchCase", false);
 		restore (m_invert, "search.invert", false);
-		JCheckBox[] boxes = { m_author, m_committer, m_message, m_matchCase, m_invert };
+		JCheckBox[] boxes = { m_author, m_committer, m_message, m_hash, m_matchCase, m_invert };
 		for (JCheckBox box : boxes)
 			box.addActionListener (m_actionListener);
 		if (m_name != null)
@@ -144,6 +146,7 @@ class CommitFilterPanel extends JPanel
 		JPanel fields = new JPanel (new FlowLayout (FlowLayout.LEFT, 0, 0));
 		if (m_name != null)
 			fields.add (m_name);
+		fields.add (m_hash);
 		fields.add (m_author);
 		fields.add (m_committer);
 		fields.add (m_message);
@@ -229,6 +232,7 @@ class CommitFilterPanel extends JPanel
 			filter = new CommitFilter (m_input.getText (), m_matchCase.isSelected (),
 									   m_name != null && m_name.isSelected (),
 									   m_author.isSelected (), m_committer.isSelected (), m_message.isSelected (),
+									   m_hash.isSelected (),
 									   m_invert.isSelected (), m_since.getText (), m_until.getText ());
 		}
 		catch (IllegalArgumentException ex)

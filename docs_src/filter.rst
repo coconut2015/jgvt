@@ -10,7 +10,9 @@ The dialog has these fields:
   ``\|`` means "or", and ``\<`` and ``\>`` match word boundaries.  Parentheses,
   braces, ``|``, ``+`` and ``?`` are plain characters.
 * Fields: the text is matched against the checked fields.  The author and the
-  committer are matched as ``Name <email>``.  By default all three are checked.
+  committer are matched as ``Name <email>``.  The commit is matched by its
+  hash, so an abbreviated hash finds the commit.  By default all four are
+  checked.
   A commit matches if the text matches any checked field.
 * Match case: off by default, so ``alice`` matches ``Alice``.  Turn it on to
   match case exactly.

@@ -47,6 +47,7 @@ public class CommitFilter
 	private final boolean m_author;
 	private final boolean m_committer;
 	private final boolean m_message;
+	private final boolean m_hash;
 	private final boolean m_invert;
 	private final String m_since;
 	private final String m_until;
@@ -96,17 +97,30 @@ public class CommitFilter
 	public CommitFilter (String pattern, boolean matchCase, boolean name, boolean author, boolean committer, boolean message,
 						 boolean invert, String since, String until)
 	{
+		this (pattern, matchCase, name, author, committer, message, false, invert, since, until);
+	}
+
+	/**
+	 * @param	hash
+	 *			match the pattern against the full hash of the commit.  A
+	 *			hexadecimal prefix, such as an abbreviated hash, matches too.
+	 * @see	#CommitFilter (String, boolean, boolean, boolean, boolean, boolean, boolean, String, String)
+	 */
+	public CommitFilter (String pattern, boolean matchCase, boolean name, boolean author, boolean committer, boolean message,
+						 boolean hash, boolean invert, String since, String until)
+	{
 		m_pattern = blankToNull (pattern);
 		m_matchCase = matchCase;
 		m_name = name;
 		m_author = author;
 		m_committer = committer;
 		m_message = message;
+		m_hash = hash;
 		m_invert = invert;
 		m_since = blankToNull (since);
 		m_until = blankToNull (until);
 
-		if (m_pattern != null && !name && !author && !committer && !message)
+		if (m_pattern != null && !name && !author && !committer && !message && !hash)
 			throw new IllegalArgumentException (Messages.get ("filter.needField"));
 		m_regex = m_pattern == null ? null : compile (m_pattern, matchCase);
 		m_sinceMillis = parseDate (m_since, "since");
@@ -327,6 +341,8 @@ public class CommitFilter
 				found = true;
 			else if (commit != null && m_message && m_regex.matcher (commit.getFullMessage ()).find ())
 				found = true;
+			else if (commit != null && m_hash && m_regex.matcher (commit.getName ()).find ())
+				found = true;
 			if (found == m_invert)
 				return false;
 		}
@@ -373,6 +389,11 @@ public class CommitFilter
 	public boolean isMessage ()
 	{
 		return m_message;
+	}
+
+	public boolean isHash ()
+	{
+		return m_hash;
 	}
 
 	public boolean isInvert ()
