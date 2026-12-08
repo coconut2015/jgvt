@@ -21,7 +21,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Branch Discovery Heuristics" href="heuristics.html" />
-    <link rel="prev" title="Zoom" href="zoom.html" /> 
+    <link rel="prev" title="Language" href="language.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -47,9 +47,16 @@
 <li class="toctree-l1"><a class="reference internal" href="index.html">Java Git Version Tree</a></li>
 <li class="toctree-l1"><a class="reference internal" href="command.html">Command Line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Commits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="filter.html">Search Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="compare.html">Compare Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="zoom.html">Zoom</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Export Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="keyboard.html">Keyboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language.html">Language</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Export Graph</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#export-visible-graph">Export Visible Graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#graph-export-limit">Graph export limit</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="heuristics.html">Branch Discovery Heuristics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="build.html">Build</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
@@ -87,13 +94,33 @@
 <li><p><a class="reference external" href="https://www.graphviz.org/doc/info/lang.html">Graphviz DOT Format</a></p></li>
 <li><p><a class="reference external" href="https://www.w3.org/Graphics/SVG/">Scalable Vector Graphics (SVG)</a></p></li>
 </ul>
+<section id="export-visible-graph">
+<h2>Export Visible Graph<a class="headerlink" href="#export-visible-graph" title="Link to this heading"></a></h2>
+<p>File &gt; Export Visible Graph exports only the part of the graph that is on
+screen, at the current zoom, as SVG, DOT or PNG.  Scroll or zoom first to choose
+the part.  The DOT file has the commits on screen and the edges between them,
+with the DOT options set in the Export dialog.  The PNG is the screen image, so
+it uses the colors of the current theme; the SVG uses the light colors, as the
+whole-graph export does.</p>
+</section>
+<section id="graph-export-limit">
+<h2>Graph export limit<a class="headerlink" href="#graph-export-limit" title="Link to this heading"></a></h2>
+<p>The SVG and DOT exports refuse a graph with more commits than the “Graph
+export limit” in Preferences (5,000 by default).  For an SVG or DOT Export
+Visible Graph, the limit counts the commits on screen, so zooming out to see
+more commits can reach it.  The limit is a reminder rather than a hard technical
+barrier: a very large graph produces a large file that can be slow to open,
+render or edit in other tools, and the picture may be too dense to read.  To
+export a graph over the limit, raise the limit in Preferences.  The PNG export
+has no limit, since the image is the size of the view.</p>
+</section>
 </section>
 
 
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="zoom.html" class="btn btn-neutral float-left" title="Zoom" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="language.html" class="btn btn-neutral float-left" title="Language" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="heuristics.html" class="btn btn-neutral float-right" title="Branch Discovery Heuristics" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

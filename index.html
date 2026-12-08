@@ -44,11 +44,17 @@
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul class="current">
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Java Git Version Tree</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Java Git Version Tree</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#why-jgvt">Why jgvt</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="command.html">Command Line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Commits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="filter.html">Search Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="compare.html">Compare Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="zoom.html">Zoom</a></li>
+<li class="toctree-l1"><a class="reference internal" href="keyboard.html">Keyboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language.html">Language</a></li>
 <li class="toctree-l1"><a class="reference internal" href="export.html">Export Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="heuristics.html">Branch Discovery Heuristics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="build.html">Build</a></li>
@@ -85,9 +91,35 @@
 <p><strong>jgvt</strong> is a <a class="reference external" href="https://git-scm.com/">git</a> version tree viewer with more
 of a ClearCase version tree look-n-feel.  It is written in Java using Swing
 to be very portable.</p>
-<p>It is still under the active development with a lot more features on my to-do
-list.  However, it is already very usable at the moment.</p>
+<section id="why-jgvt">
+<h2>Why jgvt<a class="headerlink" href="#why-jgvt" title="Link to this heading"></a></h2>
+<p>A text graph (<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">log</span> <span class="pre">--graph</span></code>) becomes hard to follow once a history has
+many branches and merges.  jgvt draws each branch in its own column, so you
+can see where a branch started, where it was merged, and which commits belong
+to it.  It helps when you want to:</p>
+<ul class="simple">
+<li><p>see everything before or after a commit, with “Show only ancestors” or
+“Show only descendants”;</p></li>
+<li><p>find commits by message, author or date, using regular expressions;</p></li>
+<li><p>follow the history of one file, and see who last changed each line;</p></li>
+<li><p>understand why code was written the way it is: find where a function was
+first written, and the changes nearby that shaped it.  Blame shows which
+commit wrote each line, and the graph shows how those commits relate to the
+rest of the history.  A bug may have been there from the first commit, or
+been introduced later and only exposed by a new use.  Knowing when and why
+the code changed helps find the root cause, so the fix is made in the right
+place;</p></li>
+<li><p>discover how a team works: a stable commit that many features start from
+shows as a commit with many children, and the merges that bring the features
+back show as a burst of merge commits.  The same pattern repeats as each new
+stable commit becomes the base of the next round;</p></li>
+<li><p>share a picture of a history: export the graph as SVG, PNG or DOT.</p></li>
+</ul>
+<p>A solo project usually has few side branches, since keeping several branches
+up to date is more work than it is worth.  Its graph is then simple, and jgvt
+still shows the main branch and any side branch clearly.</p>
 <img alt="_images/jgvt.png" src="_images/jgvt.png" />
+</section>
 </section>
 
 

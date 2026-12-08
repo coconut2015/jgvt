@@ -1,0 +1,162 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Search Commits &mdash; Java Git Version Tree 1.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/custom.css?v=fe3866cb" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Compare Commits" href="compare.html" />
+    <link rel="prev" title="Search Commits" href="searchcommit.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="TOC.html" class="icon icon-home">
+            Java Git Version Tree
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="index.html">Java Git Version Tree</a></li>
+<li class="toctree-l1"><a class="reference internal" href="command.html">Command Line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Commits</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Search Commits</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#search-branches-and-tags">Search Branches and Tags</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="compare.html">Compare Commits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="zoom.html">Zoom</a></li>
+<li class="toctree-l1"><a class="reference internal" href="keyboard.html">Keyboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language.html">Language</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Export Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="heuristics.html">Branch Discovery Heuristics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="build.html">Build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/coconut2015/jgvt">GitHub Repo</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="TOC.html">Java Git Version Tree</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="TOC.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Search Commits</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/filter.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="search-commits">
+<h1>Search Commits<a class="headerlink" href="#search-commits" title="Link to this heading"></a></h1>
+<p>Search &gt; Search commits lists the commits of the tree and filters the table.
+The graph is not changed, so it always shows the whole history.</p>
+<p>The dialog has these fields:</p>
+<ul class="simple">
+<li><p>Filter: the text to look for.  It is a basic regular expression, as in gitk.
+<code class="docutils literal notranslate"><span class="pre">\|</span></code> means “or”, and <code class="docutils literal notranslate"><span class="pre">\&lt;</span></code> and <code class="docutils literal notranslate"><span class="pre">\&gt;</span></code> match word boundaries.  Parentheses,
+braces, <code class="docutils literal notranslate"><span class="pre">|</span></code>, <code class="docutils literal notranslate"><span class="pre">+</span></code> and <code class="docutils literal notranslate"><span class="pre">?</span></code> are plain characters.</p></li>
+<li><p>Fields: the text is matched against the checked fields.  The author and the
+committer are matched as <code class="docutils literal notranslate"><span class="pre">Name</span> <span class="pre">&lt;email&gt;</span></code>.  The commit is matched by its
+hash, so an abbreviated hash finds the commit.  By default all four are
+checked.
+A commit matches if the text matches any checked field.</p></li>
+<li><p>Match case: off by default, so <code class="docutils literal notranslate"><span class="pre">alice</span></code> matches <code class="docutils literal notranslate"><span class="pre">Alice</span></code>.  Turn it on to
+match case exactly.</p></li>
+<li><p>Matches none of the fields: shows the commits that the text does not match
+in any checked field.</p></li>
+<li><p>Since and Until: the commit date range.  Dates are written as
+<code class="docutils literal notranslate"><span class="pre">yyyy-MM-dd</span></code> or <code class="docutils literal notranslate"><span class="pre">yyyy-MM-dd</span> <span class="pre">HH:mm[:ss]</span></code>.</p></li>
+</ul>
+<p>Empty fields do not filter.  The dates are combined with the text: a row must
+be in the date range and match the text.  If the text or a date cannot be
+understood, the dialog says so and the table keeps its previous rows.</p>
+<p>Double click a row to select that commit in the graph.</p>
+<p>Clear the fields to show all the commits again.</p>
+<section id="search-branches-and-tags">
+<h2>Search Branches and Tags<a class="headerlink" href="#search-branches-and-tags" title="Link to this heading"></a></h2>
+<p>Search &gt; Search branches and Search &gt; Search tags use the same fields, with
+these differences:</p>
+<ul class="simple">
+<li><p>Name: the name of the branch or tag.  It is checked by default, and the
+other fields are matched against the commit the branch or tag points to.</p></li>
+<li><p>A branch or tag whose commit is not in the tree is matched by its name only.
+The date range does not match such a row.</p></li>
+<li><p>Double click a row to select its commit in the graph.</p></li>
+</ul>
+<p>As for commits, the text only filters the rows of the table.  The graph is not
+changed.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="searchcommit.html" class="btn btn-neutral float-left" title="Search Commits" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="compare.html" class="btn btn-neutral float-right" title="Compare Commits" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2019-2026, Heng Yuan.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
