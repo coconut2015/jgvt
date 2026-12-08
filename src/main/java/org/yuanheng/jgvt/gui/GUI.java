@@ -76,7 +76,6 @@ public class GUI
 	private LoadingLayerUI m_loadingUI;
 	private JLayer<JComponent> m_graphLayer;
 	private SearchDialog m_searchDialog;
-	private JDialog m_preferenceDialog;
 	private JDialog m_editListDialog;
 	private ListDialog m_listBranchDialog;
 	private ListDialog m_listTagDialog;
@@ -170,12 +169,10 @@ public class GUI
 		@Override
 		public void actionPerformed (ActionEvent e)
 		{
-			if (m_preferenceDialog == null)
-			{
-				m_preferenceDialog = new PreferenceDialog (m_controller, m_frame);
-			}
-			m_preferenceDialog.setLocationRelativeTo (m_frame);
-			m_preferenceDialog.setVisible (true);
+			// a new dialog reads the current preferences and colors each time
+			PreferenceDialog dialog = new PreferenceDialog (m_controller, m_frame);
+			dialog.setLocationRelativeTo (m_frame);
+			dialog.setVisible (true);
 		}
 	};
 
