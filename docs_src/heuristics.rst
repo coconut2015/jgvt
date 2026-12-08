@@ -579,3 +579,8 @@ a ``.jgvt`` file, either in the ``.git/jgvt`` directory (private to your
 checkout) or at the root of the repository (to share it with everyone who
 uses the repository).  A saved list is applied each time the repository is
 loaded.
+
+Right click a merge, with two or more parents, and use **Switch parent 0** to
+continue the merge's branch from its other parent.  Switching again continues
+it from the first parent.  The choice is saved with the list, and the edit
+list dialog shows it in the Main Parent column.

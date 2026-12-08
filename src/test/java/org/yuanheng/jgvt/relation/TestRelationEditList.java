@@ -15,6 +15,8 @@
  */
 package org.yuanheng.jgvt.relation;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
 
 import org.eclipse.jgit.lib.ObjectId;
@@ -140,5 +142,36 @@ public class TestRelationEditList
 		Assert.assertEquals (1, events.get (1).getStart ());
 		Assert.assertEquals (RelationEditEvent.Type.Changed, events.get (2).getType ());
 		Assert.assertEquals (1, events.get (2).getStart ());
+	}
+
+	@Test
+	public void testMainParent () throws Exception
+	{
+		RelationEditList list = create ();
+		Assert.assertEquals (-1, list.getMainParent (A));
+		list.setMainParent (A, 1);
+		Assert.assertEquals (1, list.getMainParent (A));
+
+		// the choice is copied with the list
+		RelationEditList copy = (RelationEditList) list.clone ();
+		Assert.assertEquals (1, copy.getMainParent (A));
+
+		// it is saved with the join entries and read back
+		File file = Files.createTempFile ("jgvt-editlist-", ".properties").toFile ();
+		try
+		{
+			Assert.assertTrue (RelationEditList.write (file, list));
+			RelationEditList read = RelationEditList.read (file);
+			Assert.assertEquals (1, read.getMainParent (A));
+			Assert.assertEquals (list.size (), read.size ());
+			Assert.assertEquals (list.getJoinParent (C), read.getJoinParent (C));
+		}
+		finally
+		{
+			file.delete ();
+		}
+
+		list.removeMainParent (A);
+		Assert.assertEquals (-1, list.getMainParent (A));
 	}
 }

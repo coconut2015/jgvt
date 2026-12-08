@@ -199,7 +199,7 @@ public class RelationTreeFactory
 		}
 
 		// which parent of each merge is on the main line, from its message
-		new MergeHint (getMainBranchNames (m_gitRepo)).annotate (tree);
+		new MergeHint (getMainBranchNames (m_gitRepo)).annotate (tree, editList);
 
 		List<RelationNode> importantNodes = getImportantNodes (tree, getImportantBranchNames (m_importantBranchNames, m_gitRepo), m_gitRepo);
 		RelationNode startNode;

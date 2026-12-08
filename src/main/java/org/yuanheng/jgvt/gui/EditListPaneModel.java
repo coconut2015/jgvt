@@ -33,8 +33,9 @@ public class EditListPaneModel extends AbstractTableModel implements RelationEdi
 
 	public final static int COL_COMMIT = 0;
 	public final static int COL_JOIN = 1;
+	public final static int COL_MAIN = 2;
 
-	public static String[] COLUMN_NAMES = { Messages.get ("column.commit"), Messages.get ("column.joinParent") };
+	public static String[] COLUMN_NAMES = { Messages.get ("column.commit"), Messages.get ("column.joinParent"), Messages.get ("column.mainParent") };
 
 	private final RelationEditList m_list;
 
@@ -53,7 +54,7 @@ public class EditListPaneModel extends AbstractTableModel implements RelationEdi
 	@Override
 	public int getColumnCount ()
 	{
-		return 2;
+		return 3;
 	}
 
 	@Override
@@ -68,7 +69,7 @@ public class EditListPaneModel extends AbstractTableModel implements RelationEdi
 
 		if (column == COL_COMMIT)
 			return Object.class;
-		else if (column == COL_JOIN)
+		else if (column == COL_JOIN || column == COL_MAIN)
 			return Integer.class;
 		return String.class;
 	}
@@ -85,7 +86,11 @@ public class EditListPaneModel extends AbstractTableModel implements RelationEdi
 			}
 			case COL_JOIN:
 			{
-				return entry.mergeParent;
+				return entry.mainLine ? null : entry.mergeParent;
+				}
+				case COL_MAIN:
+				{
+					return entry.mainLine ? entry.mergeParent : null;
 			}
 		}
 		return null;

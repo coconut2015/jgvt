@@ -23,5 +23,11 @@ import org.eclipse.jgit.lib.ObjectId;
 public class RelationEditEntry
 {
 	public ObjectId	id;
+	/**
+	 * The index of the parent: the parent to join, or, if {@link #mainLine} is
+	 * set, the parent that is the main line.
+	 */
 	public int		mergeParent;
+	/** true for a choice of the main line, false for a join. */
+	public boolean	mainLine;
 }

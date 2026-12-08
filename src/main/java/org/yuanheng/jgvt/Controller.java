@@ -923,6 +923,38 @@ public class Controller
 		factory.updateGraphModel (m_tree, graph.getToolTipFlag ());
 	}
 
+	/**
+	 * Continues the branch of a merge from its other parent: parent 1 when the
+	 * branch now continues from parent 0, and parent 0 otherwise.  The choice is
+	 * kept in the edit list, and the tree is built again.
+	 *
+	 * @param	node
+	 *			the merge, with two or more parents.
+	 */
+	public void switchMainParent (RelationNode node)
+	{
+		// the parent that the merge's branch continues from as drawn now
+		int current = 0;
+		for (RelationNode parent : node.getParents ())
+		{
+			if (parent.getRelationBranch () != null && parent.getRelationBranch () == node.getRelationBranch ())
+			{
+				current = Math.max (0, node.getCommitParentIndex (parent));
+				break;
+			}
+		}
+		int next = current == 0 ? 1 : 0;
+		// the join moves the branch to the other parent, and the main line follows it
+		Main.editList.add (node.getCommit (), next);
+		Main.editList.setMainParent (node.getCommit (), next);
+		if (m_loading)
+		{
+			// the running load does not include this choice
+			m_loadPending = true;
+		}
+		startLoad (false);
+	}
+
 	public void select (RelationNode node, boolean center)
 	{
 		m_selectedNode = node;

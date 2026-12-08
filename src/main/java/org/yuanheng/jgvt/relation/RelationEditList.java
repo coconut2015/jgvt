@@ -77,9 +77,16 @@ public class RelationEditList implements Cloneable
 		RelationEditList list = new RelationEditList ();
 		for (Map.Entry<Object,Object> entry: properties.entrySet ())
 		{
-			ObjectId id = ObjectId.fromString (entry.getKey ().toString ());
+			String key = entry.getKey ().toString ();
 			int value = Integer.parseInt (entry.getValue ().toString ());
-			list.add (id, value);
+			if (key.startsWith (MAIN_PREFIX))
+			{
+				list.setMainParent (ObjectId.fromString (key.substring (MAIN_PREFIX.length ())), value);
+			}
+			else
+			{
+				list.add (ObjectId.fromString (key), value);
+			}
 		}
 		return list;
 	}
@@ -89,7 +96,8 @@ public class RelationEditList implements Cloneable
 		Properties properties = new Properties ();
 		for (RelationEditEntry entry : list.getList ())
 		{
-			properties.setProperty (entry.id.getName (), Integer.toString (entry.mergeParent));
+			String key = entry.mainLine ? MAIN_PREFIX + entry.id.getName () : entry.id.getName ();
+			properties.setProperty (key, Integer.toString (entry.mergeParent));
 		}
 		try
 		{
@@ -113,6 +121,14 @@ public class RelationEditList implements Cloneable
 	private final ArrayList<RelationEditEntry> m_list;
 	private RelationEditListener m_listener;
 
+	/** the key prefix of a main line entry in the file, before the commit id. */
+	private final static String MAIN_PREFIX = "main.";
+	/**
+	 * Maps a commit id to its main line entry, which is also in m_list.  A
+	 * commit may have a join entry and a main line entry.
+	 */
+	private final HashMap<ObjectId, RelationEditEntry> m_mainSearch = new HashMap<ObjectId, RelationEditEntry> ();
+
 	public RelationEditList ()
 	{
 		m_search = new HashMap<ObjectId, RelationEditEntry> ();
@@ -133,8 +149,12 @@ public class RelationEditList implements Cloneable
 			RelationEditEntry newEntry = new RelationEditEntry ();
 			newEntry.id = entry.id;
 			newEntry.mergeParent = entry.mergeParent;
+			newEntry.mainLine = entry.mainLine;
 			newList.m_list.add (newEntry);
-			newList.m_search.put (newEntry.id, newEntry);
+			if (entry.mainLine)
+				newList.m_mainSearch.put (newEntry.id, newEntry);
+			else
+				newList.m_search.put (newEntry.id, newEntry);
 		}
 		return newList;
 	}
@@ -163,6 +183,65 @@ public class RelationEditList implements Cloneable
 			return -1;
 		}
 		return entry.mergeParent;
+	}
+
+	/**
+	 * @param	id
+	 *			the commit id
+	 * @return	the index of the parent (in the commit's original parent order)
+	 *			that the user chose as the main line of the merge, or -1 if
+	 *			there is no choice.
+	 */
+	public int getMainParent (ObjectId id)
+	{
+		RelationEditEntry entry = m_mainSearch.get (id);
+		return entry == null ? -1 : entry.mergeParent;
+	}
+
+	/**
+	 * Chooses the parent of a merge that is the main line.
+	 *
+	 * @param	id
+	 *			the commit id
+	 * @param	index
+	 *			the index of the parent in the commit's original parent order.
+	 */
+	public void setMainParent (ObjectId id, int index)
+	{
+		RelationEditEntry entry = m_mainSearch.get (id);
+		if (entry == null)
+		{
+			entry = new RelationEditEntry ();
+			entry.id = id.copy ();
+			entry.mergeParent = index;
+			entry.mainLine = true;
+
+			m_list.add (entry);
+			m_mainSearch.put (entry.id, entry);
+			int last = m_list.size () - 1;
+			fireDataChangedEvent (RelationEditEvent.Type.Added, this, last, last);
+		}
+		else
+		{
+			entry.mergeParent = index;
+			int at = m_list.indexOf (entry);
+			fireDataChangedEvent (RelationEditEvent.Type.Changed, this, at, at);
+		}
+	}
+
+	/**
+	 * Removes the choice of the main line of a merge, if any.
+	 *
+	 * @param	id
+	 *			the commit id
+	 */
+	public void removeMainParent (ObjectId id)
+	{
+		RelationEditEntry entry = m_mainSearch.get (id);
+		if (entry != null)
+		{
+			remove (m_list.indexOf (entry));
+		}
 	}
 
 	public void add (ObjectId id, int mergeParent)
@@ -202,7 +281,7 @@ public class RelationEditList implements Cloneable
 	public void remove (int index)
 	{
 		RelationEditEntry entry = m_list.remove (index);
-		m_search.remove (entry.id);
+		unmap (entry);
 
 		fireDataChangedEvent (RelationEditEvent.Type.Removed, this, index, index);
 	}
@@ -211,12 +290,20 @@ public class RelationEditList implements Cloneable
 	{
 		for (int index = start; index <= end; ++index)
 		{
-			RelationEditEntry entry = m_list.get (index);
-			m_search.remove (entry.id);
+			unmap (m_list.get (index));
 		}
 		m_list.subList (start, end + 1).clear ();
 
 		fireDataChangedEvent (RelationEditEvent.Type.Removed, this, start, end);
+	}
+
+	/** removes an entry from its lookup map, which depends on its kind. */
+	private void unmap (RelationEditEntry entry)
+	{
+		if (entry.mainLine)
+			m_mainSearch.remove (entry.id);
+		else
+			m_search.remove (entry.id);
 	}
 
 	public void removeAll ()

@@ -38,8 +38,26 @@ class GVTPopupMenu extends JPopupMenu
 	private final JMenu m_parentMenu;
 	private final JMenu m_childMenu;
 	private final JMenu m_joinMenu;
+	private final JMenuItem m_switchParentItem;
 
 	private RelationNode m_node;
+
+	private Action m_switchParentAction = new AbstractAction (Messages.get ("popup.switchParent0"))
+	{
+		private static final long serialVersionUID = 4216342843029311208L;
+
+		{
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("tip.switchParent0"));
+		}
+
+		@Override
+		public void actionPerformed (ActionEvent e)
+		{
+			final RelationNode node = m_node;
+			m_controller.switchMainParent (node);
+			SwingUtilities.invokeLater (() -> { m_controller.select (node, true); });
+		}
+	};
 
 	private Action m_rememberAction = new AbstractAction (Messages.get ("popup.remember"))
 	{
@@ -123,6 +141,7 @@ class GVTPopupMenu extends JPopupMenu
 		m_parentMenu = new JMenu (Messages.get ("popup.parents"));
 		m_childMenu = new JMenu (Messages.get ("popup.children"));
 		m_joinMenu = new JMenu (Messages.get ("popup.joinBranch"));
+		m_switchParentItem = new JMenuItem (m_switchParentAction);
 
 		add (new JMenuItem (m_rememberAction));
 		add (new JMenuItem (m_compareRememberAction));
@@ -131,6 +150,7 @@ class GVTPopupMenu extends JPopupMenu
 		addSeparator ();
 		add (m_parentMenu);
 		add (m_childMenu);
+		add (m_switchParentItem);
 		add (m_joinMenu);
 	}
 
@@ -141,6 +161,7 @@ class GVTPopupMenu extends JPopupMenu
 											m_controller.getRememberedNode () != node);
 
 		setLabel (CommitUtils.getName (node));
+		m_switchParentAction.setEnabled (node.getParents ().length >= 2);
 
 		m_parentMenu.removeAll ();
 		for (RelationNode parent : node.getParents ())

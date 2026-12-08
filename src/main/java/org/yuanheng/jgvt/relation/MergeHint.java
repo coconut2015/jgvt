@@ -204,13 +204,31 @@ public final class MergeHint
 	 */
 	public void annotate (RelationTree tree)
 	{
+		annotate (tree, null);
+	}
+
+	/**
+	 * Records the main parent of each merge.  A choice of the user in the edit
+	 * list comes first, then the message.
+	 *
+	 * @param	tree
+	 *			the tree whose nodes have their parents.
+	 * @param	editList
+	 *			the edit list with the choices of the user, or null.
+	 */
+	public void annotate (RelationTree tree, RelationEditList editList)
+	{
 		for (RelationNode node : tree.getNodes ())
 		{
 			RevCommit commit = node.getCommit ();
-			if (commit.getParentCount () != 2)
-				continue;
-			int index = getMainParent (commit.getFullMessage ());
-			if (index == UNKNOWN)
+			int index = editList == null ? -1 : editList.getMainParent (commit);
+			if (index < 0)
+			{
+				if (commit.getParentCount () != 2)
+					continue;
+				index = getMainParent (commit.getFullMessage ());
+			}
+			if (index == UNKNOWN || index >= commit.getParentCount ())
 				continue;
 			// The tree may not contain the parent, e.g. for the history of a
 			// single file.

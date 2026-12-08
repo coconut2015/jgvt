@@ -156,7 +156,29 @@ public class TestMergeHint
 		Assert.assertEquals (MergeHint.UNKNOWN, m_hint.getMainParent ("Merge branch 'develop' into master"));
 	}
 
-	/** annotate () records the parent node, which is robust to parent swaps. */
+	/** a choice of the user in the edit list overrides the message. */
+		@Test
+		public void testEditListOverride () throws Exception
+		{
+			m_repo.commit ("A");
+			m_repo.branch ("feature");
+			m_repo.commit ("B");
+			m_repo.checkout ("feature");
+			m_repo.commit ("F");
+			m_repo.merge ("master", "Merge branch 'master' into feature");
+			m_repo.checkout ("master");
+			m_repo.commit ("C");
+
+			RelationTree tree = m_repo.buildNodesOnly ();
+			RelationNode merge = m_repo.node (tree, "Merge branch 'master' into feature");
+			// the message names B, parent 1, as the main line
+			RelationEditList editList = new RelationEditList ();
+			editList.setMainParent (merge.getCommit (), 0);
+			m_hint.annotate (tree, editList);
+			Assert.assertSame (m_repo.node (tree, "F"), merge.getMainParent ());
+		}
+
+		/** annotate () records the parent node, which is robust to parent swaps. */
 	@Test
 	public void testAnnotate () throws Exception
 	{
