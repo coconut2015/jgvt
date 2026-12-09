@@ -12,7 +12,7 @@ features start from and the merges that follow.  A solo project usually has few
 side branches, since keeping several branches up to date is more work than it
 is worth.
 
-Blame and the graph together also help to understand why code was written the
+Blame and the graph together also help you understand why code was written the
 way it is.  Find where a function was first written and the changes nearby, to
 find the root cause of a bug and fix it in the right place.
 

@@ -73,8 +73,8 @@ at every merge and fork leaves the hard decisions to the rules of phase 2.
 
 *Issues.*
 
-* The main branch is fixed here and is never revisited.  A "foxtrot" merge
-  puts some commits on the wrong line: someone merges ``master`` into
+* The main branch is fixed here and is never revisited.  A "foxtrot" merge, where
+  parent 0 is a side branch, puts some commits on the wrong line: someone merges ``master`` into
   their feature branch (for example with ``git pull``), then pushes, and
   ``master`` fast-forwards to that merge.  ``master``'s parent 0 chain now
   runs through the feature branch (``F1``, ``F2``), and the real main line
@@ -83,8 +83,8 @@ at every merge and fork leaves the hard decisions to the rules of phase 2.
 
   .. image:: _static/images/heuristics/foxtrot.svg
 
-* ``develop`` (git-flow) is not recognized, so in a git-flow repository the
-  quiet ``master`` is drawn as the main branch.
+* ``develop`` (git-flow) is not recognized, so in a git-flow repository
+  ``master`` is drawn as the main branch.
 * Other branch names (for example ``release/1.2``) are not used to build
   segments; their newest commits are treated like any other leaf.
 
@@ -379,8 +379,9 @@ Multiple Children (MC)
 
 **Looks for** a segment whose last commit has three or more children, all
 starting segments, where more than half of the other child segments end by
-merging into the same sibling segment (2 of 3 children, 2 of 4, 3 of 5, and
-so on).  The children are checked in their order, so ties are always
+merging into the same sibling segment.  With three children, both of the
+others must do so; with four, two of the other three; with five, three of the
+other four.  The children are checked in their order, so ties are always
 resolved the same way.
 
 **Does** join the segment to that sibling.
@@ -527,9 +528,9 @@ Parent 0 is off.
 *Justification.*  Parent 0's branch continues elsewhere (``O``), so the merge
 is more likely the continuation of parent 1's branch.
 
-*Issues.*  With Trust Parent 0 on and no hint, it does nothing.  Without the
-message check, it used to swap pull request merges, whose base branch is
-parent 0.
+*Issues.*  With Trust Parent 0 on and no hint, it does nothing.  Its message
+check keeps it from swapping pull request merges, whose base branch is parent
+0.
 
 Trust Parent 0 (TP0)
 ^^^^^^^^^^^^^^^^^^^^
@@ -564,8 +565,8 @@ Besides the issues of each rule:
   the main branch, to choose the start node, and to read merge hints (see
   `Merge Message Hints`_).  They do not yet build or join segments, which
   could reduce foxtrot errors.
-* **Commit times.**  Merges and leaves are processed in commit time order,
-  which rebases and wrong clocks can change.
+* **Commit times.**  Merges and leaves are processed in commit time order.
+  Rebases and wrong clocks can change that order.
 
 Correcting a Wrong Guess
 ------------------------

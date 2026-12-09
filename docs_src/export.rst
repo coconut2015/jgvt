@@ -1,7 +1,7 @@
 Export Graph
 ============
 
-The repo graph can be exported in two formats.
+The whole graph can be exported in two formats.
 
 * `Graphviz DOT Format <https://www.graphviz.org/doc/info/lang.html>`__
 * `Scalable Vector Graphics (SVG) <https://www.w3.org/Graphics/SVG/>`__
@@ -22,8 +22,7 @@ Graph export limit
 The SVG and DOT exports refuse a graph with more commits than the "Graph
 export limit" in Preferences (5,000 by default).  For an SVG or DOT Export
 Visible Graph, the limit counts the commits on screen, so zooming out to see
-more commits can reach it.  The limit is a reminder rather than a hard technical
-barrier: a very large graph produces a large file that can be slow to open,
-render or edit in other tools, and the picture may be too dense to read.  To
-export a graph over the limit, raise the limit in Preferences.  The PNG export
-has no limit, since the image is the size of the view.
+more commits can reach it.  The limit protects against a file that is too large
+to open, render or edit comfortably in other tools, and a picture too dense to
+read.  To export a graph over the limit, raise the limit in Preferences.  The
+PNG export has no limit, since the image is the size of the view.

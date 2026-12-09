@@ -21,7 +21,7 @@ The dialog has these fields:
 * Since and Until: the commit date range.  Dates are written as
   ``yyyy-MM-dd`` or ``yyyy-MM-dd HH:mm[:ss]``.
 
-Empty fields do not filter.  The dates are combined with the text: a row must
+An empty Filter box or date does not filter anything.  The dates are combined with the text: a row must
 be in the date range and match the text.  If the text or a date cannot be
 understood, the dialog says so and the table keeps its previous rows.
 

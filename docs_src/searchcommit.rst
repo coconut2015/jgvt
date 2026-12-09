@@ -1,15 +1,11 @@
-Search Commits
-==============
+Search Tables
+=============
 
-There are three ways to search and locate a commit.
+Search > Search commits, Search branches and Search tags each list their items
+in a table, and filter the rows of that table.  The graph is not changed.  The
+fields of the filter are described in :doc:`filter`.
 
-* Searching a commit by commit metadata.  This particular search is still
-  quite primitive and will be updated in the near future.
-* Searching a commit by branch information.
-* Searching a commit by tag.
+Double click a row to select its commit in the graph.
 
-All the searches can take either a partial name or a RegEx to filter the
-commits.
-
-The tables can have additional columns listed by right clicking on the
-table header, and updating the selected columns.
+To show or hide columns, right click on the table header and choose the
+columns to show.

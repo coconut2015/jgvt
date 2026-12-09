@@ -1,7 +1,7 @@
 Build
 =====
 
-**jgvt** requries JDK8+ and `Maven <https://maven.apache.org/>`__ to build.
+**jgvt** requires JDK 8+ and `Maven <https://maven.apache.org/>`__ to build.
 Building the documentation additionally requires `Sphinx <https://www.sphinx-doc.org/>`__
 with the ``sphinx_rtd_theme`` theme.
 
