@@ -44,8 +44,8 @@ public class DotChooserUI extends JPanel implements ExportFileFilterUI
 		m_clusterBox = new JCheckBox ();
 		m_clusterBox.setSelected (true);
 		FormBuilder builder = FormBuilder.create ()
-				.columns("left:pref, $lcgap, default")
-				.rows("p, $lg, p")
+				.columns ("left:pref, $lcgap, default")
+				.rows ("p, $lg, p")
 				.padding ("2dlu, 2dlu, 2dlu, 2dlu");
 		builder.panel (this);
 		builder.addLabel (Messages.get ("dot.abbrevLength")).xy (1, 1);

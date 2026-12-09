@@ -43,12 +43,12 @@ class StatusBar extends JPanel
 		m_fileField = new JTextField ();
 		m_fileField.setEditable (false);
 
-		add(new JLabel (Messages.get ("label.repo")));
-		add(m_rootField);
-		add(new JLabel (Messages.get ("label.branch")));
-		add(m_branchField);
-		add(new JLabel (Messages.get ("label.file")));
-		add(m_fileField);
+		add (new JLabel (Messages.get ("label.repo")));
+		add (m_rootField);
+		add (new JLabel (Messages.get ("label.branch")));
+		add (m_branchField);
+		add (new JLabel (Messages.get ("label.file")));
+		add (m_fileField);
 	}
 
 	public void setRoot (String gitRoot)

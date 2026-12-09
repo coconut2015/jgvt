@@ -38,7 +38,7 @@ public class DiscoveryUtils
 	 * @return	true if the node is a merge pull request node.
 	 * 			false otherwise.
 	 */
-	public static boolean isMergePullRequest(RelationNode node)
+	public static boolean isMergePullRequest (RelationNode node)
 	{
 		return node.getParents ().length == 2 && node.getCommit ().getFullMessage ().startsWith ("Merge pull request");
 	}

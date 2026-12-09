@@ -71,7 +71,7 @@ class MergeParentAlgorithm implements DiscoveryAlgorithm
 				}
 				else if (DiscoveryUtils.isLastInBranch (leftParent))
 				{
-					if (DiscoveryUtils.isSideBranch(rightParentBranch, leftParentBranch) &&
+					if (DiscoveryUtils.isSideBranch (rightParentBranch, leftParentBranch) &&
 						DiscoveryUtils.isMergeTo (branch, rightParentBranch))
 					{
 						if (branch.mergeParent (leftParentBranch))

@@ -349,7 +349,7 @@ public class BranchDiscoveryAlgorithm
 					singleNodeBranchSets[nextIndex].add (branch);
 			}
 			index = nextIndex;
-			expandSearch(branchSets[index]);
+			expandSearch (branchSets[index]);
 
 			++iteration;
 		}
@@ -405,7 +405,7 @@ public class BranchDiscoveryAlgorithm
 					singleNodeBranchSets[nextIndex].add (branch);
 			}
 			index = nextIndex;
-			expandSearch(branchSets[index]);
+			expandSearch (branchSets[index]);
 
 			++iteration;
 		}

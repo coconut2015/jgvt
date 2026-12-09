@@ -53,7 +53,7 @@ class TwoChildrenAlgorithm implements DiscoveryAlgorithm
 
 				RelationNode rightChildNode = lastNode.getChildren ()[1];
 				// make sure the right child is the first node of the child branch
-				if (!DiscoveryUtils.isFirstInBranch(rightChildNode))
+				if (!DiscoveryUtils.isFirstInBranch (rightChildNode))
 					continue;
 
 				RelationBranch leftChildBranch = leftChildNode.getRelationBranch ();

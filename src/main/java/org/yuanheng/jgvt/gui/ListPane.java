@@ -95,7 +95,7 @@ class ListPane extends JPanel
 		m_table.addPropertyChangeListener (rowCountListener);
 		m_sorter.addRowSorterListener (rowCountListener);
 
-		TableColumnManager tcm = new TableColumnManager(m_table);
+		TableColumnManager tcm = new TableColumnManager (m_table);
 		for (int i = ListPaneModel.COL_AUTHOR; i <= ListPaneModel.COL_COMMITTER_TIME; ++i)
 		{
 			tcm.hideColumn (i);

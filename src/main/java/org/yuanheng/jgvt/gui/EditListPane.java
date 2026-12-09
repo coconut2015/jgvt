@@ -66,8 +66,8 @@ class EditListPane extends JPanel
 
 		m_controller = controller;
 		FormBuilder builder = FormBuilder.create ()
-				.columns("right:pref, 4dlu, default:grow")
-				.rows("fill:min:grow, $lg, pref");
+				.columns ("right:pref, 4dlu, default:grow")
+				.rows ("fill:min:grow, $lg, pref");
 		m_table = new JTable (new EditListPaneModel (list));
 		builder.add (new JScrollPane (m_table)).xyw (1, 1, 3);
 		m_table.addMouseListener (m_doubleClickListener);

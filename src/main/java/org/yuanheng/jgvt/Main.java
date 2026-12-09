@@ -84,9 +84,9 @@ public class Main
 		ArrayList<String> importantBranchNames = new ArrayList<String> ();
 		try
 		{
-			CommandLineParser parser = new DefaultParser();
+			CommandLineParser parser = new DefaultParser ();
 			Options options = createOptions ();
-			cmd = parser.parse(options, args);
+			cmd = parser.parse (options, args);
 
 			for (Option option : cmd.getOptions ())
 			{

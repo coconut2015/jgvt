@@ -86,7 +86,7 @@ public class CommitUtils
 		boolean first = true;
 		StringBuilder builder = new StringBuilder ().append ("<html>");
 
-		PersonIdent authorIdent = commit.getAuthorIdent();
+		PersonIdent authorIdent = commit.getAuthorIdent ();
 		if ((flag & TOOLTIP_AUTHOR) != 0)
 		{
 			if (!first)
@@ -99,7 +99,7 @@ public class CommitUtils
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append (Messages.get ("column.time") + ": " + authorIdent.getWhen());
+			builder.append (Messages.get ("column.time") + ": " + authorIdent.getWhen ());
 		}
 
 		PersonIdent committerIdent = commit.getCommitterIdent ();
@@ -115,7 +115,7 @@ public class CommitUtils
 			if (!first)
 				builder.append ("<br/>");
 			first = false;
-			builder.append (Messages.get ("column.time") + ": " + committerIdent.getWhen());
+			builder.append (Messages.get ("column.time") + ": " + committerIdent.getWhen ());
 		}
 
 		if ((flag & TOOLTIP_MESSAGE) != 0)
@@ -329,14 +329,14 @@ public class CommitUtils
 			builder.append ("</tr>");
 		}
 
-		PersonIdent authorIdent = commit.getAuthorIdent();
+		PersonIdent authorIdent = commit.getAuthorIdent ();
 		builder.append ("<tr>");
 		builder.append (getHeader (Messages.get ("column.author")));
 		builder.append (getValue (getPersonHtml (authorIdent)));
 		builder.append ("</tr>");
 		builder.append ("<tr>");
 		builder.append (getHeader (Messages.get ("column.time")));
-		builder.append (getValue (authorIdent.getWhen().toString ()));
+		builder.append (getValue (authorIdent.getWhen ().toString ()));
 		builder.append ("</tr>");
 
 		PersonIdent committerIdent = commit.getCommitterIdent ();
@@ -346,7 +346,7 @@ public class CommitUtils
 		builder.append ("</tr>");
 		builder.append ("<tr>");
 		builder.append (getHeader (Messages.get ("column.time")));
-		builder.append (getValue (committerIdent.getWhen().toString ()));
+		builder.append (getValue (committerIdent.getWhen ().toString ()));
 		builder.append ("</tr>");
 
 		builder.append ("<tr>");
@@ -451,8 +451,8 @@ public class CommitUtils
 		{
 			ByteArrayOutputStream bos = new ByteArrayOutputStream ();
 			bos.write (("<table class=\"diff\">").getBytes (StandardCharsets.UTF_8));
-		    DiffFormatter diffFmt = new HtmlDiffFormatter(bos);
-		    diffFmt.setRepository(gitRepo.getRepo ());
+		    DiffFormatter diffFmt = new HtmlDiffFormatter (bos);
+		    diffFmt.setRepository (gitRepo.getRepo ());
 		    try
 		    {
 		    	diffFmt.format (entry);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -57,31 +57,31 @@ public class TableColumnManager
 
 	private List<TableColumn> allColumns;
 
-    /**
+	/**
      *  Convenience constructor for creating a TableColumnManager for a table.
      *  Support for a popup menu on the table header will be enabled.
      *
      *  @param table the table whose TableColumns will managed.
      */
-	public TableColumnManager(JTable table)
+	public TableColumnManager (JTable table)
 	{
-		this(table, true);
+		this (table, true);
 	}
 
-    /**
+	/**
      *  Create a TableColumnManager for a table.
      *
      *  @param table the table whose TableColumns will managed.
      *  @param menuPopup enable or disable a popup menu to allow the users to
      *                   manager the visibility of TableColumns.
      */
-	public TableColumnManager(JTable table, boolean menuPopup)
+	public TableColumnManager (JTable table, boolean menuPopup)
 	{
 		this.table = table;
-		setMenuPopup( menuPopup );
+		setMenuPopup ( menuPopup );
 
-		table.addPropertyChangeListener( this );
-		reset();
+		table.addPropertyChangeListener ( this );
+		reset ();
 	}
 
 	/**
@@ -91,340 +91,340 @@ public class TableColumnManager
 	 *  Generally this method should only be invoked by the TableColumnManager
 	 *  when the TableModel of the table is changed.
 	 */
-	public void reset()
+	public void reset ()
 	{
-		table.getColumnModel().removeColumnModelListener( this );
-		tcm = table.getColumnModel();
-		tcm.addColumnModelListener( this );
+		table.getColumnModel ().removeColumnModelListener ( this );
+		tcm = table.getColumnModel ();
+		tcm.addColumnModelListener ( this );
 
 		//  Keep a duplicate TableColumns for managing hidden TableColumns
 
-		int count = tcm.getColumnCount();
-		allColumns = new ArrayList<TableColumn>(count);
+		int count = tcm.getColumnCount ();
+		allColumns = new ArrayList<TableColumn> (count);
 
 		for (int i = 0; i < count; i++)
 		{
-			allColumns.add( tcm.getColumn( i ) );
+			allColumns.add ( tcm.getColumn ( i ) );
 		}
 	}
 
-    /**
+	/**
      *  Get the popup support.
      *
      *  @returns the popup support
      */
-	public boolean isMenuPopup()
+	public boolean isMenuPopup ()
 	{
 		return menuPopup;
 	}
 
-    /**
+	/**
      *  Add/remove support for a popup menu to the table header. The popup
      *  menu will give the user control over which columns are visible.
      *
      *  @param  menuPopop when true support for displaying a popup menu is added
      *                    otherwise the popup menu is removed.
      */
-	public void setMenuPopup(boolean menuPopup)
+	public void setMenuPopup (boolean menuPopup)
 	{
-		table.getTableHeader().removeMouseListener( this );
+		table.getTableHeader ().removeMouseListener ( this );
 
 		if (menuPopup)
-			table.getTableHeader().addMouseListener( this );
+			table.getTableHeader ().addMouseListener ( this );
 
 		this.menuPopup = menuPopup;
 	}
 
-    /**
+	/**
      *  Hide a column from view in the table.
      *
      *  @param  modelColumn  the column index from the TableModel
      *                       of the column to be removed
      */
-	public void hideColumn(int modelColumn)
+	public void hideColumn (int modelColumn)
 	{
-		int viewColumn = table.convertColumnIndexToView( modelColumn );
+		int viewColumn = table.convertColumnIndexToView ( modelColumn );
 
 		if (viewColumn != -1)
 		{
-			TableColumn column = tcm.getColumn(viewColumn);
-			hideColumn(column);
+			TableColumn column = tcm.getColumn (viewColumn);
+			hideColumn (column);
 		}
 	}
 
-    /**
+	/**
      *  Hide a column from view in the table.
      *
      *  @param  columnName   the column name of the column to be removed
      */
-	public void hideColumn(Object columnName)
+	public void hideColumn (Object columnName)
 	{
 		if (columnName == null) return;
 
-		for (int i = 0; i < tcm.getColumnCount(); i++)
+		for (int i = 0; i < tcm.getColumnCount (); i++)
 		{
-			TableColumn column = tcm.getColumn( i );
+			TableColumn column = tcm.getColumn ( i );
 
-			if (columnName.equals(column.getHeaderValue()))
+			if (columnName.equals (column.getHeaderValue ()))
 			{
-				hideColumn( column );
+				hideColumn ( column );
 				break;
 			}
 		}
 	}
 
-    /**
+	/**
      *  Hide a column from view in the table.
      *
      *  @param  column  the TableColumn to be removed from the
      *                  TableColumnModel of the table
      */
-	public void hideColumn(TableColumn column)
+	public void hideColumn (TableColumn column)
 	{
-		if (tcm.getColumnCount() == 1) return;
+		if (tcm.getColumnCount () == 1) return;
 
 		//  Ignore changes to the TableColumnModel made by the TableColumnManager
 
-		tcm.removeColumnModelListener( this );
-		tcm.removeColumn( column );
-		tcm.addColumnModelListener( this );
+		tcm.removeColumnModelListener ( this );
+		tcm.removeColumn ( column );
+		tcm.addColumnModelListener ( this );
 	}
 
-    /**
+	/**
      *  Show a hidden column in the table.
      *
      *  @param  modelColumn  the column index from the TableModel
      *                       of the column to be added
      */
-	public void showColumn(int modelColumn)
+	public void showColumn (int modelColumn)
 	{
 		for (TableColumn column : allColumns)
 		{
-			if (column.getModelIndex() == modelColumn)
+			if (column.getModelIndex () == modelColumn)
 			{
-				showColumn( column );
+				showColumn ( column );
 				break;
 			}
 		}
 	}
 
-    /**
+	/**
      *  Show a hidden column in the table.
      *
      *  @param  columnName   the column name from the TableModel
      *                       of the column to be added
      */
-	public void showColumn(Object columnName)
+	public void showColumn (Object columnName)
 	{
 		for (TableColumn column : allColumns)
 		{
-			if (column.getHeaderValue().equals(columnName))
+			if (column.getHeaderValue ().equals (columnName))
 			{
-				showColumn( column );
+				showColumn ( column );
 				break;
 			}
 		}
 	}
 
-    /**
+	/**
      *  Show a hidden column in the table. The column will be positioned
      *  at its proper place in the view of the table.
      *
      *  @param  column   the TableColumn to be shown.
      */
-	private void showColumn(TableColumn column)
+	private void showColumn (TableColumn column)
 	{
 		//  Ignore changes to the TableColumnModel made by the TableColumnManager
 
-		tcm.removeColumnModelListener( this );
+		tcm.removeColumnModelListener ( this );
 
 		//  Add the column to the end of the table
 
-		tcm.addColumn( column );
+		tcm.addColumn ( column );
 
 		//  Move the column to its position before it was hidden.
 		//  (Multiple columns may be hidden so we need to find the first
 		//  visible column before this column so the column can be moved
 		//  to the appropriate position)
 
-		int position = allColumns.indexOf( column );
-		int from = tcm.getColumnCount() - 1;
+		int position = allColumns.indexOf ( column );
+		int from = tcm.getColumnCount () - 1;
 		int to = 0;
 
 		for (int i = position - 1; i > -1; i--)
 		{
 			try
 			{
-				TableColumn visibleColumn = allColumns.get( i );
-				to = tcm.getColumnIndex( visibleColumn.getHeaderValue() ) + 1;
+				TableColumn visibleColumn = allColumns.get ( i );
+				to = tcm.getColumnIndex ( visibleColumn.getHeaderValue () ) + 1;
 				break;
 			}
-			catch(IllegalArgumentException e) {}
+			catch (IllegalArgumentException e) {}
 		}
 
-		tcm.moveColumn(from, to);
+		tcm.moveColumn (from, to);
 
-		tcm.addColumnModelListener( this );
+		tcm.addColumnModelListener ( this );
 	}
 //
 //  Implement MouseListener
 //
 	@Override
-	public void mousePressed(MouseEvent e)
+	public void mousePressed (MouseEvent e)
 	{
-		checkForPopup( e );
+		checkForPopup ( e );
 	}
 
 	@Override
-	public void mouseReleased(MouseEvent e)
+	public void mouseReleased (MouseEvent e)
 	{
-		checkForPopup( e );
+		checkForPopup ( e );
 	}
 
 	@Override
-	public void mouseClicked(MouseEvent e) {}
+	public void mouseClicked (MouseEvent e) {}
 	@Override
-	public void mouseEntered(MouseEvent e) {}
+	public void mouseEntered (MouseEvent e) {}
 	@Override
-	public void mouseExited(MouseEvent e) {}
+	public void mouseExited (MouseEvent e) {}
 
-	private void checkForPopup(MouseEvent e)
+	private void checkForPopup (MouseEvent e)
 	{
-		if (e.isPopupTrigger())
+		if (e.isPopupTrigger ())
 		{
-			JTableHeader header = (JTableHeader)e.getComponent();
-			int column = header.columnAtPoint( e.getPoint() );
-			showPopup(column);
+			JTableHeader header = (JTableHeader)e.getComponent ();
+			int column = header.columnAtPoint ( e.getPoint () );
+			showPopup (column);
 		}
 	}
 
-    /*
+	/*
      *  Show a popup containing items for all the columns found in the
      *  table column manager. The popup will be displayed below the table
      *  header columns that was clicked.
      *
      *  @param  index  index of the table header column that was clicked
      */
-	private void showPopup(int index)
+	private void showPopup (int index)
 	{
-		Object headerValue = tcm.getColumn( index ).getHeaderValue();
-		int columnCount = tcm.getColumnCount();
-		JPopupMenu popup = new SelectPopupMenu();
+		Object headerValue = tcm.getColumn ( index ).getHeaderValue ();
+		int columnCount = tcm.getColumnCount ();
+		JPopupMenu popup = new SelectPopupMenu ();
 
 		//  Create a menu item for all columns managed by the table column
 		//  manager, checking to see if the column is shown or hidden.
 
 		for (TableColumn tableColumn : allColumns)
 		{
-			Object value = tableColumn.getHeaderValue();
-			JCheckBoxMenuItem item = new JCheckBoxMenuItem( value.toString() );
-			item.addActionListener( this );
+			Object value = tableColumn.getHeaderValue ();
+			JCheckBoxMenuItem item = new JCheckBoxMenuItem ( value.toString () );
+			item.addActionListener ( this );
 
 			try
 			{
-				tcm.getColumnIndex( value );
-				item.setSelected( true );
+				tcm.getColumnIndex ( value );
+				item.setSelected ( true );
 
 				if (columnCount == 1)
-					item.setEnabled( false );
+					item.setEnabled ( false );
 			}
-			catch(IllegalArgumentException e)
+			catch (IllegalArgumentException e)
 			{
-				item.setSelected( false );
+				item.setSelected ( false );
 			}
 
-			popup.add( item );
+			popup.add ( item );
 
 			if (value == headerValue)
-				popup.setSelected( item );
+				popup.setSelected ( item );
 		}
 
 		//  Display the popup below the TableHeader
 
-		JTableHeader header = table.getTableHeader();
-		Rectangle r = header.getHeaderRect( index );
-		popup.show(header, r.x, r.height);
+		JTableHeader header = table.getTableHeader ();
+		Rectangle r = header.getHeaderRect ( index );
+		popup.show (header, r.x, r.height);
 	}
 //
 //  Implement ActionListener
 //
-    /*
+	/*
      *  A table column will either be added to the table or removed from the
      *  table depending on the state of the menu item that was clicked.
      */
 	@Override
-	public void actionPerformed(ActionEvent event)
-    {
-		JMenuItem item = (JMenuItem)event.getSource();
+	public void actionPerformed (ActionEvent event)
+	{
+		JMenuItem item = (JMenuItem)event.getSource ();
 
-		if (item.isSelected())
+		if (item.isSelected ())
 		{
-			showColumn(item.getText());
+			showColumn (item.getText ());
 		}
 		else
 		{
-			hideColumn(item.getText());
+			hideColumn (item.getText ());
 		}
 	}
 //
 //  Implement TableColumnModelListener
 //
-    @Override
-	public void columnAdded(TableColumnModelEvent e)
-    {
-    	//  A table column was added to the TableColumnModel so we need
-    	//  to update the manager to track this column
+	@Override
+	public void columnAdded (TableColumnModelEvent e)
+	{
+		//  A table column was added to the TableColumnModel so we need
+		//  to update the manager to track this column
 
-    	TableColumn column = tcm.getColumn( e.getToIndex() );
+		TableColumn column = tcm.getColumn ( e.getToIndex () );
 
-		if (allColumns.contains( column ))
+		if (allColumns.contains ( column ))
 			return;
 		else
-			allColumns.add( column );
-    }
+			allColumns.add ( column );
+	}
 
 	@Override
-	public void columnMoved(TableColumnModelEvent e)
+	public void columnMoved (TableColumnModelEvent e)
 	{
-		if (e.getFromIndex() == e.getToIndex()) return;
+		if (e.getFromIndex () == e.getToIndex ()) return;
 
 		//  A table column has been moved one position to the left or right
 		//  in the view of the table so we need to update the manager to
 		//  track the new location
 
-		int index = e.getToIndex();
-		TableColumn column = tcm.getColumn( index );
-		allColumns.remove( column );
+		int index = e.getToIndex ();
+		TableColumn column = tcm.getColumn ( index );
+		allColumns.remove ( column );
 
 		if (index == 0)
 		{
-			allColumns.add(0, column);
+			allColumns.add (0, column);
 		}
 		else
 		{
 			index--;
-			TableColumn visibleColumn = tcm.getColumn( index );
-			int insertionColumn = allColumns.indexOf( visibleColumn );
-			allColumns.add(insertionColumn + 1, column);
+			TableColumn visibleColumn = tcm.getColumn ( index );
+			int insertionColumn = allColumns.indexOf ( visibleColumn );
+			allColumns.add (insertionColumn + 1, column);
 		}
 	}
 
 	@Override
-	public void columnMarginChanged(ChangeEvent e) {}
+	public void columnMarginChanged (ChangeEvent e) {}
 	@Override
-	public void columnRemoved(TableColumnModelEvent e) {}
+	public void columnRemoved (TableColumnModelEvent e) {}
 	@Override
-	public void columnSelectionChanged(ListSelectionEvent e) {}
+	public void columnSelectionChanged (ListSelectionEvent e) {}
 //
 //  Implement PropertyChangeListener
 //
 	@Override
-	public void propertyChange(PropertyChangeEvent e)
+	public void propertyChange (PropertyChangeEvent e)
 	{
-		if ("model".equals(e.getPropertyName()))
+		if ("model".equals (e.getPropertyName ()))
 		{
-			if (table.getAutoCreateColumnsFromModel())
-				reset();
+			if (table.getAutoCreateColumnsFromModel ())
+				reset ();
 		}
 	}
 
@@ -437,20 +437,20 @@ public class TableColumnManager
 		private static final long serialVersionUID = -3708437333733329073L;
 
 		@Override
-		public void setSelected(Component sel)
+		public void setSelected (Component sel)
 		{
-			int index = getComponentIndex( sel );
-			getSelectionModel().setSelectedIndex(index);
+			int index = getComponentIndex ( sel );
+			getSelectionModel ().setSelectedIndex (index);
 			final MenuElement me[] = new MenuElement[2];
 			me[0]=this;
-			me[1]=getSubElements()[index];
+			me[1]=getSubElements ()[index];
 
-			SwingUtilities.invokeLater(new Runnable()
+			SwingUtilities.invokeLater (new Runnable ()
 			{
 				@Override
-				public void run()
+				public void run ()
 				{
-					MenuSelectionManager.defaultManager().setSelectedPath(me);
+					MenuSelectionManager.defaultManager ().setSelectedPath (me);
 				}
 			});
 		}

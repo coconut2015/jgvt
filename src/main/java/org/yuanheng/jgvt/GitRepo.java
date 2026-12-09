@@ -92,12 +92,12 @@ public class GitRepo implements AutoCloseable
 		// Only search from dir and its parents.  A second findGitDir() without
 		// an argument would search from the working directory when dir is not
 		// in a repo, and open the wrong repository.
-		builder.findGitDir(dir).readEnvironment();
+		builder.findGitDir (dir).readEnvironment ();
 		if (builder.getGitDir () == null)
 		{
 			throw new IOException ("Not a git repository: " + dir);
 		}
-		m_repo = builder.setMustExist(true).build();
+		m_repo = builder.setMustExist (true).build ();
 		m_git = Git.wrap (m_repo);
 		m_root = builder.getGitDir ().getParentFile ().getCanonicalFile ();
 		m_tempDir = tempDir;
@@ -508,49 +508,49 @@ public class GitRepo implements AutoCloseable
 	private List<ChangeInfo> getChanges (RevTree t1, RevTree t2)
 	{
 		ArrayList<ChangeInfo> changes = new ArrayList<ChangeInfo> ();
-	    DiffFormatter diffFmt = new DiffFormatter(NullOutputStream.INSTANCE);
-	    diffFmt.setRepository(m_repo);
+	    DiffFormatter diffFmt = new DiffFormatter (NullOutputStream.INSTANCE);
+	    diffFmt.setRepository (m_repo);
 	    diffFmt.setDetectRenames (true);
 
 	    try
-        {
+		{
 	    	List<DiffEntry> entries = diffFmt.scan (t1, t2);
 	        for (DiffEntry diff: entries)
 	        {
 	        	ChangeInfo info = new ChangeInfo (diff);
 	        	int added = 0;
 	        	int deleted = 0;
-	        	for (Edit edit : diffFmt.toFileHeader(diff).toEditList())
+	        	for (Edit edit : diffFmt.toFileHeader (diff).toEditList ())
 	        	{
-	        		deleted += edit.getEndA() - edit.getBeginA();
-	        		added += edit.getEndB() - edit.getBeginB();
+	        		deleted += edit.getEndA () - edit.getBeginA ();
+	        		added += edit.getEndB () - edit.getBeginB ();
 	            }
 	        	info.setAdded (added);
 	        	info.setDeleted (deleted);
 	            changes.add (info);
 	        }
-        }
-        catch (Exception ex)
-        {
-        }
-        diffFmt.close ();
+		}
+		catch (Exception ex)
+		{
+		}
+		diffFmt.close ();
 		return changes;
 	}
 
 	public List<ChangeInfo> getChanges (RevCommit commit)
 	{
-        RevTree before = commit.getParentCount() > 0 ? commit.getParent(0).getTree() : null;
-        RevTree current = commit.getTree();
+		RevTree before = commit.getParentCount () > 0 ? commit.getParent (0).getTree () : null;
+		RevTree current = commit.getTree ();
 
-        return getChanges (before, current);
+		return getChanges (before, current);
 	}
 
 	public List<ChangeInfo> getChanges (RevCommit c1, RevCommit c2)
 	{
-        RevTree t1 = c1.getTree ();
-        RevTree t2 = c2.getTree();
+		RevTree t1 = c1.getTree ();
+		RevTree t2 = c2.getTree ();
 
-        return getChanges (t1, t2);
+		return getChanges (t1, t2);
 	}
 
 	public File getGitDir ()

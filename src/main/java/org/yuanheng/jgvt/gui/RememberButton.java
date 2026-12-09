@@ -48,7 +48,7 @@ class RememberButton extends JButton
 		setOpaque (true);
 		setEnabled (false);
 
-		addActionListener(new ActionListener ()
+		addActionListener (new ActionListener ()
 		{
 			@Override
 			public void actionPerformed (ActionEvent e)

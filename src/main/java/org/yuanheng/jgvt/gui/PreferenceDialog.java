@@ -161,8 +161,8 @@ class PreferenceDialog extends JDialog
 		setContentPane (contentPane);
 
 		FormBuilder builder = FormBuilder.create ()
-				.columns("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
-				.rows(rows (29));
+				.columns ("right:pref, 4dlu, default, 4dlu, right:pref, 4dlu, default")
+				.rows (rows (29));
 
 		{
 			builder.add (Messages.get ("pref.abbrevLength")).xy (1, 1);

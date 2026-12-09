@@ -56,7 +56,7 @@ public class ChangeTree extends JTreeTable
 		private static final long serialVersionUID = 1286185083801051075L;
 
 		{
-            setHorizontalAlignment(JLabel.RIGHT);
+			setHorizontalAlignment (JLabel.RIGHT);
 		}
 
 		@Override
@@ -76,7 +76,7 @@ public class ChangeTree extends JTreeTable
 		private static final long serialVersionUID = -2822845514556118452L;
 
 		{
-            setHorizontalAlignment(JLabel.RIGHT);
+			setHorizontalAlignment (JLabel.RIGHT);
 		}
 
 		@Override
@@ -95,7 +95,7 @@ public class ChangeTree extends JTreeTable
 		private static final long serialVersionUID = 7735958871205684849L;
 
 		@Override
-		public Component getTreeCellRendererComponent(JTree tree, Object value, boolean selected, boolean expanded, boolean leaf, int row, boolean hasFocus)
+		public Component getTreeCellRendererComponent (JTree tree, Object value, boolean selected, boolean expanded, boolean leaf, int row, boolean hasFocus)
 		{
 			Component comp = super.getTreeCellRendererComponent (tree, value, selected, expanded, leaf, row, hasFocus);
 
@@ -125,8 +125,8 @@ public class ChangeTree extends JTreeTable
 	public ChangeTree (ChangeTreeNode root)
 	{
 		super (new ChangeTreeTableModel (root));
-		getColumnModel().getColumn(ChangeTreeTableModel.COL_ADDED).setCellRenderer (m_addedCellRenderer);
-		getColumnModel().getColumn(ChangeTreeTableModel.COL_DELETED).setCellRenderer (m_deletedCellRenderer);
+		getColumnModel ().getColumn (ChangeTreeTableModel.COL_ADDED).setCellRenderer (m_addedCellRenderer);
+		getColumnModel ().getColumn (ChangeTreeTableModel.COL_DELETED).setCellRenderer (m_deletedCellRenderer);
 		setSelectionMode (ListSelectionModel.SINGLE_SELECTION);
 		getTree ().setCellRenderer (m_changeTreeCellRenderer);
 		updateRowHeight ();
@@ -143,21 +143,21 @@ public class ChangeTree extends JTreeTable
 	private void autoFitColumn (int column, int rowCount)
 	{
 		int maxWidth = 8;
-		TableColumn tableColumn = getColumnModel().getColumn(column);
+		TableColumn tableColumn = getColumnModel ().getColumn (column);
 		{
-			TableCellRenderer renderer = tableColumn.getHeaderRenderer();
+			TableCellRenderer renderer = tableColumn.getHeaderRenderer ();
 			if (renderer == null)
 			{
-				renderer = getTableHeader().getDefaultRenderer();
+				renderer = getTableHeader ().getDefaultRenderer ();
 		    }
-			Component comp = renderer.getTableCellRendererComponent(this, tableColumn.getHeaderValue(), false, false, -1, column);
-			maxWidth = comp.getPreferredSize().width;
+			Component comp = renderer.getTableCellRendererComponent (this, tableColumn.getHeaderValue (), false, false, -1, column);
+			maxWidth = comp.getPreferredSize ().width;
 		}
 		for (int row = 0; row < rowCount; ++row)
 		{
 			TableCellRenderer renderer = getCellRenderer (row, column);
-			Component comp = prepareRenderer(renderer, row, column);
-			maxWidth = Math.max(comp.getPreferredSize().width + 1 , maxWidth);
+			Component comp = prepareRenderer (renderer, row, column);
+			maxWidth = Math.max (comp.getPreferredSize ().width + 1 , maxWidth);
 		}
 		maxWidth += 20;	// add some margin
 		tableColumn.setPreferredWidth (maxWidth);
@@ -207,7 +207,7 @@ public class ChangeTree extends JTreeTable
 
 		for (int i = 0; i < tree.getRowCount (); ++i)
 		{
-		    tree.expandRow(i);
+		    tree.expandRow (i);
 		}
 		autoFitColumn (ChangeTreeTableModel.COL_ADDED, tree.getRowCount ());
 		autoFitColumn (ChangeTreeTableModel.COL_DELETED, tree.getRowCount ());

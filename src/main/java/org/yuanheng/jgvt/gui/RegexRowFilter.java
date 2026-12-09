@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019 Heng Yuan
+ * Copyright (c) 2019-2026 Heng Yuan
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,43 +26,43 @@ import javax.swing.table.TableModel;
 public class RegexRowFilter extends TableRowFilter
 {
 	private final int m_flag;
-    private Matcher m_matcher;
+	private Matcher m_matcher;
 
-    public RegexRowFilter (int flag, int[] columns)
+	public RegexRowFilter (int flag, int[] columns)
 	{
-    	super (columns);
-    	m_flag = flag;
+		super (columns);
+		m_flag = flag;
 	}
 
-    public void setRegEx (String p)
-    {
-    	if (p == null)
-    	{
-    		m_matcher = null;
-    	}
-    	else
-    	{
-    		try
-    		{
-    			Pattern regex = Pattern.compile (p, m_flag);
-    			if (regex != null)
-    			{
-    				m_matcher = regex.matcher("");
-    			}
-    		}
-    		catch (Exception ex)
-    		{
-    			m_matcher = null;
-    		}
-    	}
-    }
+	public void setRegEx (String p)
+	{
+		if (p == null)
+		{
+			m_matcher = null;
+		}
+		else
+		{
+			try
+			{
+				Pattern regex = Pattern.compile (p, m_flag);
+				if (regex != null)
+				{
+					m_matcher = regex.matcher ("");
+				}
+			}
+			catch (Exception ex)
+			{
+				m_matcher = null;
+			}
+		}
+	}
 
 	@Override
 	public boolean include (Entry<? extends TableModel, ? extends Object> value, int index)
 	{
 		if (m_matcher == null)
 			return true;
-		m_matcher.reset(value.getStringValue (index));
-        return m_matcher.find ();
+		m_matcher.reset (value.getStringValue (index));
+		return m_matcher.find ();
 	}
 }

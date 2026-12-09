@@ -60,7 +60,7 @@ public class Utils
 
 	public static <T> T[] arrayAdd (Class<T> c, T[] oldArray, T elem)
 	{
-		@SuppressWarnings("unchecked")
+		@SuppressWarnings ("unchecked")
 		T[] newArray = (T[])Array.newInstance (c, oldArray.length + 1);
 		for (int i = 0; i < oldArray.length; ++i)
 			newArray[i] = oldArray[i];
@@ -77,11 +77,11 @@ public class Utils
 	public static void browse (URI uri)
 	{
 		if (Desktop.isDesktopSupported () &&
-			Desktop.getDesktop().isSupported(Desktop.Action.BROWSE))
+			Desktop.getDesktop ().isSupported (Desktop.Action.BROWSE))
 		{
 			try
 			{
-				Desktop.getDesktop().browse(uri);
+				Desktop.getDesktop ().browse (uri);
 			}
 			catch (Exception ex)
 			{

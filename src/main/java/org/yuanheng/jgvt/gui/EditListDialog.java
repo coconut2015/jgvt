@@ -149,7 +149,7 @@ class EditListDialog extends JDialog
 			   .addButton (m_closeAction)
 			   .addGlue ();
 		JPanel buttonPanel = builder.build ();
-		Padding padding = Paddings.createPadding (Sizes.dluX(0), LayoutStyle.getCurrent().getButtonBarPad(), Sizes.dluX(0), Sizes.dluX(0));
+		Padding padding = Paddings.createPadding (Sizes.dluX (0), LayoutStyle.getCurrent ().getButtonBarPad (), Sizes.dluX (0), Sizes.dluX (0));
 		buttonPanel.setBorder (padding);
 		contentPane.add (buttonPanel, BorderLayout.EAST);
 

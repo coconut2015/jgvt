@@ -61,7 +61,7 @@ class MergePullRequestAlgorithm implements DiscoveryAlgorithm
 							checkBranches.add (branch);
 						}
 					}
-					else if (DiscoveryUtils.isSideBranch(leftParentBranch, rightParentBranch))
+					else if (DiscoveryUtils.isSideBranch (leftParentBranch, rightParentBranch))
 					{
 						if (branch.mergeParent (leftParentBranch))
 						{

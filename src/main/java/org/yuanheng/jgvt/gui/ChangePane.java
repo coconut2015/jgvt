@@ -134,10 +134,10 @@ class ChangePane extends JPanel
 	private final ComponentListener m_resizeListener = new ComponentAdapter ()
 	{
 	    @Override
-		public void componentResized(ComponentEvent e)
+		public void componentResized (ComponentEvent e)
 	    {
-    		((JSplitPane)e.getSource ()).setDividerLocation (0.5);
-    		((JSplitPane)e.getSource ()).removeComponentListener (this);
+			((JSplitPane)e.getSource ()).setDividerLocation (0.5);
+			((JSplitPane)e.getSource ()).removeComponentListener (this);
 	    }
 	};
 

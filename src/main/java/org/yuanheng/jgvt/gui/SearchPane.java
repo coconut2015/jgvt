@@ -98,7 +98,7 @@ class SearchPane extends JPanel
 		m_table.addPropertyChangeListener (rowCountListener);
 		m_sorter.addRowSorterListener (rowCountListener);
 
-		TableColumnManager tcm = new TableColumnManager(m_table);
+		TableColumnManager tcm = new TableColumnManager (m_table);
 		for (int i = SearchPaneModel.COL_AUTHOR_EMAIL; i <= SearchPaneModel.COL_COMMITTER_TIME; ++i)
 		{
 			tcm.hideColumn (i);

@@ -94,12 +94,12 @@ public class HtmlDiffFormatter extends DiffFormatter
 		builder.append (" -");
 		appendRange (builder, aStartLine + 1, aEndLine - aStartLine);
 		builder.append (" +");
-		appendRange(builder, bStartLine + 1, bEndLine - bStartLine);
+		appendRange (builder, bStartLine + 1, bEndLine - bStartLine);
 		builder.append (" @@</td></tr>");
 		m_os.write (builder.toString ().getBytes (StandardCharsets.UTF_8));
 	}
 
-	private void appendRange(StringBuilder builder, int begin, int cnt)
+	private void appendRange (StringBuilder builder, int begin, int cnt)
 	{
 		switch (cnt)
 		{

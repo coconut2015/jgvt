@@ -96,8 +96,8 @@ class BranchLogPane extends JPanel
 	{
 		m_controller = controller;
 		FormBuilder builder = FormBuilder.create ()
-				.columns("right:pref, 4dlu, default:grow")
-				.rows("pref, $lg, pref, $lg, fill:min:grow");
+				.columns ("right:pref, 4dlu, default:grow")
+				.rows ("pref, $lg, pref, $lg, fill:min:grow");
 		builder.panel (this);
 		builder.add (Messages.get ("label.filter")).xy (1, 1);
 		m_input = new JTextField ();
@@ -108,7 +108,7 @@ class BranchLogPane extends JPanel
 		builder.add (m_rowCountLabel).xy (3, 3);
 		m_table = new JTable (new BranchLogModel (log));
 		m_table.setDefaultRenderer (Date.class, new DateTimeRenderer (DateFormat.getDateTimeInstance ()));
-		m_sorter = new TableRowSorter<TableModel>(m_table.getModel());
+		m_sorter = new TableRowSorter<TableModel> (m_table.getModel ());
 		m_sorter.setRowFilter (m_filter);
 		m_table.setRowSorter (m_sorter);
 		builder.add (new JScrollPane (m_table)).xyw (1, 5, 3);
