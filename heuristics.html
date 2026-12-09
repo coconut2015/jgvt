@@ -46,7 +46,7 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="index.html">Java Git Version Tree</a></li>
 <li class="toctree-l1"><a class="reference internal" href="command.html">Command Line</a></li>
-<li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Commits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="filter.html">Search Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="compare.html">Compare Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="zoom.html">Zoom</a></li>
@@ -177,8 +177,8 @@ to define a main line (<code class="docutils literal notranslate"><span class="p
 at every merge and fork leaves the hard decisions to the rules of phase 2.</p>
 <p><em>Issues.</em></p>
 <ul>
-<li><p>The main branch is fixed here and is never revisited.  A “foxtrot” merge
-puts some commits on the wrong line: someone merges <code class="docutils literal notranslate"><span class="pre">master</span></code> into
+<li><p>The main branch is fixed here and is never revisited.  A “foxtrot” merge, where
+parent 0 is a side branch, puts some commits on the wrong line: someone merges <code class="docutils literal notranslate"><span class="pre">master</span></code> into
 their feature branch (for example with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">pull</span></code>), then pushes, and
 <code class="docutils literal notranslate"><span class="pre">master</span></code> fast-forwards to that merge.  <code class="docutils literal notranslate"><span class="pre">master</span></code>’s parent 0 chain now
 runs through the feature branch (<code class="docutils literal notranslate"><span class="pre">F1</span></code>, <code class="docutils literal notranslate"><span class="pre">F2</span></code>), and the real main line
@@ -186,8 +186,8 @@ commit <code class="docutils literal notranslate"><span class="pre">B</span></co
 it when they see one; see <a class="reference internal" href="#correcting-a-wrong-guess">Correcting a Wrong Guess</a>.</p>
 <img alt="_images/foxtrot.svg" src="_images/foxtrot.svg" />
 </li>
-<li><p><code class="docutils literal notranslate"><span class="pre">develop</span></code> (git-flow) is not recognized, so in a git-flow repository the
-quiet <code class="docutils literal notranslate"><span class="pre">master</span></code> is drawn as the main branch.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">develop</span></code> (git-flow) is not recognized, so in a git-flow repository
+<code class="docutils literal notranslate"><span class="pre">master</span></code> is drawn as the main branch.</p></li>
 <li><p>Other branch names (for example <code class="docutils literal notranslate"><span class="pre">release/1.2</span></code>) are not used to build
 segments; their newest commits are treated like any other leaf.</p></li>
 </ul>
@@ -474,8 +474,9 @@ parent 1.</p>
 <h3>Multiple Children (MC)<a class="headerlink" href="#multiple-children-mc" title="Link to this heading"></a></h3>
 <p><strong>Looks for</strong> a segment whose last commit has three or more children, all
 starting segments, where more than half of the other child segments end by
-merging into the same sibling segment (2 of 3 children, 2 of 4, 3 of 5, and
-so on).  The children are checked in their order, so ties are always
+merging into the same sibling segment.  With three children, both of the
+others must do so; with four, two of the other three; with five, three of the
+other four.  The children are checked in their order, so ties are always
 resolved the same way.</p>
 <p><strong>Does</strong> join the segment to that sibling.</p>
 <img alt="_images/multiple_children.svg" src="_images/multiple_children.svg" />
@@ -583,9 +584,9 @@ Parent 0 is off.</p>
 <img alt="_images/diamond_swap_parents_two_long_chain.svg" src="_images/diamond_swap_parents_two_long_chain.svg" />
 <p><em>Justification.</em>  Parent 0’s branch continues elsewhere (<code class="docutils literal notranslate"><span class="pre">O</span></code>), so the merge
 is more likely the continuation of parent 1’s branch.</p>
-<p><em>Issues.</em>  With Trust Parent 0 on and no hint, it does nothing.  Without the
-message check, it used to swap pull request merges, whose base branch is
-parent 0.</p>
+<p><em>Issues.</em>  With Trust Parent 0 on and no hint, it does nothing.  Its message
+check keeps it from swapping pull request merges, whose base branch is parent
+0.</p>
 </section>
 <section id="trust-parent-0-tp0">
 <h3>Trust Parent 0 (TP0)<a class="headerlink" href="#trust-parent-0-tp0" title="Link to this heading"></a></h3>
@@ -615,8 +616,8 @@ the one that runs first wins, not the one with more evidence.</p></li>
 the main branch, to choose the start node, and to read merge hints (see
 <a class="reference internal" href="#merge-message-hints">Merge Message Hints</a>).  They do not yet build or join segments, which
 could reduce foxtrot errors.</p></li>
-<li><p><strong>Commit times.</strong>  Merges and leaves are processed in commit time order,
-which rebases and wrong clocks can change.</p></li>
+<li><p><strong>Commit times.</strong>  Merges and leaves are processed in commit time order.
+Rebases and wrong clocks can change that order.</p></li>
 </ul>
 </section>
 <section id="correcting-a-wrong-guess">

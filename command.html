@@ -20,7 +20,7 @@
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Search Commits" href="searchcommit.html" />
+    <link rel="next" title="Search Tables" href="searchcommit.html" />
     <link rel="prev" title="Java Git Version Tree" href="index.html" /> 
 </head>
 
@@ -51,7 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#windows-batch-command">Windows Batch Command</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Commits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="searchcommit.html">Search Tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="filter.html">Search Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="compare.html">Compare Commits</a></li>
 <li class="toctree-l1"><a class="reference internal" href="zoom.html">Zoom</a></li>
@@ -90,19 +90,19 @@
              
   <section id="command-line">
 <h1>Command Line<a class="headerlink" href="#command-line" title="Link to this heading"></a></h1>
-<p><strong>jgvt</strong> requries JRE8+ to run.  The typical usage is just run the jgvt
+<p><strong>jgvt</strong> requires JRE 8+ to run.  The typical usage is to run the jgvt
 jar in the git repo directory.</p>
 <p>In general, the default memory setting is good enough.  jgvt can compute
 and display a 10K-commit repo tree without requiring additional memory.</p>
 <section id="command-line-options">
 <h2>Command Line Options<a class="headerlink" href="#command-line-options" title="Link to this heading"></a></h2>
-<p>The options are mostly for debugging purposes.</p>
+<p>Most of the options are for debugging.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>usage: java -jar jgvt.jar [options] [repo directory]
- -b,--branch   list branches
- -d,--debug    print debug messages
- -h,--help     print this message
- -s &lt;arg&gt;      specify the last commit of the main branch
- -t,--tag      list tags
+ -b,--branch     list branches
+ -d,--debug      print debug messages
+ -h,--help       print this message
+ -i,--important  specify an important branch name; can be given more than once, in order of importance
+ -t,--tag        list tags
 </pre></div>
 </div>
 <p>If the repo directory is not specified, the current directory is used if it
@@ -117,7 +117,7 @@ preference changes for it are not kept.</p>
 <section id="shell-script-launcher">
 <h2>Shell Script Launcher<a class="headerlink" href="#shell-script-launcher" title="Link to this heading"></a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="ch">#!/bin/sh</span>
-<span class="nb">exec</span><span class="w"> </span>java<span class="w"> </span>-jar<span class="w"> </span>jgvt-1.0.0.jar<span class="w"> </span><span class="nv">$@</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="nb">exec</span><span class="w"> </span>java<span class="w"> </span>-jar<span class="w"> </span>jgvt-1.0.0.jar<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="w"> </span><span class="p">&amp;</span>
 </pre></div>
 </div>
 </section>
@@ -135,7 +135,7 @@ preference changes for it are not kept.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="index.html" class="btn btn-neutral float-left" title="Java Git Version Tree" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="searchcommit.html" class="btn btn-neutral float-right" title="Search Commits" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="searchcommit.html" class="btn btn-neutral float-right" title="Search Tables" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
