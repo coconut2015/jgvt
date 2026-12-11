@@ -37,7 +37,7 @@ Shell Script Launcher
 .. code-block:: bash
 
 	#!/bin/sh
-	exec java -jar jgvt-1.0.0.jar "$@" &
+	exec java -jar jgvt-1.0.1.jar "$@" &
 
 Windows Batch Command
 ---------------------
@@ -45,4 +45,4 @@ Windows Batch Command
 .. code-block:: batch
 
 	@echo off
-	start /b javaw -jar jgvt-1.0.0.jar %*
+	start /b javaw -jar jgvt-1.0.1.jar %*
