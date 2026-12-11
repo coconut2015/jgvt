@@ -43,11 +43,18 @@ public class ListPaneModel extends AbstractTableModel
 
 	public static String[] COLUMN_NAMES = { Messages.get ("column.commit"), Messages.get ("column.name"), Messages.get ("column.time"), Messages.get ("column.message"), Messages.get ("column.author"), Messages.get ("column.authorEmail"), Messages.get ("column.authorTime"), Messages.get ("column.committer"), Messages.get ("column.committerEmail"), Messages.get ("column.committerTime") };
 
-	private final List<ListInfo> m_listInfo;
+	private List<ListInfo> m_listInfo;
 
 	public ListPaneModel (List<ListInfo> listInfo)
 	{
 		m_listInfo = listInfo;
+	}
+
+	/** replaces the rows, e.g. after the tree is reloaded. */
+	public void setRows (List<ListInfo> listInfo)
+	{
+		m_listInfo = listInfo;
+		fireTableDataChanged ();
 	}
 
 	@Override

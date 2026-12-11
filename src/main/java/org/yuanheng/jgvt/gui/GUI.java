@@ -77,8 +77,6 @@ public class GUI
 	private JLayer<JComponent> m_graphLayer;
 	private SearchDialog m_searchDialog;
 	private JDialog m_editListDialog;
-	private ListDialog m_listBranchDialog;
-	private ListDialog m_listTagDialog;
 	private JDialog m_branchLogDialog;
 
 	private boolean m_filtered;
@@ -406,156 +404,50 @@ public class GUI
 		}
 	};
 
-	private ActionListener m_searchListener = new ActionListener ()
+	private void showSearch ()
 	{
-		@Override
-		public void actionPerformed (ActionEvent e)
+		try
 		{
-			try
+			if (m_searchDialog == null)
 			{
-				if (m_searchDialog == null)
-				{
-					m_searchDialog = new SearchDialog (m_frame, Messages.get ("title.commits"), m_controller);
-				}
-				m_searchDialog.setLocationRelativeTo (m_frame);
-				m_searchDialog.setVisible (true);
+				m_searchDialog = new SearchDialog (m_frame, m_controller);
 			}
-			catch (Exception ex)
-			{
-				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableCommitList"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
-			}
+			m_searchDialog.setLocationRelativeTo (m_frame);
+			m_searchDialog.setVisible (true);
 		}
-	};
+		catch (Exception ex)
+		{
+			JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableSearch"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
+		}
+	}
 
-	private Action m_searchCommitAction = new AbstractAction ()
+	private Action m_searchAction = new AbstractAction ()
 	{
 		private static final long serialVersionUID = 5495164556562597316L;
 
 		{
-			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.searchCommits"));
+			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.search"));
 		}
 
 		@Override
 		public void actionPerformed (ActionEvent e)
 		{
-			m_searchListener.actionPerformed (e);
+			showSearch ();
 		}
 	};
 
-	private Action m_searchCommitAction2 = new AbstractAction (Messages.get ("action.searchCommits"))
+	private Action m_searchAction2 = new AbstractAction (Messages.get ("action.search"))
 	{
 		private static final long serialVersionUID = -3123479739031644852L;
 
 		{
-			putValue (Action.MNEMONIC_KEY, (int)'c');
+			putValue (Action.MNEMONIC_KEY, (int)'s');
 		}
 
 		@Override
 		public void actionPerformed (ActionEvent e)
 		{
-			m_searchListener.actionPerformed (e);
-		}
-	};
-
-	private ActionListener m_searchBranchListener = new ActionListener ()
-	{
-		@Override
-		public void actionPerformed (ActionEvent e)
-		{
-			try
-			{
-				if (m_listBranchDialog == null)
-				{
-					m_listBranchDialog = new ListDialog (m_frame, Messages.get ("title.branches"), m_controller, m_controller.getBranchList ());
-				}
-				m_listBranchDialog.setLocationRelativeTo (m_frame);
-				m_listBranchDialog.setVisible (true);
-			}
-			catch (Exception ex)
-			{
-				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableBranchList"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
-			}
-		}
-	};
-
-	private Action m_searchBranchAction = new AbstractAction ()
-	{
-		private static final long serialVersionUID = -3081431635785233383L;
-
-		{
-			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.searchBranches"));
-		}
-
-		@Override
-		public void actionPerformed (ActionEvent e)
-		{
-			m_searchBranchListener.actionPerformed (e);
-		}
-	};
-
-	private Action m_searchBranchAction2 = new AbstractAction (Messages.get ("action.searchBranches"))
-	{
-		private static final long serialVersionUID = -1510278584367430303L;
-
-		{
-			putValue (Action.MNEMONIC_KEY, (int)'b');
-		}
-
-		@Override
-		public void actionPerformed (ActionEvent e)
-		{
-			m_searchBranchListener.actionPerformed (e);
-		}
-	};
-
-	private ActionListener m_searchTagListener = new ActionListener ()
-	{
-		@Override
-		public void actionPerformed (ActionEvent e)
-		{
-			try
-			{
-				if (m_listTagDialog == null)
-				{
-					m_listTagDialog = new ListDialog (m_frame, Messages.get ("title.tags"), m_controller, m_controller.getTagList ());
-				}
-				m_listTagDialog.setLocationRelativeTo (m_frame);
-				m_listTagDialog.setVisible (true);
-			}
-			catch (Exception ex)
-			{
-				JOptionPane.showMessageDialog (m_frame, Messages.get ("msg.unableTagList"), Messages.get ("title.error"), JOptionPane.ERROR_MESSAGE);
-			}
-		}
-	};
-
-	private Action m_searchTagAction = new AbstractAction ()
-	{
-		private static final long serialVersionUID = -5545585336599216782L;
-
-		{
-			putValue (Action.SHORT_DESCRIPTION, Messages.get ("action.searchTags"));
-		}
-
-		@Override
-		public void actionPerformed (ActionEvent e)
-		{
-			m_searchTagListener.actionPerformed (e);
-		}
-	};
-
-	private Action m_searchTagAction2 = new AbstractAction (Messages.get ("action.searchTags"))
-	{
-		private static final long serialVersionUID = -5229584358642625498L;
-
-		{
-			putValue (Action.MNEMONIC_KEY, (int)'t');
-		}
-
-		@Override
-		public void actionPerformed (ActionEvent e)
-		{
-			m_searchTagListener.actionPerformed (e);
+			showSearch ();
 		}
 	};
 
@@ -808,12 +700,8 @@ public class GUI
 		m_exportAction.setEnabled (open);
 		m_exportAction2.setEnabled (open);
 		m_exportVisibleAction.setEnabled (open);
-		m_searchCommitAction.setEnabled (open);
-		m_searchCommitAction2.setEnabled (open);
-		m_searchBranchAction.setEnabled (open);
-		m_searchBranchAction2.setEnabled (open);
-		m_searchTagAction.setEnabled (open);
-		m_searchTagAction2.setEnabled (open);
+		m_searchAction.setEnabled (open);
+		m_searchAction2.setEnabled (open);
 		m_rememberAction.setEnabled (open);
 		m_clearRememberAction.setEnabled (open);
 		m_locateRememberAction.setEnabled (open);
@@ -1042,12 +930,8 @@ public class GUI
 
 		m_exportAction.putValue (Action.SMALL_ICON, icons.SAVE);
 		m_exportAction2.putValue (Action.SMALL_ICON, icons.SAVE_SMALL);
-		m_searchCommitAction.putValue (Action.SMALL_ICON, icons.SEARCH);
-		m_searchCommitAction2.putValue (Action.SMALL_ICON, icons.SEARCH_SMALL);
-		m_searchBranchAction.putValue (Action.SMALL_ICON, icons.SEARCHBRANCH);
-		m_searchBranchAction2.putValue (Action.SMALL_ICON, icons.SEARCHBRANCH_SMALL);
-		m_searchTagAction.putValue (Action.SMALL_ICON, icons.SEARCHTAG);
-		m_searchTagAction2.putValue (Action.SMALL_ICON, icons.SEARCHTAG_SMALL);
+		m_searchAction.putValue (Action.SMALL_ICON, icons.SEARCH);
+		m_searchAction2.putValue (Action.SMALL_ICON, icons.SEARCH_SMALL);
 		m_zoomInAction.putValue (Action.SMALL_ICON, icons.ZOOMIN);
 		m_zoomInAction2.putValue (Action.SMALL_ICON, icons.ZOOMIN_SMALL);
 		m_zoomOutAction.putValue (Action.SMALL_ICON, icons.ZOOMOUT);
@@ -1128,6 +1012,8 @@ public class GUI
 
 		menu = new JMenu (Messages.get ("menu.graph"));
 		menu.setMnemonic ('G');
+		menu.add (new JMenuItem (m_searchAction2));
+		menu.addSeparator ();
 		menu.add (new JMenuItem (m_refreshAction));
 		menu.add (new JMenuItem (m_fetchAction));
 		menu.addSeparator ();
@@ -1135,13 +1021,6 @@ public class GUI
 		menu.addSeparator ();
 		menu.add (new JMenuItem (m_cancelFileAction));
 		menu.add (new JMenuItem (m_showAllCommitsAction));
-		m_menuBar.add (menu);
-
-		menu = new JMenu (Messages.get ("menu.search"));
-		menu.setMnemonic ('R');
-		menu.add (new JMenuItem (m_searchCommitAction2));
-		menu.add (new JMenuItem (m_searchBranchAction2));
-		menu.add (new JMenuItem (m_searchTagAction2));
 		m_menuBar.add (menu);
 
 		menu = new JMenu (Messages.get ("menu.compare"));
@@ -1174,9 +1053,7 @@ public class GUI
 		m_toolBar.setFloatable (false);
 		m_toolBar.add (new ToolBarButton (m_exportAction));
 		m_toolBar.addSeparator ();
-		m_toolBar.add (new ToolBarButton (m_searchCommitAction));
-		m_toolBar.add (new ToolBarButton (m_searchBranchAction));
-		m_toolBar.add (new ToolBarButton (m_searchTagAction));
+		m_toolBar.add (new ToolBarButton (m_searchAction));
 		m_toolBar.addSeparator ();
 		m_toolBar.add (new ToolBarButton (m_zoomInAction));
 		m_toolBar.add (new ToolBarButton (m_zoomOutAction));
@@ -1355,10 +1232,6 @@ public class GUI
 	{
 		if (m_searchDialog != null)
 			m_searchDialog.reset ();
-		if (m_listBranchDialog != null)
-			m_listBranchDialog.reset ();
-		if (m_listTagDialog != null)
-			m_listTagDialog.reset ();
 	}
 
 	/**

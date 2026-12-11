@@ -21,45 +21,61 @@ import java.awt.Dimension;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
 
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Messages;
 
 import com.jgoodies.forms.factories.Paddings;
 
 /**
+ * Searches the commits, the branches and the tags, one tab each.
+ *
  * @author	Heng Yuan
  */
 class SearchDialog extends JDialog
 {
 	private static final long serialVersionUID = 8102886513932458834L;
 
-	private final SearchPane m_pane;
+	private final SearchPane m_commits;
+	private final ListPane m_branches;
+	private final ListPane m_tags;
 
-	public SearchDialog (JFrame parent, String title, Controller controller)
+	public SearchDialog (JFrame parent, Controller controller)
 	{
 		super (parent);
-		setTitle (title);
+		setTitle (Messages.get ("action.search"));
 		setDefaultCloseOperation (JDialog.HIDE_ON_CLOSE);
 
 		JPanel contentPane = new JPanel (new BorderLayout ());
 		contentPane.setBorder (Paddings.DIALOG);
 		setContentPane (contentPane);
 
-		m_pane = new SearchPane (controller);
-		contentPane.add (m_pane, BorderLayout.CENTER);
+		m_commits = new SearchPane (controller);
+		m_branches = new ListPane (controller, false);
+		m_tags = new ListPane (controller, true);
+
+		JTabbedPane tabs = new JTabbedPane ();
+		tabs.addTab (Messages.get ("title.commits"), m_commits);
+		tabs.addTab (Messages.get ("title.branches"), m_branches);
+		tabs.addTab (Messages.get ("title.tags"), m_tags);
+		contentPane.add (tabs, BorderLayout.CENTER);
+
 		// never narrower than the filter fields, so none of them gets clipped
 		// the dialog padding is about 12 pixels on each side
-		int width = m_pane.getPreferredSize ().width + 40;
-
+		int width = Math.max (m_commits.getPreferredSize ().width, m_branches.getPreferredSize ().width) + 40;
 		setMinimumSize (new Dimension (width, 300));
 		setSize (Math.max (560, width), 400);
 	}
 
 	/**
-	 * Clears the filter fields, e.g. after another repository is opened.
+	 * Clears the filter fields of all the tabs, e.g. after another repository
+	 * is opened.
 	 */
 	public void reset ()
 	{
-		m_pane.reset ();
+		m_commits.reset ();
+		m_branches.reset ();
+		m_tags.reset ();
 	}
 }

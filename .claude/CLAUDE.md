@@ -89,9 +89,9 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
 
 ## Filtering
 
-- Search > Search commits, Search branches and Search tags share
-  `gui.CommitFilterPanel` (the controls) and filter only the rows of their own
-  table.  They never change the graph or the tree.  The text is a basic regular
+- Graph > Search opens `gui.SearchDialog`, with a Commits, Branches and Tags
+  tab.  The tabs share `gui.CommitFilterPanel` (the controls) and filter only
+  the rows of their own table.  They never change the graph or the tree.  The text is a basic regular
   expression, as in gitk, ignoring case unless "Match case" is set.  The
   checked fields are ORed.  "Matches none of the fields" inverts the match.
   Dates are ANDed with the text.
@@ -102,7 +102,8 @@ Java Gui Version Tree: a Swing viewer for git history (JDK 8, Maven).
   with a filter, `RelationTree.addNodes` skipping unlisted parents) still exist
   but no dialog sets a filter now.
 - `Controller.addTreeListener` runs on the EDT after each new tree.  The search
-  table uses it to follow the tree when it is reloaded.
+  tables (`SearchPane`, `ListPane`) use it to follow the tree when it is
+  reloaded.
 
 ## Graph rendering
 

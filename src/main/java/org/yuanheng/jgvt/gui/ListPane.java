@@ -20,6 +20,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -27,8 +28,11 @@ import javax.swing.*;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
+import org.eclipse.jgit.api.errors.GitAPIException;
+
 import org.yuanheng.jgvt.CommitFilter;
 import org.yuanheng.jgvt.Controller;
+import org.yuanheng.jgvt.Debug;
 
 /**
  * Searches the branches or the tags.  The text and the options filter the rows
@@ -45,6 +49,8 @@ class ListPane extends JPanel
 	private final JTable m_table;
 	private final TableRowSorter<TableModel> m_sorter;
 	private final CommitFilterPanel m_filter;
+	/** true for the tags, false for the branches. */
+	private final boolean m_tagList;
 
 	private MouseListener m_doubleClickListener = new MouseAdapter ()
 	{
@@ -68,11 +74,12 @@ class ListPane extends JPanel
 		}
 	};
 
-	public ListPane (Controller controller, List<ListInfo> listInfos)
+	public ListPane (Controller controller, boolean tags)
 	{
 		m_controller = controller;
+		m_tagList = tags;
 
-		m_table = new JTable (new ListPaneModel (listInfos));
+		m_table = new JTable (new ListPaneModel (new ArrayList<ListInfo> ()));
 		m_table.setDefaultRenderer (Date.class, new DateTimeRenderer (DateFormat.getDateTimeInstance ()));
 		m_sorter = new TableRowSorter<TableModel> (m_table.getModel ());
 		m_table.setRowSorter (m_sorter);
@@ -100,6 +107,33 @@ class ListPane extends JPanel
 		{
 			tcm.hideColumn (i);
 		}
+
+		// the rows follow the tree when it is reloaded, e.g. by a refresh
+		controller.addTreeListener (new Runnable ()
+		{
+			@Override
+			public void run ()
+			{
+				refresh ();
+			}
+		});
+		refresh ();
+	}
+
+	/** shows the branches or the tags of the current tree. */
+	private void refresh ()
+	{
+		List<ListInfo> listInfos;
+		try
+		{
+			listInfos = m_tagList ? m_controller.getTagList () : m_controller.getBranchList ();
+		}
+		catch (GitAPIException ex)
+		{
+			Debug.printStackTrace (ex);
+			listInfos = new ArrayList<ListInfo> ();
+		}
+		((ListPaneModel) m_table.getModel ()).setRows (listInfos);
 	}
 
 	/**

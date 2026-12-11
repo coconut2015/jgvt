@@ -1,8 +1,8 @@
 Search Tables
 =============
 
-Search > Search commits, Search branches and Search tags each list their items
-in a table, and filter the rows of that table.  The graph is not changed.  The
+Graph > Search opens one dialog with three tabs: Commits, Branches and Tags.
+Each tab lists its items in a table, and filters the rows of that table.  The graph is not changed.  The
 fields of the filter are described in :doc:`filter`.
 
 Double click a row to select its commit in the graph.

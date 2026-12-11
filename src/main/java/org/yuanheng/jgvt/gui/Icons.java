@@ -60,10 +60,6 @@ public class Icons
 	public final Icon SAVE_SMALL;
 	public final Icon SEARCH;
 	public final Icon SEARCH_SMALL;
-	public final Icon SEARCHBRANCH;
-	public final Icon SEARCHBRANCH_SMALL;
-	public final Icon SEARCHTAG;
-	public final Icon SEARCHTAG_SMALL;
 	public final Icon ZOOMIN;
 	public final Icon ZOOMIN_SMALL;
 	public final Icon ZOOMOUT;
@@ -89,29 +85,6 @@ public class Icons
 			.fill (Tint.BLUE, new RoundRectangle2D.Double (3.5, 5.1, 6.5, 3.3, 3.3, 3.3));
 		SEARCH = search.icon (LARGE);
 		SEARCH_SMALL = search.icon (SMALL);
-
-		// a branch forking off a line
-		Glyph searchBranch = new Glyph ()
-			.stroke (Tint.GREEN, 1.5f, new Line2D.Double (4, 3, 4, 12.5))
-			.stroke (Tint.GREEN, 1.5f, curve (11.5, 4.5, 11.5, 8.5, 4, 7.5, 4, 11))
-			.fill (Tint.GREEN, circle (4, 3, 2))
-			.fill (Tint.GREEN, circle (4, 12.5, 2))
-			.fill (Tint.GREEN, circle (11.5, 3.5, 2))
-			.magnifierBadge ();
-		SEARCHBRANCH = searchBranch.icon (LARGE);
-		SEARCHBRANCH_SMALL = searchBranch.icon (SMALL);
-
-		// a tag with a hole
-		Path2D tag = path (1.25, 1.25, 7.5, 1.25, 13.25, 7, 7, 13.25, 1.25, 7.5);
-		tag.closePath ();
-		Area tagArea = new Area (tag);
-		tagArea.add (new Area (roundStroke (1.5f).createStrokedShape (tag)));
-		tagArea.subtract (new Area (circle (4.75, 4.75, 1.4)));
-		Glyph searchTag = new Glyph ()
-			.fill (Tint.YELLOW, tagArea)
-			.magnifierBadge ();
-		SEARCHTAG = searchTag.icon (LARGE);
-		SEARCHTAG_SMALL = searchTag.icon (SMALL);
 
 		Glyph zoomIn = magnifier ()
 			.stroke (Tint.FOREGROUND, 1.5f, new Line2D.Double (4.5, 6.75, 9, 6.75))
@@ -178,14 +151,6 @@ public class Icons
 		return p;
 	}
 
-	private static Path2D curve (double x1, double y1, double cx1, double cy1, double cx2, double cy2, double x2, double y2)
-	{
-		Path2D.Double p = new Path2D.Double ();
-		p.moveTo (x1, y1);
-		p.curveTo (cx1, cy1, cx2, cy2, x2, y2);
-		return p;
-	}
-
 	/**
 	 * The theme colors an icon uses.  The keys are FlatLaf's colors for
 	 * action icons; the fallbacks are their light values.
@@ -241,23 +206,6 @@ public class Icons
 		Glyph stroke (Tint tint, float width, Shape shape)
 		{
 			return fill (tint, roundStroke (width).createStrokedShape (shape));
-		}
-
-		/**
-		 * Adds a small magnifying glass at the bottom right, with a gap cut
-		 * out of what is below it.
-		 */
-		Glyph magnifierBadge ()
-		{
-			Ellipse2D lens = circle (10.75, 10.75, 2.9);
-			Line2D handle = new Line2D.Double (13, 13, 15, 15);
-			Area gap = new Area (circle (10.75, 10.75, 2.9 + 0.75 + 1.25));
-			gap.add (new Area (roundStroke (2f + 2.5f).createStrokedShape (handle)));
-			for (Layer layer : m_layers)
-				layer.area.subtract (gap);
-			stroke (Tint.FOREGROUND, 1.5f, lens);
-			stroke (Tint.FOREGROUND, 2f, handle);
-			return this;
 		}
 
 		Icon icon (int size)
