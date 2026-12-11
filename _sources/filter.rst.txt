@@ -1,7 +1,8 @@
 Search Commits
 ==============
 
-Search > Search commits lists the commits of the tree and filters the table.
+Graph > Search (or the Search button on the toolbar) opens the Search dialog on
+its Commits tab, which lists the commits of the tree and filters the table.
 The graph is not changed, so it always shows the whole history.
 
 The dialog has these fields:
@@ -32,7 +33,7 @@ Clear the fields to show all the commits again.
 Search Branches and Tags
 ------------------------
 
-Search > Search branches and Search > Search tags use the same fields, with
+The Branches and Tags tabs of the Search dialog use the same fields, with
 these differences:
 
 * Name: the name of the branch or tag.  It is checked by default, and the
