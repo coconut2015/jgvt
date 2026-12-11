@@ -21,7 +21,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.yuanheng.jgvt</groupId>
 	<artifactId>jgvt</artifactId>
-	<version>1.0.0</version>
+	<version>1.0.1</version>
 	<name>jgvt</name>
 	<description>Java Gui Version Tree GUI</description>
 	<url>https://github.com/coconut2015/jgvt</url>
